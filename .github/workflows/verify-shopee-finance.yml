@@ -1,0 +1,23 @@
+name: Verify Shopee ID receipt hierarchy
+
+on:
+  push:
+    branches:
+      - feature/shopee-id-finance-breakdown-20261214
+    paths:
+      - 'src/lib/shopee-finance-hierarchy.mjs'
+      - 'src/tests/shopee-finance-hierarchy.test.mjs'
+      - '.github/workflows/verify-shopee-finance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test-hierarchy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Validate hierarchy and accounting totals
+        run: node --test src/tests/shopee-finance-hierarchy.test.mjs
