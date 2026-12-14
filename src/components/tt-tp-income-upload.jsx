@@ -117,14 +117,17 @@ export default function TikTokTokopediaIncomeUpload(){
   {error&&<div className="iu-error" role="alert">{error}</div>}
   {preview&&<section className="iu-card">
     <h2>2. Pratinjau file sumber</h2>
-    <p>Periksa informasi berikut sebelum menyimpan. Semua data belum masuk perhitungan laba rugi atau Marketplace Finance sampai aturan mapping diverifikasi.</p>
+    <p>ID Pesanan/Penyesuaian dipertahankan sebagai ID transaksi; ID pesanan terkait menjadi relasi utama ke master. Transaksi tanpa hubungan pesanan dipisahkan. Semua data belum masuk laporan sampai mapping diverifikasi.</p>
     <div className="iu-stat-grid ttf-stats">
       <div><span>Total baris</span><strong>{fmt(preview.totals.rows)}</strong></div>
       <div><span>Jumlah sheet sumber</span><strong>{fmt(preview.totals.sheets)}</strong></div>
       <div><span>Baris teridentifikasi TikTok</span><strong>{fmt(preview.totals.tiktok)}</strong></div>
       <div><span>Baris teridentifikasi Tokopedia</span><strong>{fmt(preview.totals.tokopedia)}</strong></div>
       <div><span>Channel perlu mapping</span><strong>{fmt(preview.totals.unassigned)}</strong></div>
-      <div><span>Baris dengan nomor pesanan</span><strong>{fmt(preview.totals.identifiedOrders)}</strong></div>
+      <div><span>Baris terkait pesanan</span><strong>{fmt(preview.totals.identifiedOrders)}</strong></div>
+      <div><span>Penyesuaian terkait pesanan</span><strong>{fmt(preview.totals.orderAdjustments)}</strong></div>
+      <div><span>Transaksi non-pesanan</span><strong>{fmt(preview.totals.nonOrder)}</strong></div>
+      <div><span>Identitas perlu ditinjau</span><strong>{fmt(preview.totals.unresolved)}</strong></div>
     </div>
     <div className="ttf-manifest">
       {preview.manifest.map(sheet=><div key={sheet.sheetName} className="ttf-sheet">
@@ -137,12 +140,13 @@ export default function TikTokTokopediaIncomeUpload(){
     {preview.settlementReview&&<div className="iu-hint"><strong>Rekonsiliasi dengan sheet Laporan cocok.</strong> Dana settlement Rp{fmt(preview.settlementReview.net)} · Pendapatan Rp{fmt(preview.settlementReview.revenue)} · Biaya Rp{fmt(preview.settlementReview.fees)} · Penyesuaian Rp{fmt(preview.settlementReview.adjustments)}. Sheet pendukung tidak diperlakukan sebagai transaksi.</div>}
     <h3>Contoh 5 baris</h3>
     <div className="iu-table-wrap"><table className="iu-table">
-      <thead><tr><th>Sheet</th><th>Baris</th><th>Channel</th><th>Nomor Pesanan</th><th>Contoh data sumber</th></tr></thead>
+      <thead><tr><th>Sheet</th><th>Baris</th><th>Channel</th><th>ID Transaksi</th><th>ID Pesanan Terkait</th><th>Klasifikasi</th></tr></thead>
       <tbody>{preview.sample.map(row=><tr key={row.sheetName+':'+row.rowNumber}>
         <td>{row.sheetName}</td><td>{row.rowNumber}</td>
         <td>{row.sourceChannel==='TIKTOK_ID'?'TikTok':row.sourceChannel==='TOKOPEDIA'?'Tokopedia':'Perlu mapping'}</td>
+        <td className="ttf-id">{row.transactionId||'—'}</td>
         <td className="ttf-id">{row.orderNo||'—'}</td>
-        <td className="ttf-source-data">{Object.entries(row.cells).slice(0,3).map(([k,v])=>k+': '+String(v)).join(' | ')}</td>
+        <td className="ttf-source-data">{({ORDER:'Pesanan',ORDER_ADJUSTMENT:'Penyesuaian terkait pesanan',NON_ORDER:'Non-pesanan',UNRESOLVED:'Perlu ditinjau'})[row.recordKind]||'Perlu ditinjau'}</td>
       </tr>)}</tbody>
     </table></div>
     <div className="ttf-review-warning">Status setelah upload: <strong>PERLU MAPPING</strong>. Dana Diterima, refund, biaya admin, kompensasi dan penyesuaian belum akan diposting otomatis.</div>
