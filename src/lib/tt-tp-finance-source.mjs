@@ -32,7 +32,12 @@ export function getFinanceIdentity(cells={}){
  // field is an independent ID and MUST NOT be interpreted as order number.
  const ordinary=kind==='pesanan';
  const orderNo=validOrderNo(relatedId)?relatedId:(ordinary&&validOrderNo(transactionId)?transactionId:null);
- const recordKind=ordinary?(orderNo?'ORDER':'UNRESOLVED'):(orderNo?'ORDER_ADJUSTMENT':'NON_ORDER');
+ // Unlinked order-level compensations must be reviewed, not silently put in
+ // non-order expenses. Only known Seller Center-level events are separated.
+ const knownNonOrder=['biayapaketkeuntunganpemasaran','biayapaketkeuntunganpemasarantambahan',
+   'penyesuaiankomisiplatform','otheradjustment'].includes(kind);
+ const recordKind=ordinary?(orderNo?'ORDER':'UNRESOLVED'):
+   (orderNo?'ORDER_ADJUSTMENT':(knownNonOrder?'NON_ORDER':'UNRESOLVED'));
  return {transactionId,relatedOrderNo:validOrderNo(relatedId)?relatedId:null,
          orderNo,transactionType,recordKind};
 }
