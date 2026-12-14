@@ -50,7 +50,8 @@ test('Each cost category can independently collapse and expand its children',()=
 });
 
 test('Receipt uses right-aligned group labels and consistent IDR total column',()=>{
- assert.ok(style.includes('margin-left:auto;margin-right:0'));
+ assert.ok(style.includes('width:100%;max-width:100%;min-width:0'));
+ assert.ok(style.includes('margin-left:0;margin-right:0;box-sizing:border-box'));
  assert.ok(style.includes('justify-content:flex-end'));
  assert.ok(style.includes('text-align:right'));
  assert.ok(style.includes('font-variant-numeric:tabular-nums'));
