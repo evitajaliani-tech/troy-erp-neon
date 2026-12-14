@@ -19,3 +19,40 @@ test('Shopee Finance still shows income components and net totals',()=>{
  assert.ok(component.includes('Total Penghasilan'));
  assert.ok(component.includes('Dana Diterima (Net)'));
 });
+
+const style=readFileSync(new URL('../components/shopee-id-finance.css',import.meta.url),'utf8');
+
+test('Two optional Shopee finance info cards are removed only from the screen',()=>{
+ assert.ok(!component.includes('className="sf-info-row"'));
+ assert.ok(!component.includes('<b>Penyesuaian net</b>'));
+ assert.ok(!component.includes('<b>Kompensasi (informasi sumber)</b>'));
+ // Details are still passed through into the financial hierarchy and net amount.
+ assert.ok(component.includes('buildShopeeFinanceHierarchy(c,{net:t.adjustment'));
+ assert.ok(component.includes('amount={t.net}'));
+});
+
+test('Main receipt has a working button to hide and redisplay all details',()=>{
+ assert.ok(component.includes('const [hideComponents,setHideComponents]=useState(false)'));
+ assert.ok(component.includes("onClick={()=>setHideComponents(x=>!x)}"));
+ assert.ok(component.includes('aria-expanded={!hideComponents}'));
+ assert.ok(component.includes('aria-controls="sf-component-receipt"'));
+ assert.ok(component.includes('id="sf-component-receipt" hidden={hideComponents}'));
+ assert.ok(component.includes("hideComponents?'Tampilkan rincian':'Hide rincian'"));
+ assert.ok(style.includes('.sf-receipt[hidden]'));
+});
+
+test('Each cost category can independently collapse and expand its children',()=>{
+ assert.ok(component.includes('const [collapsedGroups,setCollapsedGroups]=useState({})'));
+ assert.ok(component.includes('onToggle(group.id)'));
+ assert.ok(component.includes("id={'sf-subitems-'+group.id} hidden={!expanded}"));
+ assert.ok(component.includes('aria-expanded={expanded}'));
+ assert.ok(component.includes('setCollapsedGroups(previous=>({...previous,[id]:!previous[id]}))'));
+});
+
+test('Receipt uses right-aligned group labels and consistent IDR total column',()=>{
+ assert.ok(style.includes('margin-left:auto;margin-right:0'));
+ assert.ok(style.includes('justify-content:flex-end'));
+ assert.ok(style.includes('text-align:right'));
+ assert.ok(style.includes('font-variant-numeric:tabular-nums'));
+ assert.ok(component.includes('sf-receipt-total'));
+});
