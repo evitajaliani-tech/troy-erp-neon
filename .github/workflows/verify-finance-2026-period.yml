@@ -6,12 +6,15 @@ on:
       - fix/finance-exclude-2025-orders
       - ui/shopee-finance-compact-hide-details
       - ui/shopee-finance-full-width-receipt
+      - ui/shopee-finance-ten-parent-cards
       - main
     paths:
       - 'src/app/api/finance/shopee-id/route.js'
       - 'src/app/api/finance/marketplace/route.js'
       - 'src/components/shopee-id-finance.jsx'
       - 'src/components/shopee-id-finance.css'
+      - 'src/lib/shopee-finance-hierarchy.mjs'
+      - 'src/tests/shopee-finance-hierarchy.test.mjs'
       - 'src/components/marketplace-finance.jsx'
       - 'src/tests/finance-2026-period.test.mjs'
       - 'src/tests/shopee-finance-display.test.mjs'
