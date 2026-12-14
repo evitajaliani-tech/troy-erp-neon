@@ -42,15 +42,29 @@ function ReceiptLine({line,depth=1}) {
  </Fragment>;
 }
 
-function ReceiptGroup({group,onDetail}) {
+function ReceiptGroup({group,onDetail,expanded,onToggle}) {
+ const hasChildren=group.children.length>0;
  return <div className="sf-receipt-group">
    <div className="sf-receipt-row sf-receipt-parent">
-     <button type="button" className="sf-receipt-title" onClick={()=>onDetail(group.category)} title={'Telusuri transaksi: '+group.label} aria-label={'Telusuri transaksi '+group.label}>
-       {group.label}
-     </button>
+     <div className="sf-receipt-heading">
+       {hasChildren
+         ? <button type="button" className="sf-receipt-fold" onClick={()=>onToggle(group.id)}
+             aria-label={(expanded?'Sembunyikan':'Tampilkan')+' subbiaya '+group.label}
+             aria-expanded={expanded} aria-controls={'sf-subitems-'+group.id}
+             title={expanded?'Sembunyikan subbiaya':'Tampilkan subbiaya'}>
+             <span aria-hidden="true">{expanded?'−':'+'}</span>
+           </button>
+         : <span className="sf-receipt-fold-placeholder" aria-hidden="true"/>}
+       <button type="button" className="sf-receipt-title" onClick={()=>onDetail(group.category)}
+         title={'Telusuri nomor pesanan: '+group.label} aria-label={'Telusuri nomor pesanan '+group.label}>
+         {group.label}
+       </button>
+     </div>
      <strong className="sf-receipt-value">{rupiah(group.amount)}</strong>
    </div>
-   {group.children.map((line,i)=><ReceiptLine key={i} line={line}/>)}
+   {hasChildren&&<div id={'sf-subitems-'+group.id} hidden={!expanded}>
+     {group.children.map((line,i)=><ReceiptLine key={i} line={line}/>)}
+   </div>}
  </div>;
 }
 
@@ -73,6 +87,8 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
  const [detailError,setDetailError]=useState('');
  const [expanded,setExpanded]=useState(null);
  const [detailActive,setDetailActive]=useState(false);
+ const [hideComponents,setHideComponents]=useState(false);
+ const [collapsedGroups,setCollapsedGroups]=useState({});
 
  useEffect(()=>{
   const controller=new AbortController();
@@ -132,12 +148,6 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
     <div><span>Pencairan ORDER</span><strong>{angka(counts.paidOrders)}</strong></div>
     <div><span>Baris penyesuaian</span><strong>{angka(counts.adjustmentEntries)}</strong></div>
    </div>
-   <div className="sf-info-row">
-    <div className="sf-info"><b>Penyesuaian net</b><strong>{rupiah(t.adjustment)}</strong>
-     <small>Penyesuaian positif/negatif dari file pencairan, dikembalikan ke bulan pesanan.</small></div>
-    <div className="sf-info"><b>Kompensasi (informasi sumber)</b><strong>{rupiah(t.compensationMemo)}</strong>
-     <small>Ditampilkan untuk audit; tidak ditambahkan lagi ke total net karena net mengikuti pelepasan asli.</small></div>
-   </div>
    {Math.abs(t.gap)>0.009&&<div className="sf-warning" role="alert">
     <b>Masih ada selisih biaya yang perlu diperiksa: {rupiah(t.gap)}</b>
     <p>Angka ini belum cocok dengan Dana Diterima Shopee. Dana net tetap mengikuti file asli; biaya yang belum terverifikasi tidak ditambahkan secara otomatis.</p>
@@ -150,18 +160,27 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
    {counts.shippingXtraRecoveredRows>0&&<p className="sf-notice">
     Sebanyak <b>{angka(counts.shippingXtraRecoveredRows)}</b> baris biaya Gratis Ongkir XTRA dilengkapi dari sheet Seller Fee yang cocok dengan pesanan. Baris Seller Fee tidak dihitung sebagai pencairan tambahan.
    </p>}
-   <section className="sf-section">
-    <div className="sf-section-head"><div><h3>Komponen Keuangan Khusus Shopee ID</h3>
-      <p>Subbiaya ditampilkan langsung, mengikuti susunan seperti rincian penghasilan Shopee. Klik nama kategori untuk menelusuri nomor pesanan.</p></div>
+   <section className="sf-section sf-component-section">
+    <div className="sf-section-head">
+      <div><h3>Komponen Keuangan Khusus Shopee ID</h3>
+        <p>Subtotal dan subbiaya tersusun rata kanan. Gunakan +/− untuk membuka atau menutup subbiaya; klik nama kategori untuk menelusuri pesanan.</p>
+      </div>
+      <button type="button" className="sf-receipt-master-toggle" onClick={()=>setHideComponents(x=>!x)}
+        aria-expanded={!hideComponents} aria-controls="sf-component-receipt">
+        <span className="sf-receipt-toggle-symbol" aria-hidden="true">{hideComponents?'＋':'−'}</span>
+        {hideComponents?'Tampilkan rincian':'Hide rincian'}
+      </button>
     </div>
-    <div className="sf-receipt">
+    <div className="sf-receipt" id="sf-component-receipt" hidden={hideComponents}>
       <div className="sf-receipt-content">
-        {groups.map(g=><ReceiptGroup key={g.id} group={g} onDetail={openList}/>)}
+        {groups.map(g=><ReceiptGroup key={g.id} group={g} onDetail={openList}
+          expanded={!collapsedGroups[g.id]}
+          onToggle={id=>setCollapsedGroups(previous=>({...previous,[id]:!previous[id]}))}/>)}
         <div className="sf-receipt-total">
           <span>Total Penghasilan</span><strong>{rupiah(t.net)}</strong>
         </div>
       </div>
-      <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari anak biayanya, bukan tambahan biaya. Biaya Gratis Ongkir XTRA format lama ditampilkan tersendiri; rincian kategori F/G/H yang belum selesai dipetakan akan diberi keterangan.</p>
+      <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari subbiayanya, bukan tambahan biaya. Gratis Ongkir XTRA format lama ditampilkan terpisah; rincian F/G/H yang belum terpetakan tetap diberi keterangan.</p>
     </div>
    </section>
    <section id="sf-transactions" className="sf-section sf-transactions">
