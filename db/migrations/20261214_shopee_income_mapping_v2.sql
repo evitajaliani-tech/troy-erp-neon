@@ -25,7 +25,7 @@ DO UPDATE SET
   updated_at=NOW();
 
 UPDATE erp.marketplace_finance_mapping_rules
-SET status='RETIRED',
+SET status='INACTIVE',
     effective_to=LEAST(COALESCE(effective_to,DATE '2026-12-13'),DATE '2026-12-13'),
     updated_at=NOW(),
     notes=COALESCE(notes,'')||' | Retired by v2; retained for audit.'
