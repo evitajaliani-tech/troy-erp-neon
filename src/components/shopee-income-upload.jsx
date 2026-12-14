@@ -1,10 +1,27 @@
 'use client';
 import {useEffect,useState} from 'react';
+import Link from 'next/link';
+import {normalizeShopeeHeader} from '../lib/shopee-income-column-mapping.mjs';
 import * as XLSX from 'xlsx';
 import {parseShopeeIncomeWorkbook} from './shopee-income-parser.js';
 
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const money=n=>'Rp'+fmt(n);
+const financeGroups={
+ PLATFORM_FEE:'platform',SERVICE_FEE:'service',SHIPPING_XTRA:'shipping_xtra',
+ PROMOTION_FEE:'promotion',OTHER_FEE:'other',TAX:'tax',SHIPPING:'shipping',
+ VOUCHER:'voucher',GROSS:'product',REFUND:'refund'
+};
+const ruleLookup=rules=>{
+ const active=(rules||[]).filter(x=>x.status==='ACTIVE'&&x.record_kind==='ORDER')
+   .sort((a,b)=>Number(b.version_number)-Number(a.version_number));
+ const output={};
+ for(const rule of active){
+   const key=normalizeShopeeHeader(rule.source_header);
+   if(!Object.hasOwn(output,key)&&financeGroups[rule.finance_group])output[key]=financeGroups[rule.finance_group];
+ }
+ return output;
+};
 async function sha256(buffer){
  const bytes=await crypto.subtle.digest('SHA-256',buffer);
  return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -24,12 +41,14 @@ export default function ShopeeIncomeUpload(){
  const [error,setError]=useState('');
  const [done,setDone]=useState(null);
  const [history,setHistory]=useState([]);
+ const [savedRules,setSavedRules]=useState([]);
  async function historyLoad(){
   try{const r=await fetch('/api/finance/shopee-income-import',{cache:'no-store'});
     if(r.ok){const d=await r.json();setHistory(d.uploads||[]);}
   }catch{}
  }
- useEffect(()=>{historyLoad();},[]);
+ useEffect(()=>{historyLoad();fetch('/api/finance/mapping',{cache:'no-store'})
+  .then(r=>r.ok?r.json():{rules:[]}).then(d=>setSavedRules(d.rules||[])).catch(()=>{});},[]);
  async function handleFile(e){
   const file=e.target.files?.[0];
   setPreview(null);setDone(null);setError('');setProgress(0);
@@ -40,7 +59,7 @@ export default function ShopeeIncomeUpload(){
    const buffer=await file.arrayBuffer();
    const hash=await sha256(buffer);
    const wb=XLSX.read(buffer,{type:'array',cellDates:false,raw:true});
-   const result=parseShopeeIncomeWorkbook(wb,file.name,hash);
+   const result=parseShopeeIncomeWorkbook(wb,file.name,hash,ruleLookup(savedRules));
    setPreview(result);
    if(result.errors.length)setError('Ditemukan '+result.errors.length+' masalah. Penyimpanan dinonaktifkan hingga data benar.');
   }catch(ex){setError(ex.message||'File tidak dapat dibaca.');}
@@ -109,6 +128,10 @@ export default function ShopeeIncomeUpload(){
        </tr>)}</tbody>
      </table>
    </div>}
+   {preview.feeMappingReview?.some(x=>x.status==='NEEDS_MAPPING')&&
+      <p className="iu-hint"><Link href="/finance/marketplace-finance/mapping" style={{color:'#28628d',fontWeight:800}}>
+       Atur kategori kolom baru di Master Mapping Shopee ID
+      </Link>. Setelah disimpan, pilih ulang file Excel untuk menerapkan aturan.</p>}
    {preview.unreconciledRows>0&&<div className="iu-error">
     Rekonsiliasi belum cocok: {fmt(preview.unreconciledRows)} transaksi, selisih {money(preview.unreconciledTotal)}. Konfirmasi impor dinonaktifkan sampai mapping diperbaiki.
    </div>}
