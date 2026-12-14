@@ -10,7 +10,8 @@ on:
       - 'src/components/shopee-income-upload.jsx'
       - 'src/app/api/finance/shopee-income-import/route.js'
       - 'src/app/api/finance/shopee-income-repair/route.js'
-      - 'src/components/shopee-income-upload.jsx'
+      - 'src/components/shopee-id-finance.jsx'
+      - 'src/tests/shopee-finance-display.test.mjs'
       - 'src/next.config.mjs'
       - 'src/next-*config.mjs'
       - 'src/tests/shopee-income-column-mapping.test.mjs'
@@ -24,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Unit tests for mapping and reconciliation
-        run: node --test src/tests/shopee-income-column-mapping.test.mjs src/tests/shopee-finance-hierarchy.test.mjs
+        run: node --test src/tests/shopee-income-column-mapping.test.mjs src/tests/shopee-finance-hierarchy.test.mjs src/tests/shopee-finance-display.test.mjs
       - name: Install application dependencies
         working-directory: src
         run: npm install --no-audit --no-fund
