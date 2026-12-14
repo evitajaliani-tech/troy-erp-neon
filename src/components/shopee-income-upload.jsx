@@ -53,7 +53,7 @@ export default function ShopeeIncomeUpload(){
   const file=e.target.files?.[0];
   setPreview(null);setDone(null);setError('');setProgress(0);
   if(!file)return;
-  if(file.size>35*1024*1024){setError('File melebihi batas 35 MB.');return;}
+  if(file.size>60*1024*1024){setError('File melebihi batas 60 MB.');return;}
   setBusy(true);setPhase('Membaca file dan memvalidasi semua sheet...');
   try{
    const buffer=await file.arrayBuffer();
@@ -61,7 +61,7 @@ export default function ShopeeIncomeUpload(){
    const wb=XLSX.read(buffer,{type:'array',cellDates:false,raw:true});
    const result=parseShopeeIncomeWorkbook(wb,file.name,hash,ruleLookup(savedRules));
    setPreview(result);
-   if(result.errors.length)setError('Ditemukan '+result.errors.length+' masalah. Penyimpanan dinonaktifkan hingga data benar.');
+   if(result.errors.length)setError('Ditemukan '+result.errors.length+' masalah: '+result.errors.slice(0,5).join(' | '));
   }catch(ex){setError(ex.message||'File tidak dapat dibaca.');}
   finally{setBusy(false);setPhase('')}
  }
