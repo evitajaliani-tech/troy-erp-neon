@@ -143,6 +143,10 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
     <p>Angka ini belum cocok dengan Dana Diterima Shopee. Dana net tetap mengikuti file asli; biaya yang belum terverifikasi tidak ditambahkan secara otomatis.</p>
     <button type="button" className="sf-link-button" onClick={()=>openList('all')}>Telusuri nomor pesanan</button>
    </div>}
+   {counts.pendingXtraCategoryRows>0&&<p className="sf-notice" role="status">
+    Total biaya Gratis Ongkir XTRA sudah sesuai file Income untuk <b>{angka(counts.pendingXtraCategoryRows)} pesanan</b>.
+    Rincian kategori F/G/H masih memerlukan pemetaan dari kolom Excel asli dan belum dinyatakan final.
+   </p>}
    {counts.shippingXtraRecoveredRows>0&&<p className="sf-notice">
     Sebanyak <b>{angka(counts.shippingXtraRecoveredRows)}</b> baris biaya Gratis Ongkir XTRA dilengkapi dari sheet Seller Fee yang cocok dengan pesanan. Baris Seller Fee tidak dihitung sebagai pencairan tambahan.
    </p>}
@@ -157,7 +161,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
           <span>Total Penghasilan</span><strong>{rupiah(t.net)}</strong>
         </div>
       </div>
-      <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari anak biayanya, bukan tambahan biaya. Biaya Gratis Ongkir XTRA format lama ditampilkan tersendiri tanpa kategori F/G/H bila sumbernya tidak mencantumkan rincian.</p>
+      <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari anak biayanya, bukan tambahan biaya. Biaya Gratis Ongkir XTRA format lama ditampilkan tersendiri; rincian kategori F/G/H yang belum selesai dipetakan akan diberi keterangan.</p>
     </div>
    </section>
    <section id="sf-transactions" className="sf-section sf-transactions">
