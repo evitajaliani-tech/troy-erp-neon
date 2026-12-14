@@ -28,7 +28,7 @@ test('Two optional Shopee finance info cards are removed only from the screen',(
  assert.ok(!component.includes('<b>Kompensasi (informasi sumber)</b>'));
  // Details are still passed through into the financial hierarchy and net amount.
  assert.ok(component.includes('buildShopeeFinanceHierarchy(c,{net:t.adjustment'));
- assert.ok(component.includes('amount={t.net}'));
+ assert.ok(component.includes('buildShopeeFinanceParentCards(groups,t.net)'));
 });
 
 test('Main receipt has a working button to hide and redisplay all details',()=>{
@@ -56,4 +56,14 @@ test('Receipt uses right-aligned group labels and consistent IDR total column',(
  assert.ok(style.includes('text-align:right'));
  assert.ok(style.includes('font-variant-numeric:tabular-nums'));
  assert.ok(component.includes('sf-receipt-total'));
+});
+
+test('Top summary now renders ten exact parent cards rather than old mixed metric cards',()=>{
+ assert.ok(component.includes('className="sf-summary sf-parent-summary"'));
+ assert.ok(component.includes('parentCards.map(item=><Card key={item.id}'));
+ assert.ok(!component.includes('<Card label="Pendapatan Produk Bruto"'));
+ assert.ok(!component.includes('<Card label="Refund Pembeli"'));
+ assert.ok(!component.includes('<Card label="Biaya Shopee & PPh"'));
+ assert.ok(style.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
+ assert.ok(style.includes('.sf-parent-summary .sf-card.sf-net'));
 });
