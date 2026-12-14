@@ -1,6 +1,6 @@
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
-import {detectTTChannel,getOrderId,normalizeTTHeader} from '../../../../lib/tt-tp-finance-source.mjs';
+import {detectTTChannel,getFinanceIdentity,parseTTMoney,normalizeTTHeader} from '../../../../lib/tt-tp-finance-source.mjs';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -93,18 +93,31 @@ export async function POST(request){
      const keys=Object.keys(row.cells);
      if(keys.length>180||JSON.stringify(row.cells).length>100000||keys.some(k=>!sheet.headers.includes(k)))
        return reply({error:'Kolom sumber tidak cocok dengan header.'},400);
-     let orderNo,sourceChannel;
-     try{orderNo=getOrderId(row.cells);sourceChannel=detectTTChannel(row.cells,upload.source_scope);}
+     let identity,sourceChannel;
+     try{identity=getFinanceIdentity(row.cells);sourceChannel=detectTTChannel(row.cells,upload.source_scope);}
      catch(e){return reply({error:'Sheet '+row.sheetName+' baris '+row.rowNumber+': '+e.message},400);}
-     normalized.push({sheetName:row.sheetName,rowNumber:row.rowNumber,cells:row.cells,orderNo,sourceChannel});
+     const gross=parseTTMoney(row.cells['Total Pendapatan']);
+     const fees=parseTTMoney(row.cells['Total Biaya']);
+     const adjustment=parseTTMoney(row.cells['Jumlah penyesuaian']);
+     const refund=parseTTMoney(row.cells['Total pengembalian dana setelah diskon']);
+     const net=parseTTMoney(row.cells['Jumlah penyelesaian pembayaran']);
+     if([gross,fees,adjustment,refund,net].some(x=>!Number.isFinite(x))||Math.abs(net-gross-fees-adjustment)>0.01)
+       return reply({error:'Sheet '+row.sheetName+' baris '+row.rowNumber+': nominal tidak cocok.'},400);
+     normalized.push({sheetName:row.sheetName,rowNumber:row.rowNumber,cells:row.cells,sourceChannel,...identity,gross,fees,adjustment,refund,net});
    }
    const {rowCount}=await (async()=>{
      const result=await pool.query(`
        INSERT INTO erp.tt_tp_finance_import_rows
-         (upload_id,sheet_name,excel_row_number,order_no,source_channel,raw_cells)
-       SELECT $1::uuid,s."sheetName",s."rowNumber",s."orderNo",s."sourceChannel",s.cells
+         (upload_id,sheet_name,excel_row_number,order_no,source_channel,raw_cells,
+          source_transaction_id,related_order_no,source_transaction_type,record_kind,
+          gross_amount,fee_amount,adjustment_amount,refund_amount,net_amount)
+       SELECT $1::uuid,s."sheetName",s."rowNumber",s."orderNo",s."sourceChannel",s.cells,
+          s."transactionId",s."relatedOrderNo",s."transactionType",s."recordKind",
+          s.gross,s.fees,s.adjustment,s.refund,s.net
        FROM jsonb_to_recordset($2::jsonb) AS s(
-         "sheetName" text,"rowNumber" integer,cells jsonb,"orderNo" text,"sourceChannel" text)
+         "sheetName" text,"rowNumber" integer,cells jsonb,"orderNo" text,"sourceChannel" text,
+         "transactionId" text,"relatedOrderNo" text,"transactionType" text,"recordKind" text,
+         gross numeric,fees numeric,adjustment numeric,refund numeric,net numeric)
        ON CONFLICT(upload_id,sheet_name,excel_row_number) DO NOTHING
      `,[uploadId,JSON.stringify(normalized)]);
      return result;
@@ -139,7 +152,11 @@ export async function POST(request){
          count(*) FILTER(WHERE source_channel='TIKTOK_ID')::int AS tiktok,
          count(*) FILTER(WHERE source_channel='TOKOPEDIA')::int AS tokopedia,
          count(*) FILTER(WHERE source_channel IS NULL)::int AS unresolved,
-         count(*) FILTER(WHERE order_no IS NOT NULL)::int AS with_order
+         count(*) FILTER(WHERE order_no IS NOT NULL)::int AS with_order,
+         count(*) FILTER(WHERE record_kind='ORDER')::int AS order_rows,
+         count(*) FILTER(WHERE record_kind='ORDER_ADJUSTMENT')::int AS order_adjustments,
+         count(*) FILTER(WHERE record_kind='NON_ORDER')::int AS non_order,
+         count(*) FILTER(WHERE record_kind='UNRESOLVED')::int AS needs_review
        FROM erp.tt_tp_finance_import_rows WHERE upload_id=$1
      `,[body.uploadId]);
      if(stats[0].n!==u.expected_rows){await client.query('ROLLBACK');return reply({error:'Data belum lengkap: '+stats[0].n+' dari '+u.expected_rows+' baris. Lanjutkan upload.'},409);}
@@ -157,6 +174,12 @@ export async function POST(request){
        WHERE r.upload_id=$1
      `,[body.uploadId]);
      const channelSummary={...stats[0],matchedOrderRows:matched[0].n};
+     const {rows:incomplete}=await client.query(`
+       SELECT count(*)::int AS missing FROM erp.tt_tp_finance_import_rows
+       WHERE upload_id=$1 AND (record_kind IS NULL OR source_transaction_id IS NULL OR net_amount IS NULL)
+     `,[body.uploadId]);
+     if(incomplete[0].missing>0){await client.query('ROLLBACK');
+       return reply({error:'Terdapat baris mapping belum lengkap. Periksa file dan ulangi upload.'},409);}
      const headerReview={
        requiresMapping:true,
        message:'File pencairan tersimpan. Tentukan kolom bruto, refund, potongan, net, tanggal pelepasan dan relasi order berdasarkan file asli sebelum digunakan untuk laporan.',
