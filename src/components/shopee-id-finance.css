@@ -17,11 +17,6 @@
 .sf-stats>div{border-radius:9px;background:#f4f7fb;border:1px solid #e3eaf2;padding:11px 13px;display:flex;flex-direction:column;gap:5px}
 .sf-stats span{font-weight:650;color:#8191a6;font-size:10px}
 .sf-stats strong{color:#2c4a67;font-size:16px;font-variant-numeric:tabular-nums;font-weight:850}
-.sf-info-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 17px}
-.sf-info{border:1px solid #e3e9f1;border-radius:10px;background:#fff;display:flex;gap:7px;flex-direction:column;padding:14px 17px}
-.sf-info b{color:#78899d;font-size:11px}
-.sf-info strong{font-size:20px;color:#2e4965;font-variant-numeric:tabular-nums}
-.sf-info small{font-size:11px;line-height:1.55;color:#8b9cb0}
 .sf-section{background:#fff;border:1px solid #dfe6f0;box-shadow:0 3px 12px #192e4607;border-radius:12px;padding:22px 22px 24px;margin:0 0 17px;scroll-margin-top:24px}
 .sf-section-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:19px}
 .sf-section-head h3{color:#273e59;font-size:17px;font-weight:820;margin:0 0 6px;letter-spacing:-.2px}
@@ -91,7 +86,7 @@
 .sf-pagination button:disabled{opacity:.4;cursor:default}
 .sf-footer{color:#899aaf;font-size:11px;line-height:1.8;margin:9px 0 24px}
 @media(max-width:1200px){.sf-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:800px){.sf-groups,.sf-info-row{grid-template-columns:1fr}.sf-details-content{grid-template-columns:1fr}.sf-head{flex-direction:column}}
+@media(max-width:800px){.sf-groups{grid-template-columns:1fr}.sf-details-content{grid-template-columns:1fr}.sf-head{flex-direction:column}}
 @media(max-width:550px){.sf-summary{grid-template-columns:1fr}.sf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-section{padding:14px 12px}.sf-group summary{flex-wrap:wrap}.sf-section-head{align-items:flex-start;flex-direction:column}.sf-bridge-final strong{font-size:16px}}
 
 
@@ -123,4 +118,72 @@
  .sf-receipt-total span{font-size:12px}
  .sf-receipt-total strong{padding-left:9px;font-size:17px}
  .sf-receipt-caption{padding:10px 12px}
+}
+
+/* Compact Shopee Finance receipt: consistent numeric alignment and two levels of visibility controls. */
+.sf-component-section .sf-section-head{align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.sf-component-section .sf-section-head>div{flex:1;min-width:220px}
+.sf-receipt-master-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid #c9d8e7;background:#f7faff;color:#355674;border-radius:8px;
+  padding:9px 13px;font-size:11px;line-height:1;font-weight:800;white-space:nowrap;cursor:pointer;
+  transition:background .15s ease,border-color .15s ease}
+.sf-receipt-master-toggle:hover{background:#eaf2fa;border-color:#a7bed3}
+.sf-receipt-master-toggle:focus-visible,.sf-receipt-fold:focus-visible,.sf-receipt-title:focus-visible{
+  outline:2px solid #336caa;outline-offset:2px}
+.sf-receipt-toggle-symbol{font-size:15px;line-height:1}
+.sf-receipt[hidden],.sf-receipt-group [hidden]{display:none!important}
+.sf-component-section .sf-receipt{max-width:860px;width:100%;margin-left:auto;margin-right:0;
+  border-color:#e0e7f0;box-shadow:0 2px 12px rgb(36 60 84 / 4%)}
+.sf-component-section .sf-receipt-content{padding:14px 18px 18px}
+.sf-component-section .sf-receipt-group{padding:5px 0 9px}
+.sf-component-section .sf-receipt-group+.sf-receipt-group{
+  border-top:1px solid #edf1f6;margin-top:4px;padding-top:11px}
+.sf-component-section .sf-receipt-row{
+  grid-template-columns:minmax(0,1fr) minmax(150px,190px);column-gap:11px}
+.sf-component-section .sf-receipt-parent{min-height:40px;background:#f5f8fc;
+  border:1px solid #eef2f7;border-radius:8px;padding:5px 11px}
+.sf-receipt-heading{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.sf-component-section .sf-receipt-title{text-align:right;justify-self:auto;font-size:12px;
+  font-weight:850;line-height:1.5;min-width:0}
+.sf-receipt-fold,.sf-receipt-fold-placeholder{width:24px;height:24px;flex:0 0 24px}
+.sf-receipt-fold{display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid #d3deea;border-radius:6px;background:#fff;color:#536e89;
+  font-size:17px;font-weight:700;line-height:1;cursor:pointer}
+.sf-receipt-fold:hover{background:#e9f2fa;border-color:#b3cbdf;color:#2b567e}
+.sf-component-section .sf-receipt-value{
+  padding:5px 0 5px 12px;font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum" 1;letter-spacing:0}
+.sf-component-section .sf-receipt-parent .sf-receipt-value{font-size:12px;color:#2a435d;font-weight:850}
+.sf-component-section .sf-receipt-child{padding:1px 11px;min-height:25px}
+.sf-component-section .sf-receipt-child .sf-receipt-label{
+  max-width:100%;font-size:11px;color:#8393a7;line-height:1.5}
+.sf-component-section .sf-receipt-child .sf-receipt-value{font-size:11px;color:#7c8fa4}
+.sf-component-section .sf-receipt-grandchild .sf-receipt-label{
+  font-size:10px;color:#9aa9ba;padding-right:12px}
+.sf-component-section .sf-receipt-total{
+  grid-template-columns:minmax(0,1fr) minmax(150px,190px);column-gap:11px;
+  background:#f3f7fb;border:1px solid #dde7f1;border-radius:8px;
+  padding:11px;margin-top:14px}
+.sf-component-section .sf-receipt-total span{font-size:13px;color:#24435f}
+.sf-component-section .sf-receipt-total strong{font-size:19px;color:#234d68;
+  padding-left:12px;font-variant-numeric:tabular-nums;letter-spacing:-.15px}
+.sf-component-section .sf-receipt-caption{font-size:10px;padding:10px 18px}
+@media(max-width:660px){
+ .sf-component-section .sf-section-head{flex-direction:row;align-items:flex-start;gap:10px}
+ .sf-component-section .sf-section-head>div{min-width:180px}
+ .sf-component-section .sf-receipt-content{padding:12px 8px 14px}
+ .sf-component-section .sf-receipt-row,.sf-component-section .sf-receipt-total{
+   grid-template-columns:minmax(0,1fr) minmax(112px,132px);column-gap:5px}
+ .sf-component-section .sf-receipt-parent{padding:5px 6px}
+ .sf-component-section .sf-receipt-child{padding:1px 6px}
+ .sf-component-section .sf-receipt-title{font-size:11px}
+ .sf-receipt-heading{gap:4px}
+ .sf-receipt-fold,.sf-receipt-fold-placeholder{width:21px;height:21px;flex-basis:21px}
+ .sf-receipt-fold{font-size:15px}
+ .sf-component-section .sf-receipt-value{padding-left:7px}
+ .sf-component-section .sf-receipt-child .sf-receipt-label{font-size:10px}
+ .sf-component-section .sf-receipt-total{padding:8px 6px}
+ .sf-component-section .sf-receipt-total span{font-size:11px}
+ .sf-component-section .sf-receipt-total strong{font-size:15px;padding-left:7px}
+ .sf-component-section .sf-receipt-caption{padding:10px}
 }
