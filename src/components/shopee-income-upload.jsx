@@ -26,6 +26,14 @@ async function sha256(buffer){
  const bytes=await crypto.subtle.digest('SHA-256',buffer);
  return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
+async function apiRepair(action,body={}){
+ const r=await fetch('/api/finance/shopee-income-repair',{method:'POST',cache:'no-store',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body})});
+ let data={};try{data=await r.json()}catch{}
+ if(!r.ok)throw Error(data.error||'Perbaikan historis gagal.');
+ return data;
+}
+
 async function api(action,body={}){
  const r=await fetch('/api/finance/shopee-income-import',{method:'POST',cache:'no-store',
    headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...body})});
@@ -59,7 +67,11 @@ export default function ShopeeIncomeUpload(){
    const buffer=await file.arrayBuffer();
    const hash=await sha256(buffer);
    const wb=XLSX.read(buffer,{type:'array',cellDates:false,raw:true});
-   const result=parseShopeeIncomeWorkbook(wb,file.name,hash,ruleLookup(savedRules));
+   const mappingResponse=await fetch('/api/finance/mapping',{cache:'no-store'});
+   if(!mappingResponse.ok)throw Error('Master Mapping belum bisa dimuat. Jangan upload sebelum mapping aktif terverifikasi.');
+   const mappingData=await mappingResponse.json();
+   setSavedRules(mappingData.rules||[]);
+   const result=parseShopeeIncomeWorkbook(wb,file.name,hash,ruleLookup(mappingData.rules||[]));
    setPreview(result);
    if(result.errors.length)setError('Ditemukan '+result.errors.length+' masalah: '+result.errors.slice(0,5).join(' | '));
   }catch(ex){setError(ex.message||'File tidak dapat dibaca.');}
@@ -77,7 +89,23 @@ export default function ShopeeIncomeUpload(){
       summaryTotal:preview.summaryTotal,adjustmentTotal:preview.adjustmentTotal
    });
    if(start.status==='VALIDATED'){
-    setDone({status:'VALIDATED',validation:start.validation,duplicate:true});await historyLoad();return;
+    setPhase('File lama ditemukan. Memeriksa kecocokan data sumber...');
+    const ready=await apiRepair('prepare',{
+      hash:preview.hash,orderCount:preview.orderCount,orderNet:preview.summaryTotal
+    });
+    const originalRows=preview.rows.filter(row=>row.record_type==='ORDER');
+    if(originalRows.length!==ready.expectedRows)
+      throw Error('Jumlah transaksi Order dari Excel tidak cocok dengan impor tersimpan.');
+    const steps=Math.ceil(originalRows.length/200);
+    for(let i=0;i<steps;i++){
+      setPhase('Memperbaiki mapping transaksi '+(i+1)+' dari '+steps+'...');
+      await apiRepair('repair_chunk',{uploadId:ready.uploadId,rows:originalRows.slice(i*200,(i+1)*200)});
+      setProgress(Math.round((i+1)/steps*100));
+    }
+    const verify=await apiRepair('verify',{uploadId:ready.uploadId});
+    if(verify.status!=='VERIFIED')throw Error('Perbaikan belum lengkap: '+verify.repaired+' dari '+verify.expected+' pesanan. Silakan pilih file yang sama untuk melanjutkan.');
+    setDone({status:'VALIDATED',repaired:true,validation:start.validation,repairedRows:verify.repaired});
+    await historyLoad();return;
    }
    const chunks=Math.ceil(preview.rows.length/200);
    for(let i=0;i<chunks;i++){
@@ -159,7 +187,7 @@ export default function ShopeeIncomeUpload(){
       {preview.errors.length?preview.errors.length+' masalah ditemukan':'Pratinjau cocok — siap validasi server'}
     </span>
     <button disabled={busy||preview.errors.length>0} onClick={save} className="iu-submit">
-     {busy?'Sedang menyimpan...':'Konfirmasi Upload & Validasi'}
+     {busy?'Sedang memproses...':'Konfirmasi Upload / Perbaiki Mapping Lama'}
     </button>
    </div>
   </section>}
@@ -167,7 +195,7 @@ export default function ShopeeIncomeUpload(){
     <h2>Hasil Validasi Database</h2>
     <div className={done.status==='VALIDATED'?'iu-success':'iu-error'}>
       {done.status==='VALIDATED'
-       ?done.duplicate?'File ini sudah tersimpan dan tervalidasi sebelumnya.':'Berhasil: seluruh baris tersimpan dan hasil perhitungan sesuai laporan Shopee.'
+       ?done.repaired?'Berhasil: mapping '+fmt(done.repairedRows)+' baris Order lama diperbarui; nominal dana bersih tidak diubah.':done.duplicate?'File ini sudah tersimpan dan tervalidasi sebelumnya.':'Berhasil: seluruh baris tersimpan dan hasil perhitungan sesuai laporan Shopee.'
        :'Perlu peninjauan: data belum dapat menjadi dasar laporan.'}
     </div>
     {done.validation&&<p>Order {fmt(done.validation.orderRows)} · Seller Fee {fmt(done.validation.sellerFeeRows)}
