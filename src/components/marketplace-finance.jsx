@@ -53,7 +53,7 @@ export default function MarketplaceFinance(){
  const detailHint=channel==='ALL'
   ? 'Pilih marketplace agar mata uang tidak tercampur.'
   : hasFinance?'Dari data pelepasan dana marketplace yang telah diimpor.':'Menunggu data pencairan / settlement.';
- const years=Array.from({length:Math.max(2,initial.year-2025+1)},(_,i)=>initial.year-i);
+ const years=Array.from({length:Math.max(1,initial.year-2026+1)},(_,i)=>initial.year-i);
  const values=[
   ['Pendapatan Bruto','gross'],
   ['Refund / Pengembalian / Penyesuaian','refunds'],
