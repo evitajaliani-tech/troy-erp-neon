@@ -100,9 +100,9 @@ export function parseTTFinanceMatrix(matrix,sheetName,scope='MIXED'){
 const asNumber=v=>{
  if(v===null||v===undefined||String(v).trim()==='')return 0;
  if(typeof v==='number')return Number.isFinite(v)?v:NaN;
- const t=String(v).trim().replace(/^rp\\s*/i,'').replace(/\\s/g,'');
- if(/^-?\\d+(?:\\.\\d+)?$/.test(t))return Number(t);
- if(/^-?\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?$/.test(t))return Number(t.replace(/\\./g,'').replace(',','.'));
+ const t=String(v).trim().replace(/^rp\s*/i,'').replace(/\s/g,'');
+ if(/^-?\d+(?:\.\d+)?$/.test(t))return Number(t);
+ if(/^-?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t))return Number(t.replace(/\./g,'').replace(',','.'));
  return NaN;
 };
 const normHeaderRow=row=>new Set((row||[]).map(normalizeTTHeader));
