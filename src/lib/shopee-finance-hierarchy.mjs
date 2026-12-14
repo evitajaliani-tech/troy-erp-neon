@@ -49,7 +49,7 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
   const voucher = total(get('voucherSeller'),get('coinSeller'),get('shopeeProductDiscount'));
   const otherItemized = total(get('insurance'),get('fbsFee'));
   const otherUnspecified = total(xtra.otherTotal,-otherItemized);
-  const serviceUnspecified = total(get('serviceFee'),-get('servicePromoXtra'));
+  const serviceUnspecified = total(get('serviceFee'),-get('servicePromoXtra'),-get('platformTransaction'));
   const promotionUnspecified = total(get('promotionFee'),-get('promoAMS'),-get('promoCampaign'),-get('promoAutomaticBalance'));
   const taxUnspecified = total(get('incomeTax'),-get('incomeTax')); // only PPh22 is mapped
   const refund = total(get('buyerRefund'),get('returnShipping'),get('returnShippingRefund'),get('returnToSellerFee'));
@@ -73,7 +73,7 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
       row('Biaya Administrasi (termasuk PPN sesuai tarif)',get('platformAdmin')),
       row('Biaya Proses Pesanan',get('platformProcessing')),
       row('Biaya Pembayaran',get('platformPayment')),
-      row('Biaya Transaksi',get('platformTransaction'))
+      ...(get('platformExtra') ? [row('Biaya Platform Lainnya',get('platformExtra'))] : [])
     ]),
     make('shipping_xtra','Biaya Gratis Ongkir XTRA',xtra.xtraTotal,'shipping_xtra',xtra.xtraChildren,
       xtra.xtraChildren.length===0 && meaningful(xtra.xtraTotal)
@@ -82,6 +82,7 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
     ),
     make('other','Biaya Lainnya',total(xtra.otherTotal,get('serviceFee')),'other',[
       row('Biaya Layanan',get('serviceFee'),[
+        row('Biaya Transaksi',get('platformTransaction')),
         row('Biaya Layanan Promo XTRA',get('servicePromoXtra')),
         ...(meaningful(serviceUnspecified) ? [row('Biaya Layanan Lainnya',serviceUnspecified)] : [])
       ]),
