@@ -13,7 +13,7 @@ export function getOrderId(cells={}){
    if(typeof value==='number' && !Number.isSafeInteger(value))
      throw Error('Kolom nomor pesanan disimpan sebagai angka Excel yang tidak presisi. Ekspor ulang sebagai teks.');
    const order=String(value).trim();
-   if(/^[0-9]+(?:e\+?\d+)$/i.test(order))
+   if(/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(order))
      throw Error('Nomor pesanan berbentuk notasi ilmiah. Ekspor ulang sebagai teks agar digit tidak berubah.');
    if(order.length>120)throw Error('Nomor pesanan terlalu panjang.');
    return order;
