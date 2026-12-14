@@ -9,6 +9,8 @@ on:
       - 'src/components/shopee-income-parser.js'
       - 'src/components/shopee-income-upload.jsx'
       - 'src/app/api/finance/shopee-income-import/route.js'
+      - 'src/app/api/finance/shopee-income-repair/route.js'
+      - 'src/components/shopee-income-upload.jsx'
       - 'src/next.config.mjs'
       - 'src/next-*config.mjs'
       - 'src/tests/shopee-income-column-mapping.test.mjs'
