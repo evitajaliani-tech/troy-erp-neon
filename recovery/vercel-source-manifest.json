@@ -1,0 +1,433 @@
+{
+  "sourceDeploymentId": "dpl_5KpuB9v6jYEKeedgGGDyqfz3zM4T",
+  "vercelProjectId": "prj_xTveOxCu7FejjjOEOoPhjgR8TXlP",
+  "rootDirectoryInOriginalDeployment": "src",
+  "recoveredFileCount": 106,
+  "warning": "Reference-only manifest. Does NOT mean all files have been restored into GitHub. These SHA objects are stored in existing Vercel deployments and are to be used only via authorized Vercel APIs for preview builds; no secrets or env values.",
+  "files": [
+    {
+      "path": "app/api/auth-health/route.js",
+      "sha": "35970d88963a07923eb169da6112d34db6e836de"
+    },
+    {
+      "path": "app/api/auth/[...path]/route.js",
+      "sha": "e893a83368b4ffae0e0cb063678abc83529d5148"
+    },
+    {
+      "path": "app/api/db-health/route.js",
+      "sha": "20593accf5afd37dace87d11265d542093a1cd87"
+    },
+    {
+      "path": "app/api/finance/mapping/route.js",
+      "sha": "5f431b6e8b59c72e0afb8c7beb31794782b0913a"
+    },
+    {
+      "path": "app/api/finance/marketplace/route.js",
+      "sha": "d7e59f52fddb0636c226ebb306c6d8b8f266605a"
+    },
+    {
+      "path": "app/api/finance/shopee-income-import/route.js",
+      "sha": "9121417231732c38610e343517770261cf22601f"
+    },
+    {
+      "path": "app/api/marketplace/combined-polished/route.js",
+      "sha": "cfb2d3000a0fcaddd9f3fcdb66e0d2663d3c9442"
+    },
+    {
+      "path": "app/api/marketplace/combined/route.js",
+      "sha": "72afed08c9559f7caa6a2cba3eaeab2a9e44bcb8"
+    },
+    {
+      "path": "app/api/marketplace/dashboard/route.js",
+      "sha": "61bbd783980585e19a8e2d0a21a0eb4257b3ad0a"
+    },
+    {
+      "path": "app/api/marketplace/import/route.js",
+      "sha": "5e110e38a6e23860d5ed451ffd302557d6b42518"
+    },
+    {
+      "path": "app/api/marketplace/kpi-comparison/route.js",
+      "sha": "646686b6394f4533110a6f5f99a03f36537ef468"
+    },
+    {
+      "path": "app/api/marketplace/orders/route.js",
+      "sha": "fc397cc372aafe2a652b5512fd852a661374d112"
+    },
+    {
+      "path": "app/api/marketplace/return-split/route.js",
+      "sha": "237a265ecf3df0dc8ddcad5c3cf27d99a0ae4f58"
+    },
+    {
+      "path": "app/api/shopee/orders/[orderNo]/route.js",
+      "sha": "0e52b6282f1ef66ce87da67d4415f4041b8c010e"
+    },
+    {
+      "path": "app/api/shopee/orders/legacy-shopee-orders.js",
+      "sha": "68742453daf7a18f49e083a100f74e61d20c7324"
+    },
+    {
+      "path": "app/api/shopee/orders/route.js",
+      "sha": "0560f69634a2b0895c27966f1e892e4d94f00faf"
+    },
+    {
+      "path": "app/api/shopee/return-review-export/route.js",
+      "sha": "28540175f8648c861bebf24d8508f6015325b6be"
+    },
+    {
+      "path": "app/api/shopee/return-summary/route.js",
+      "sha": "9e8e26376989a3104eae2645dd5d903acf73e4e0"
+    },
+    {
+      "path": "app/api/shopee/route.js",
+      "sha": "874758b82c62734e0105d5ef569e4c299768a3e4"
+    },
+    {
+      "path": "app/api/shopee/smart/batch/route.js",
+      "sha": "59a30cebba99b2d5f1bb28556263926d75f99634"
+    },
+    {
+      "path": "app/api/shopee/smart/route.js",
+      "sha": "95cfe56c10003e1f8fff2323c59f29eaec9a9df4"
+    },
+    {
+      "path": "app/finance-nav.css",
+      "sha": "8805cfb1446f6424939854a1adabd88ffa964d6f"
+    },
+    {
+      "path": "app/finance/marketplace-finance/mapping/page.jsx",
+      "sha": "80bc10ccde194dcd0a8f243b1501a503615ac194"
+    },
+    {
+      "path": "app/finance/marketplace-finance/page.jsx",
+      "sha": "97683abe7fc1aa9839f4a2e0ad74bad34cbe0ab0"
+    },
+    {
+      "path": "app/finance/marketplace-finance/upload/shopee-id/page.jsx",
+      "sha": "f3eb97380170bc26fe216b0f65475deed42dda92"
+    },
+    {
+      "path": "app/finance/page.jsx",
+      "sha": "586e40194ba32809ac7c9cf9d563d95135e0e47b"
+    },
+    {
+      "path": "app/layout.jsx",
+      "sha": "1253acdde185d6da2f9507749e17f1b43aca0a79"
+    },
+    {
+      "path": "app/marketplace-nav.css",
+      "sha": "c71b35a307b8bae8fdec0bfdc68b55b464b4e05d"
+    },
+    {
+      "path": "app/page.jsx",
+      "sha": "d92da3f87ed4ff58b523ddfdba28098a91fbe825"
+    },
+    {
+      "path": "app/sales/marketplace-orders/page.jsx",
+      "sha": "a48b8586fa3c22fca086fe0e7127cbb2581aa8b5"
+    },
+    {
+      "path": "app/sales/marketplace-orders/shopee-id/page.jsx",
+      "sha": "8fbfa964c76a4827474041d60a1b93590c78218b"
+    },
+    {
+      "path": "app/sales/marketplace-orders/tiktok-tokopedia/page.jsx",
+      "sha": "898a7da31ff17fc3bce56e6c94115e3eca26e26c"
+    },
+    {
+      "path": "app/sales/marketplace-orders/tiktok/page.jsx",
+      "sha": "730db9c590821863754313e2b869a05367b721ad"
+    },
+    {
+      "path": "app/sales/marketplace-orders/tokopedia/page.jsx",
+      "sha": "8ddcd63c236916b6ce2ea75d9cff243592036cc7"
+    },
+    {
+      "path": "app/sales/page.jsx",
+      "sha": "f965a466e0f4b49aced15e07a96343987be280c9"
+    },
+    {
+      "path": "app/style.css",
+      "sha": "66383d887ee9dc9f16825470250df9de2ac4b01d"
+    },
+    {
+      "path": "app/verifikasi-email/page.jsx",
+      "sha": "e2ee1cd2108e61718de8d8d5678505db9dbcbc32"
+    },
+    {
+      "path": "components/erp-shell.jsx",
+      "sha": "f12794c459af4446bc5b63854f9e63e800e480d8"
+    },
+    {
+      "path": "components/finance-navigation.jsx",
+      "sha": "0d8b7e135813bd468ad96cc6fd11c49a430eca82"
+    },
+    {
+      "path": "components/market-orders.jsx",
+      "sha": "8520927fc99f999dc41823bc2db8284ab243180b"
+    },
+    {
+      "path": "components/market-upload-original.jsx",
+      "sha": "2d4c7d32b2f3a1bc5fdb80b394964dfedbd61791"
+    },
+    {
+      "path": "components/market-upload-pagination.css",
+      "sha": "d2919f467ae271b403ff11eb1eb8c9cf435e6e28"
+    },
+    {
+      "path": "components/market-upload.jsx",
+      "sha": "743570645be615f50950054f0300cdf2e2cdcf50"
+    },
+    {
+      "path": "components/marketplace-combined.css",
+      "sha": "e485398368be2e7847a33469b2aa7c84c1bb2577"
+    },
+    {
+      "path": "components/marketplace-combined.jsx",
+      "sha": "86cc911b5b0c6d03c0a43a13ad4afc615d6af9a9"
+    },
+    {
+      "path": "components/marketplace-dashboard-summary.css",
+      "sha": "c8b7c79a39febd3860f0fab01a054be73b49a3d3"
+    },
+    {
+      "path": "components/marketplace-dashboard-v2.css",
+      "sha": "dc937150885b40d865c9723d1cabb8a1bc9f75e0"
+    },
+    {
+      "path": "components/marketplace-dashboard-v2.jsx",
+      "sha": "1b4b1d3518d1ed0f61d13a849f566b86a94e0442"
+    },
+    {
+      "path": "components/marketplace-dashboard.css",
+      "sha": "2c8c930762a8b4f29eb4aa3b9b146ebf2c692881"
+    },
+    {
+      "path": "components/marketplace-dashboard.jsx",
+      "sha": "67699457c5fd9bc4724a23e6f6e9df18cc1fdd27"
+    },
+    {
+      "path": "components/marketplace-finance.css",
+      "sha": "41090bbed50edbe3b446e91ad6be0e813f2efdc0"
+    },
+    {
+      "path": "components/marketplace-finance.jsx",
+      "sha": "68bee0d481585fa2302cb3806d41ab92863b30f0"
+    },
+    {
+      "path": "components/marketplace-heading-correction.css",
+      "sha": "6606ba936f15c5b12253f1b0602b8b9d5b178583"
+    },
+    {
+      "path": "components/marketplace-metric-comparison.css",
+      "sha": "e3e3b13f0ac5a67a820548c925aaea3963624d13"
+    },
+    {
+      "path": "components/marketplace-order-id-heading.css",
+      "sha": "7cab96e144269b7dedd375141c95868883fe1366"
+    },
+    {
+      "path": "components/marketplace-orders-polished.jsx",
+      "sha": "e378b14bf39b7dfbee6b105c0df4edf85b1e48cb"
+    },
+    {
+      "path": "components/marketplace-orders-shopee-layout-original.jsx",
+      "sha": "9c9892cd238579ecb689771898b58bd8ed6ba961"
+    },
+    {
+      "path": "components/marketplace-orders-shopee-layout-with-comparison.jsx",
+      "sha": "04d574060394f09da17789eef6adf931e7ded8be"
+    },
+    {
+      "path": "components/marketplace-orders-shopee-layout.jsx",
+      "sha": "f856355768372ad845af2ba9375cb823ff424838"
+    },
+    {
+      "path": "components/marketplace-polished.css",
+      "sha": "ee0bd6c6667a64f5a483f19211ce516093070074"
+    },
+    {
+      "path": "components/marketplace-refund-outcome.css",
+      "sha": "d36fa3de76bba23b749650167eb923a18b6c5a6f"
+    },
+    {
+      "path": "components/marketplace-refund-outcome.jsx",
+      "sha": "2ed5ef318904011d681e7203e3f4925a44742b54"
+    },
+    {
+      "path": "components/marketplace-return-rule.css",
+      "sha": "ddfe003c50612832f0af8576d1bfa8f7c9c56b5e"
+    },
+    {
+      "path": "components/marketplace-return-split-cards.css",
+      "sha": "95f7af02c489be9a4dcad85067baf194593796f3"
+    },
+    {
+      "path": "components/marketplace-shopee-alignment.css",
+      "sha": "936c38873495ef72364b38d017873a97508f73f5"
+    },
+    {
+      "path": "components/marketplace-shopee-theme.css",
+      "sha": "e73e412ba01c5c6c6ec5992cf77bf0db27caac6a"
+    },
+    {
+      "path": "components/marketplace-typography-shopee.css",
+      "sha": "3ec1f05eb6b89d83ae7dd4e92e911879f08684df"
+    },
+    {
+      "path": "components/marketplace-upload-hub.css",
+      "sha": "f9b969d051d8c6a1ce279b691afaa7cd8ecaa660"
+    },
+    {
+      "path": "components/marketplace-upload-nav.jsx",
+      "sha": "b0cbfd31bff64b13f38aea0655ffa92f4b87b462"
+    },
+    {
+      "path": "components/marketplace.css",
+      "sha": "c101ef8f1ce7ada01433b255fec8b4aade9a30e3"
+    },
+    {
+      "path": "components/shopee-cancellation-filter.css",
+      "sha": "6086ff6b9af8f61d8985b5b37b72b67acc7feda2"
+    },
+    {
+      "path": "components/shopee-cancellation.css",
+      "sha": "4a9c6e6883d9e0e7f72c5312f67fea774c6d2e81"
+    },
+    {
+      "path": "components/shopee-conflict-confirm.css",
+      "sha": "34b8a8ad979b2a106f276e1cb3ee1b90f15ecb57"
+    },
+    {
+      "path": "components/shopee-detail.css",
+      "sha": "915e8f4d4544096062e5f0d08918e9a14b2a016f"
+    },
+    {
+      "path": "components/shopee-hide-review-notice.css",
+      "sha": "911104d4501da651cd6dfc83de799b7dee471bd9"
+    },
+    {
+      "path": "components/shopee-income-parser.js",
+      "sha": "df26ce207678318ecd8bb2c63c30305199f25cc1"
+    },
+    {
+      "path": "components/shopee-income-upload.css",
+      "sha": "c8bc8e26ffa81a5b84a86c021036f34fdfad8222"
+    },
+    {
+      "path": "components/shopee-income-upload.jsx",
+      "sha": "65940e08921087b74dc0cfdd3f18eb756161f206"
+    },
+    {
+      "path": "components/shopee-mapping-manager.jsx",
+      "sha": "765c9760c63eb5d482581d971c7696ab3b92f53d"
+    },
+    {
+      "path": "components/shopee-multipart.css",
+      "sha": "625c16243627d2b2b61fd0025c635c07c49295a0"
+    },
+    {
+      "path": "components/shopee-no-download.css",
+      "sha": "791e26f9c3332e414d3d97dae492b09168c6792a"
+    },
+    {
+      "path": "components/shopee-order-detail.jsx",
+      "sha": "23ce8aef75f539a1b5dbbadab940996bb996983c"
+    },
+    {
+      "path": "components/shopee-order-return-split.jsx",
+      "sha": "9660ebaa47561495b0293489e215554d427eaf6f"
+    },
+    {
+      "path": "components/shopee-orders.css",
+      "sha": "035aeaa7eac1df1658c3e43272445a3331835115"
+    },
+    {
+      "path": "components/shopee-orders.jsx",
+      "sha": "b102f1afec3a42fdc35060fe333dad99ec531e4d"
+    },
+    {
+      "path": "components/shopee-processing.css",
+      "sha": "df2aa2ab31e623f89813cb26899c0a070409b2fe"
+    },
+    {
+      "path": "components/shopee-return-review-export.css",
+      "sha": "f7fe43ffc4297a2dbe0c9a127c438412e0e04800"
+    },
+    {
+      "path": "components/shopee-return-review-export.jsx",
+      "sha": "51d2171b0f24071414232fa8f3616fef99cf05d4"
+    },
+    {
+      "path": "components/shopee-return-split.css",
+      "sha": "78e0d9eb323f652c7d5aa9e193da4295cb65fd60"
+    },
+    {
+      "path": "components/shopee-smart.css",
+      "sha": "12b6180edb5c990910b733be78a796caa1b47bae"
+    },
+    {
+      "path": "components/shopee-status-wrap.css",
+      "sha": "6e0da37ff134ca7943301ddb1b4b5f9ebc176e42"
+    },
+    {
+      "path": "components/shopee-table-proportions.css",
+      "sha": "2c98f5290b6c09cf03dc1afca76a8619dc8a82fe"
+    },
+    {
+      "path": "components/shopee-upload-original.jsx",
+      "sha": "b24bc4085006a3db5e2ba1a0925b599152eacd14"
+    },
+    {
+      "path": "components/shopee-upload-preview-paging.css",
+      "sha": "99be83690e39b07a216a9327cbf81fc9af074109"
+    },
+    {
+      "path": "components/shopee-upload.jsx",
+      "sha": "2026309fff9927ca1c00a7933474c0662c20c404"
+    },
+    {
+      "path": "components/shopee-wide.css",
+      "sha": "1d22141b3c361c0610322f62e45fb1654ed46bfe"
+    },
+    {
+      "path": "jsconfig.json",
+      "sha": "d530862ceacb055025b9a03f950bc41ec87b76f2"
+    },
+    {
+      "path": "lib/auth.js",
+      "sha": "a5e76484fda933e8190fb09a0aba79e7e45b9e7e"
+    },
+    {
+      "path": "lib/columns.js",
+      "sha": "65cf23cf7d4cd4f3ee140fe69de7647233ad02b0"
+    },
+    {
+      "path": "lib/db.js",
+      "sha": "9e0ae2245685359f5a648cfee37d9da245e5094e"
+    },
+    {
+      "path": "lib/guards.js",
+      "sha": "116ad665239d48a9d933448bf5c8f3a916dda4eb"
+    },
+    {
+      "path": "next-base-config.mjs",
+      "sha": "3e1e40c5893c194dac9910ef60102f95cb543632"
+    },
+    {
+      "path": "next-prev-config.mjs",
+      "sha": "7bb8fea66ea5c76e7448632ef1c72590af77729d"
+    },
+    {
+      "path": "next-validate-config.mjs",
+      "sha": "dd8da48273aa32fe4305cc96b1d6ae4c72286856"
+    },
+    {
+      "path": "next.config.mjs",
+      "sha": "dda3b55a36ff8e0c65dbd39f1ae9c0bc8cd37109"
+    },
+    {
+      "path": "package.json",
+      "sha": "441beb3bd14e12f32ee500a6c2ba0e982d3b9437"
+    }
+  ]
+}
