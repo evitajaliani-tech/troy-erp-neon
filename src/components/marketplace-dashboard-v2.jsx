@@ -2,8 +2,8 @@
 import {useEffect,useMemo,useState} from 'react';
 const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const CHANNELS=[['ALL','Semua Marketplace'],['SHOPEE_ID','Shopee ID'],['TIKTOK_ID','TikTok'],['TOKOPEDIA','Tokopedia']];
-const STATES=[['BELUM_BAYAR','Belum Bayar'],['PERLU_DIKIRIM','Perlu Dikirim'],['SEDANG_DIKIRIM','Sedang Dikirim'],['TELAH_DIKIRIM','Telah Dikirim'],['PESANAN_DITERIMA','Pesanan Diterima'],['SELESAI','Selesai'],['RETURN_REFUND','Return / Refund'],['BATAL','Batal'],['PERLU_VERIFIKASI','Perlu Verifikasi']];
-const CASES=[['requests','Pengajuan Return / Refund'],['BERHASIL','Pengajuan Berhasil'],['GAGAL','Pengajuan Gagal'],['DALAM_PROSES','Dalam Proses'],['PERLU_VERIFIKASI','Perlu Verifikasi']];
+const STATES=[['BELUM_BAYAR','Belum Bayar'],['PERLU_DIKIRIM','Perlu Dikirim'],['SEDANG_DIKIRIM','Sedang Dikirim'],['TELAH_DIKIRIM','Telah Dikirim'],['PESANAN_DITERIMA','Pesanan Diterima'],['SELESAI','Selesai'],['RETURN_REFUND','Return / Refund'],['BATAL','Batal']];
+const CASES=[['requests','Pengajuan Return / Refund'],['BERHASIL','Pengajuan Berhasil'],['DALAM_PROSES','Dalam Proses'],['PERLU_VERIFIKASI','Perlu Verifikasi']];
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const rp=n=>'Rp'+Math.round(Number(n||0)).toLocaleString('id-ID');
 const ym=(y,m)=>y+'-'+String(m).padStart(2,'0');
