@@ -173,7 +173,15 @@ export async function POST(request){
        JOIN erp.marketplace_orders o ON o.channel_code=r.source_channel AND o.order_no=r.order_no
        WHERE r.upload_id=$1
      `,[body.uploadId]);
-     const channelSummary={...stats[0],matchedOrderRows:matched[0].n};
+     const {rows:statusRows}=await client.query(`
+       SELECT match_status,COUNT(*)::int AS row_count,COALESCE(SUM(net_amount),0)::numeric AS net_amount
+       FROM erp.v_tt_tp_income_mapping_v1 WHERE upload_id=$1
+       GROUP BY match_status
+     `,[body.uploadId]);
+     const statusBreakdown=Object.fromEntries(statusRows.map(x=>[x.match_status,{
+       rows:Number(x.row_count),netAmount:String(x.net_amount)
+     }]));
+     const channelSummary={...stats[0],matchedOrderRows:matched[0].n,statusBreakdown};
      const {rows:incomplete}=await client.query(`
        SELECT count(*)::int AS missing FROM erp.tt_tp_finance_import_rows
        WHERE upload_id=$1 AND (record_kind IS NULL OR source_transaction_id IS NULL OR net_amount IS NULL)
@@ -182,7 +190,7 @@ export async function POST(request){
        return reply({error:'Terdapat baris mapping belum lengkap. Periksa file dan ulangi upload.'},409);}
      const headerReview={
        requiresMapping:true,
-       message:'File pencairan tersimpan. Tentukan kolom bruto, refund, potongan, net, tanggal pelepasan dan relasi order berdasarkan file asli sebelum digunakan untuk laporan.',
+       message:'File sumber tersimpan dan klasifikasi ID terkait sudah dihitung. Data belum diposting ke laporan; periksa status cocok master, di luar periode, non-pesanan, dan belum cocok master.',
        sheets:u.sheet_manifest.map(s=>({sheetName:s.sheetName,headers:s.headers,headerRow:s.headerRow,rowCount:s.rowCount}))
      };
      await client.query(`
