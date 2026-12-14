@@ -1,0 +1,1 @@
+{"name":"troy-erp-neon","version":"0.2.0","private":true,"scripts":{"dev":"next dev","build":"next build","start":"next start"},"dependencies":{"next":"^16.0.0","react":"^19.0.0","react-dom":"^19.0.0","@neon/auth":"latest","pg":"^8.13.1","xlsx":"^0.18.5"},"engines":{"node":">=20.9"}}
