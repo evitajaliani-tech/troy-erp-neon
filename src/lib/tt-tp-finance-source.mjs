@@ -156,7 +156,7 @@ export function buildTTFinanceSourcePreview(sheets,scope='MIXED',options={}){
      throw Error(totals.unreconciledRows+' baris detail tidak cocok: net ≠ pendapatan + biaya + penyesuaian.');
    if(Math.abs(totals.net-reportNet)>0.01)
      throw Error('Total Detail pesanan ('+totals.net+') tidak cocok dengan Laporan ('+reportNet+').');
-   settlementReview={...totals,reportNet,period:reportMetric(report.matrix,'Periode')||null,
+   settlementReview={...totals,reportNet,period:null,
      supportingSheets:sheets.filter(s=>s!==knownDetail[0]).map(s=>s.sheetName)};
  }
  return {
