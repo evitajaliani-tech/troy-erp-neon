@@ -1,0 +1,1 @@
+import pg from 'pg';const {Pool}=pg;let pool;export function getPool(){if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL belum dikonfigurasi di Vercel. Hubungkan Neon production terlebih dahulu.');if(!pool){pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:true},max:4,connectionTimeoutMillis:12000,idleTimeoutMillis:30000});}return pool;}
