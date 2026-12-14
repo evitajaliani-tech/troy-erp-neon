@@ -3,9 +3,9 @@
 -- V1 is retired (not physically deleted), so historical audit remains possible.
 -- Mapping rule effective date denotes the mapping release, NOT order creation month.
 INSERT INTO erp.marketplace_finance_mapping_rules
-(marketplace,source_header,source_header_key,normalized_key,finance_group,
+(marketplace,source_header,normalized_key,finance_group,
  record_kind,effective_from,effective_to,status,version_number,notes)
-SELECT marketplace,source_header,source_header_key,normalized_key,
+SELECT marketplace,source_header,normalized_key,
   CASE
     WHEN normalized_key='fee_shipping_xtra_legacy' THEN 'SHIPPING_XTRA'
     ELSE finance_group
