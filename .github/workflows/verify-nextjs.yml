@@ -1,0 +1,33 @@
+name: Validate recovered ERP Next.js
+
+on:
+  push:
+    branches: [recovery-from-vercel]
+    paths:
+      - "src/**"
+      - ".github/workflows/verify-nextjs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout recovered source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Check tooling
+        run: |
+          node --version
+          npm --version
+          test -f src/package.json
+          test -f src/next.config.mjs
+      - name: Install dependencies
+        working-directory: src
+        run: npm install --no-audit --no-fund
+      - name: Next.js production build without database access
+        working-directory: src
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
