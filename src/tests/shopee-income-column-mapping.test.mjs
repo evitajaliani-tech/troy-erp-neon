@@ -75,14 +75,14 @@ test('Fee mapping survives inserted columns and source worksheet order change',(
 
 test('Unknown financial group cannot silently disappear',()=>{
  const h=headers.slice(),r=row.slice(),g=groups.slice(),m=major.slice();
- h.splice(34,0,'Biaya Iklan Baru');r.splice(34,0,-2400);
+ h.splice(34,0,'Potongan Program Eksklusif Baru');r.splice(34,0,-2400);
  g.splice(34,0,'Program Baru');m.splice(34,0,'');
  const x=buildShopeeColumnMapping(h,g,m);
  const f=extractShopeeIncomeFields(r,x);
  assert.equal(f.unmappedFeeComponents.length,1);
  assert.equal(f.unmappedFeeComponents[0].amount,-2400);
  assert.equal(reconcileShopeeIncomeRow(f,687268).gap,-2400);
- const manually=buildShopeeColumnMapping(h,g,m,{'biaya iklan baru':'promotion'});
+ const manually=buildShopeeColumnMapping(h,g,m,{'potongan program eksklusif baru':'promotion'});
  const corrected=extractShopeeIncomeFields(r,manually);
  assert.equal(corrected.promotionExtra,-2400);
  assert.equal(reconcileShopeeIncomeRow(corrected,687268).gap,0);
