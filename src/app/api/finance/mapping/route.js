@@ -9,7 +9,8 @@ const groups=new Set(['METADATA','IDENTITY','SKU','DATE','NET','GROSS','REFUND',
 const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v));
 async function rules(pool,marketplace){const r=await pool.query("SELECT rule_id,marketplace,source_header,normalized_key,finance_group,record_kind,effective_from,effective_to,version_number,status,notes FROM erp.marketplace_finance_mapping_rules WHERE marketplace=$1 ORDER BY source_header_key,effective_from DESC,rule_id DESC",[marketplace]);return r.rows;}
 function analyze(records,at,ruleList){
- const active=ruleList.filter(r=>r.record_kind==='ORDER'&&r.status==='ACTIVE'&&String(r.effective_from).slice(0,10)<=at&&(r.effective_to===null||String(r.effective_to).slice(0,10)>=at));
+ // The current mapping version is applied at upload/recheck time, including historical Excel.
+ const active=ruleList.filter(r=>r.record_kind==='ORDER'&&r.status==='ACTIVE');
  const map=new Map();for(const r of active){const k=key(r.source_header);if(!map.has(k))map.set(k,r);}
  const seen=new Map();
  for(const sheet of records){
