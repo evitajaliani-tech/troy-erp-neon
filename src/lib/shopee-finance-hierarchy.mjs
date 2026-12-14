@@ -77,7 +77,7 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
     ]),
     make('shipping_xtra','Biaya Gratis Ongkir XTRA',xtra.xtraTotal,'shipping_xtra',xtra.xtraChildren,
       xtra.xtraChildren.length===0 && meaningful(xtra.xtraTotal)
-      ? 'Format lama tidak menyediakan rincian kategori F/G/H.'
+      ? 'Rincian kategori F/G/H belum tersedia atau masih menunggu mapping dari sumber asli.'
       : 'Ditampilkan tersendiri, termasuk nominal dari format file lama.'
     ),
     make('other','Biaya Lainnya',total(xtra.otherTotal,get('serviceFee')),'other',[
