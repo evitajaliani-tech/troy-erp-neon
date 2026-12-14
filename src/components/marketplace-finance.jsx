@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
+import ShopeeIdFinance from './shopee-id-finance.jsx';
 
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const OPTIONS=[
@@ -27,12 +28,13 @@ function Metric({label,value,sub}){
 export default function MarketplaceFinance(){
  const [year,setYear]=useState(initial.year);
  const [month,setMonth]=useState(initial.month);
- const [channel,setChannel]=useState('ALL');
+ const [channel,setChannel]=useState('SHOPEE_ID');
  const [refresh,setRefresh]=useState(0);
  const [loading,setLoading]=useState(true);
  const [data,setData]=useState(null);
  const [error,setError]=useState('');
  useEffect(()=>{
+   if(channel==='SHOPEE_ID'){setLoading(false);setError('');setData(null);return;}
    const controller=new AbortController();
    setLoading(true);setError('');
    fetch('/api/finance/marketplace?year='+year+'&month='+month,{signal:controller.signal,cache:'no-store'})
@@ -41,7 +43,7 @@ export default function MarketplaceFinance(){
     .catch(e=>{if(e.name!=='AbortError'){setError(e.message||'Data gagal dimuat.');setData(null);}})
     .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
    return ()=>controller.abort();
- },[year,month,refresh]);
+ },[year,month,refresh,channel]);
  const channels=data?.channels||[];
  const shown=useMemo(()=>channel==='ALL'?channels:channels.filter(c=>c.code===channel),[channels,channel]);
  const totalOrders=shown.reduce((sum,c)=>sum+c.orders,0);
@@ -85,6 +87,7 @@ export default function MarketplaceFinance(){
      </button>
    </section>
    {error&&<div role="alert" className="mf-error">{error}</div>}
+   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : <>
    <div className="mf-facts">
      <div><span>Basis laporan</span><strong>Bulan Pesanan Dibuat</strong></div>
      <div><span>Periode</span><strong>{MONTHS[month-1]} {year}</strong></div>
@@ -122,5 +125,6 @@ export default function MarketplaceFinance(){
      <p>Halaman ini menjadi dasar untuk rincian pendapatan bruto, refund, biaya marketplace, dana diterima bersih, saldo belum cair, dan rekonsiliasi per nomor pesanan.</p>
      <p>Nominal dari master pesanan tidak dianggap sebagai dana diterima sampai ada data settlement yang cocok. Pembatalan pesanan juga tetap terpisah dari refund.</p>
    </section>
+   </>}
  </div>;
 }
