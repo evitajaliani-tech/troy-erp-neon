@@ -24,7 +24,7 @@ test('January old file format moves Gratis Ongkir XTRA from Other Fees to its ow
   const groups=buildShopeeFinanceHierarchy(source);
   assert.equal(get(groups,'shipping_xtra').amount,-4895);
   assert.equal(get(groups,'shipping_xtra').children.length,0);
-  assert.equal(get(groups,'other').amount,-520);
+  assert.equal(get(groups,'other').amount,-4926); // Promo XTRA -4406 plus insurance -520
   assert.equal(get(groups,'other').children.find(x=>x.label==='Premi')?.amount,-520);
   const biayaLayanan=get(groups,'other').children.find(x=>x.label==='Biaya Layanan');
   assert.equal(biayaLayanan?.children.find(x=>x.label==='Biaya Layanan Promo XTRA')?.amount,-4406);
