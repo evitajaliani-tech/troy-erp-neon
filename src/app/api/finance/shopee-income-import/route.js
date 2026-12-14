@@ -6,11 +6,12 @@ export const dynamic='force-dynamic';
 export const maxDuration=60;
 const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 const RECORD_TYPES=['ORDER','SELLER_FEE','ADJUSTMENT','SHIPPING_DISCREPANCY'];
-const VALID_SHEETS={
- ORDER:['Penghasilan - 1','Penghasilan - 2'],
- SELLER_FEE:['Seller Fee'],
- ADJUSTMENT:['Adjustment'],
- SHIPPING_DISCREPANCY:['Shipping Fee Discrepancy']
+// Sheet numbers are variable and must not be hardcoded.
+const VALID_SHEETS = {
+ ORDER: /^Penghasilan(?:\s*[-–]\s*\d+)?$/i,
+ SELLER_FEE: /^Seller Fee(?:\s*[-–]\s*\d+)?$/i,
+ ADJUSTMENT: /^Adjustment$/i,
+ SHIPPING_DISCREPANCY: /^Shipping Fee Discrepancy$/i
 };
 const digits=n=>Number.isInteger(n)&&n>=0&&n<=100000;
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s));
@@ -44,7 +45,7 @@ export async function POST(request){
   if(b.action==='chunk'){
    if(typeof b.uploadId!=='string'||!Array.isArray(b.rows)||b.rows.length<1||b.rows.length>300) return send({error:'Batch tidak valid (maksimal 300 baris).'},400);
    for(const r of b.rows){
-    if(!RECORD_TYPES.includes(r.record_type)||!VALID_SHEETS[r.record_type].includes(r.source_sheet)||
+    if(!RECORD_TYPES.includes(r.record_type)||!VALID_SHEETS[r.record_type].test(r.source_sheet)||
       !Number.isInteger(r.excel_row_number)||r.excel_row_number<1||
       typeof r.order_no!=='string'||r.order_no.length>90||
       !Number.isFinite(Number(r.signed_amount))||
@@ -97,7 +98,9 @@ export async function POST(request){
     "COALESCE((o.fields->>'promotionFee')::numeric,0)<>COALESCE((f.fields->>'promotionFee')::numeric,0) OR",
     "COALESCE((o.fields->>'otherFee')::numeric,0)<>COALESCE((f.fields->>'otherFee')::numeric,0))"
    ].join(' ');
-   const feeIssues=Number((await pool.query(feesSql,[b.uploadId])).rows[0].issues);
+   const feeIssues=Number(u.expected_seller_fee_rows)>0
+     ? Number((await pool.query(feesSql,[b.uploadId])).rows[0].issues)
+     : 0; // Seller Fee absent/incomplete: ORDER remains the authoritative expense source.
    const check={
     orderRows:Number(stats.orders),sellerFeeRows:Number(stats.fees),
     adjustmentRows:Number(stats.adjustments),shippingDiscrepancyRows:Number(stats.shipping),
