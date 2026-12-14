@@ -44,7 +44,7 @@ def main():
             raise RuntimeError("Invalid archive entry")
         relative = Path(name)
         if (relative.is_absolute() or ".." in relative.parts
-                or not (name.startswith("app/") or name.startswith("components/") or name.startswith("lib/"))
+                or not (name.startswith("app/") or name.startswith("components/") or name.startswith("lib/") or (name.startswith("next-") and name.endswith(".mjs")) or name == "jsconfig.json")
                 or any(part.startswith(".") for part in relative.parts)):
             raise RuntimeError("Invalid source path: " + name)
         if any(p.search(content) for p in SECRET_PATTERNS):
