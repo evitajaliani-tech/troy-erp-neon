@@ -89,7 +89,9 @@ const FILTERS = {
   promotion: 'd.fee_promotion_total <> 0',
   tax: 'd.income_tax <> 0',
   other: 'd.fee_other_total <> 0',
-  unmatched: "d.record_type='ADJUSTMENT' AND d.order_created_date IS NULL"
+  // Shopee order numbers begin with YYMMDD; 25* represents 2025 source orders.
+  // Historical adjustments are retained in Neon but excluded from 2026+ review.
+  unmatched: "d.record_type='ADJUSTMENT' AND d.order_created_date IS NULL AND (d.order_no IS NULL OR d.order_no !~ '^25(0[1-9]|1[0-2])[0-3][0-9]')"
 };
 
 function makeComponents(row) {
@@ -175,7 +177,7 @@ export async function GET(request) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return send({ error: 'Bulan pesanan harus YYYY-MM.' },400);
   if (!['summary','entries'].includes(kind)) return send({ error: 'Jenis permintaan tidak valid.' },400);
   const [yy,mm] = month.split('-').map(Number);
-  if (yy < 2025 || yy > 2100) return send({ error: 'Tahun pesanan tidak valid.' },400);
+  if (yy < 2026 || yy > 2100) return send({ error: 'Tahun pesanan tidak valid.' },400);
   const start = month + '-01';
   const endDay = new Date(Date.UTC(yy,mm,1));
   const end = endDay.getUTCFullYear() + '-' + String(endDay.getUTCMonth()+1).padStart(2,'0') + '-01';
@@ -190,7 +192,7 @@ export async function GET(request) {
       const limit = Math.min(100,Math.max(1,Number.parseInt(sp.get('limit') || '25',10) || 25));
       const offset = Math.min(200000,Math.max(0,Number.parseInt(sp.get('offset') || '0',10) || 0));
       const where = category === 'unmatched'
-        ? "WHERE d.record_type='ADJUSTMENT' AND d.order_created_date IS NULL"
+        ? 'WHERE ' + FILTERS.unmatched
         : 'WHERE d.order_created_date >= $1::date AND d.order_created_date < $2::date AND ' + FILTERS[category];
       const sql = [
         SELECT_DETAIL, where, "AND ($3::text = '' OR d.order_no ILIKE $3 || '%')",
@@ -216,7 +218,7 @@ export async function GET(request) {
         [start,end]
       ),
       pool.query(
-        "SELECT COUNT(*)::bigint AS total FROM erp.v_shopee_id_finance_order_created_detail_v1 WHERE record_type='ADJUSTMENT' AND order_created_date IS NULL"
+        "SELECT COUNT(*)::bigint AS total FROM erp.v_shopee_id_finance_order_created_detail_v1 WHERE record_type='ADJUSTMENT' AND order_created_date IS NULL AND (order_no IS NULL OR order_no !~ '^25(0[1-9]|1[0-2])[0-3][0-9]')"
       )
     ]);
     const [orderData, monthlyData, masterData, unmatchedData] = result.map(r => r.rows[0] || {});
@@ -233,6 +235,7 @@ export async function GET(request) {
     return send({
       channel: 'SHOPEE_ID',
       periodBasis: 'ORDER_CREATED_DATE',
+      reportingStartDate: '2026-01-01',
       month,
       counts: {
         masterOrders: n(masterData.total), masterCompleted: n(masterData.completed),
