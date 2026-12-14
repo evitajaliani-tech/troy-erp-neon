@@ -117,7 +117,9 @@ export function buildShopeeColumnMapping(leafHeaders, groupHeaders = [], markerH
   const buyerInfoIndex = markerHeaders.map(normalizeShopeeHeader)
     .findIndex(v => /^buyer info$|^informasi pembeli$/.test(v));
   const financialEnd = buyerInfoIndex > subtotalIndex ? buyerInfoIndex : Math.min(normalized.length, 38);
-  const required = ['productGross','platformAdmin','shippingBuyer','servicePromoXtra'];
+  // Only the indispensable gross field is mandatory: new fee types must be
+  // captured through their header group rather than rejected as missing old keys.
+  const required = ['productGross'];
   const missingRequired = required.filter(key => locations[key] == null);
   const covered = new Set(Object.values(locations));
   const sections = groupHeaders.map(normalizeShopeeHeader);
@@ -166,8 +168,9 @@ export function extractShopeeIncomeFields(row, mapping) {
     extras.push({header:column.header,group:column.group,amount,status:column.status,column:column.column+1});
   }
   result.platformFee = result.platformAdmin + result.platformProcessing +
-    result.platformPayment + result.platformTransaction + (result.platformExtra || 0);
-  result.serviceFee = result.servicePromoXtra + (result.serviceExtra || 0);
+    result.platformPayment + (result.platformExtra || 0);
+  // Shopee places Biaya Transaksi in the Biaya Layanan group (not platform).
+  result.serviceFee = result.servicePromoXtra + result.platformTransaction + (result.serviceExtra || 0);
   result.promotionFee = result.promoCampaign + result.promoAMS +
     result.promoAutomaticBalance + (result.promotionExtra || 0);
   result.otherFee = result.insurance + result.fbsFee +
