@@ -164,7 +164,9 @@ export default function TikTokTokopediaIncomeUpload(){
   </div>}
   {completed&&<div className="ttf-success" role="status">
     <strong>{completed.duplicate?'File sudah pernah disimpan.':'File berhasil disimpan ke Neon.'}</strong>
-    <p>Status: <b>Perlu Mapping</b>. Data sumber sudah tersimpan, tetapi belum dihitung sebagai pencairan. {!completed.duplicate&&completed.channelSummary?('Baris tersimpan: '+fmt(completed.channelSummary.n)+'.'):''}</p>
+    <p>Status: <b>Perlu Mapping</b>. File sumber telah disimpan, tetapi belum diposting ke Marketplace Finance atau Laba Rugi. {!completed.duplicate&&completed.channelSummary?('Baris tersimpan: '+fmt(completed.channelSummary.n)+'.'):''}</p>
+    {completed.channelSummary?.statusBreakdown&&<div className="iu-table-wrap"><table className="iu-table"><thead><tr><th>Status pencocokan</th><th>Jumlah baris</th><th>Dana bersih (IDR)</th></tr></thead>
+    <tbody>{Object.entries(completed.channelSummary.statusBreakdown).map(([status,data])=><tr key={status}><td>{({MATCHED_MASTER:'Cocok Master',OUTSIDE_MASTER_PERIOD:'Pesanan di luar periode master',VERIFIED_EXTERNAL:'Diverifikasi dari Seller Center',NON_ORDER:'Transaksi Non-Pesanan',NOT_FOUND_MASTER:'Belum Cocok Master',NEEDS_REVIEW:'Perlu Verifikasi',AMBIGUOUS_CHANNEL:'Channel ambigu',CHANNEL_MISMATCH:'Channel tidak sesuai master'})[status]||status}</td><td>{fmt(data.rows)}</td><td>Rp{fmt(data.netAmount)}</td></tr>)}</tbody></table></div>}
   </div>}
   <section className="iu-card">
    <div className="ttf-history-head"><div><h2>Riwayat upload pencairan</h2>
