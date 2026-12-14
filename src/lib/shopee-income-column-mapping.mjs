@@ -71,6 +71,16 @@ const groupExtras = {
   refund: 'refundExtra'
 };
 
+const inferFinancialGroup = heading => {
+  if (/^biaya (administrasi|admin|pembayaran|proses pesanan)/.test(heading)) return 'platform';
+  if (/ongkir xtra/.test(heading)) return 'shipping_xtra';
+  if (/biaya (transaksi|layanan)/.test(heading)) return 'service';
+  if (/biaya (komisi ams|kampanye|iklan|promosi)/.test(heading)) return 'promotion';
+  if (/^(premi|fbs fee|biaya lainnya)/.test(heading)) return 'other';
+  if (/^(pph|pajak )/.test(heading)) return 'tax';
+  return null;
+};
+
 const populated = cell => cell != null && String(cell).trim() !== '' && String(cell).trim() !== '-';
 export const shopeeIncomeNumber = value => {
   if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
@@ -131,7 +141,8 @@ export function buildShopeeColumnMapping(leafHeaders, groupHeaders = [], markerH
     const header = normalized[index];
     if (!header || covered.has(index)) continue;
     const customized = customMappings[header];
-    const category = customized && Object.hasOwn(groupExtras,customized) ? customized : currentGroup;
+    const category = customized && Object.hasOwn(groupExtras,customized) ? customized :
+      inferFinancialGroup(header) || currentGroup;
     const valueKey = groupExtras[category] || null;
     extras.push({
       column: index,
