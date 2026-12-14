@@ -7,7 +7,6 @@ import './marketplace-refund-outcome.css';
 const ORIGINAL=[
  'Pengajuan Return / Refund',
  'Pengajuan Berhasil',
- 'Pengajuan Gagal',
  'Dalam Proses',
  'Perlu Verifikasi'
 ];
