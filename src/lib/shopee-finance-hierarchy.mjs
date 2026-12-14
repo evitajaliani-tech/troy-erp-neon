@@ -86,7 +86,7 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
         row('Biaya Layanan Promo XTRA',get('servicePromoXtra')),
         ...(meaningful(serviceUnspecified) ? [row('Biaya Layanan Lainnya',serviceUnspecified)] : [])
       ]),
-      row('Premi',get('insurance')),
+      row('Premi (Biaya Program Hemat Biaya Kirim)',get('insurance')),
       row('FBS Fee',get('fbsFee')),
       ...(meaningful(otherUnspecified) ? [row('Biaya Lainnya (belum dirinci)',otherUnspecified)] : [])
     ],'Promo XTRA di bawah Biaya Layanan; XTRA ongkir dari format lama dipisah agar tidak terhitung ganda.'),
