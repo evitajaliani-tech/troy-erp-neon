@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeShopeeXtra, buildShopeeFinanceHierarchy } from '../lib/shopee-finance-hierarchy.mjs';
+import { normalizeShopeeXtra, buildShopeeFinanceHierarchy, buildShopeeFinanceParentCards } from '../lib/shopee-finance-hierarchy.mjs';
 
 const get = (groups, id) => {
   const group=groups.find(g=>g.id===id);
@@ -77,4 +77,29 @@ test('All parent amounts reconcile with their immediate child lines',()=>{
       'Child total differs from group '+group.label
     );
   }
+});
+
+test('Ten Shopee summary tiles match the parent hierarchy in the requested exact order',()=>{
+  const source={
+    productGross:1000,shippingBuyer:0,shippingCourier:-50,shippingShopeeSubsidy:50,
+    voucherSeller:-20,platformFee:-100,platformAdmin:-100,
+    shippingXtraResolved:-40,serviceFee:-10,servicePromoXtra:-10,
+    otherFee:-5,insurance:-5,promotionFee:-5,promoAMS:-5,
+    incomeTax:-2,buyerRefund:-30
+  };
+  const groups=buildShopeeFinanceHierarchy(source,{net:15,positive:15});
+  const net=groups.reduce((sum,g)=>sum+g.amount,0);
+  const tiles=buildShopeeFinanceParentCards(groups,net);
+  assert.deepEqual(tiles.map(x=>x.label),[
+    'Subtotal Pesanan','Subtotal Ongkos Kirim','Voucher & Subsidi',
+    'Biaya Platform','Biaya Gratis Ongkir XTRA','Biaya Lainnya',
+    'Biaya Promosi Shopee','Pajak','Refund & Pengembalian','Total Penghasilan'
+  ]);
+  assert.equal(tiles.length,10);
+  assert.equal(tiles.find(x=>x.id==='shipping_xtra').amount,-40);
+  assert.equal(tiles.find(x=>x.id==='other').amount,-15);
+  assert.equal(tiles.find(x=>x.id==='refund').amount,-30);
+  assert.equal(tiles.at(-1).amount,net);
+  assert.ok(!tiles.some(x=>x.id==='adjustments'),'Adjustment remains in validated net and detailed receipt, but is not an extra tile');
+  assert.equal(tiles.filter(x=>x.id==='total').length,1,'Net is shown only once');
 });
