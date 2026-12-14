@@ -1,0 +1,49 @@
+name: Restore original ERP source
+
+on:
+  push:
+    branches: [recovery-from-vercel]
+    paths:
+      - ".github/workflows/restore-vercel-source.yml"
+      - "recovery/batch1-source-archive.b64"
+      - "recovery/batch2-source-archive.b64"
+      - "recovery/unpack_original_sources.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: recover-erp-source
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout recovery branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364 # v4.2.2
+        with:
+          persist-credentials: true
+          ref: recovery-from-vercel
+      - name: Restore archived source files
+        run: python3 recovery/unpack_original_sources.py
+      - name: Check recovered project structure
+        run: |
+          test -f src/app/api/finance/marketplace/route.js
+          test -f src/components/marketplace-finance.jsx
+          test -f src/app/style.css
+          test -f src/package.json
+          test -f src/next.config.mjs
+          git diff --check
+      - name: Commit restored files to recovery branch
+        run: |
+          git add src/
+          if git diff --cached --quiet; then
+            echo "No missing files left to restore"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "recovery: materialize original Vercel sources"
+          git push origin HEAD:recovery-from-vercel
