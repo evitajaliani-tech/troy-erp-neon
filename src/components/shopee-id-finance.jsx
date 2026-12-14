@@ -102,7 +102,6 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
  const c=summary?.components||{};
  const t=summary?.totals||{};
  const counts=summary?.counts||{};
- const bridge=summary?.bridge||[];
  const groups=useMemo(()=>buildShopeeFinanceHierarchy(c,{net:t.adjustment,positive:t.adjustmentPositive,negative:t.adjustmentNegative}),[summary]);
  const openList=(type)=>{
   setDetailActive(true);setCategory(type);setOffset(0);
@@ -139,10 +138,10 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
     <div className="sf-info"><b>Kompensasi (informasi sumber)</b><strong>{rupiah(t.compensationMemo)}</strong>
      <small>Ditampilkan untuk audit; tidak ditambahkan lagi ke total net karena net mengikuti pelepasan asli.</small></div>
    </div>
-   {Math.abs(t.gap)>0.009&&<div className="sf-warning" role="status">
-    <b>Selisih rekonsiliasi {rupiah(t.gap)}</b>
-    <p>Ada komponen pada file pencairan yang belum dapat dipastikan kategorinya. Selisih tidak dipaksa masuk sebagai biaya tertentu; periksa per nomor pesanan.</p>
-    <button type="button" className="sf-link-button" onClick={()=>openList('all')}>Periksa transaksi</button>
+   {Math.abs(t.gap)>0.009&&<div className="sf-warning" role="alert">
+    <b>Masih ada selisih biaya yang perlu diperiksa: {rupiah(t.gap)}</b>
+    <p>Angka ini belum cocok dengan Dana Diterima Shopee. Dana net tetap mengikuti file asli; biaya yang belum terverifikasi tidak ditambahkan secara otomatis.</p>
+    <button type="button" className="sf-link-button" onClick={()=>openList('all')}>Telusuri nomor pesanan</button>
    </div>}
    {counts.shippingXtraRecoveredRows>0&&<p className="sf-notice">
     Sebanyak <b>{angka(counts.shippingXtraRecoveredRows)}</b> baris biaya Gratis Ongkir XTRA dilengkapi dari sheet Seller Fee yang cocok dengan pesanan. Baris Seller Fee tidak dihitung sebagai pencairan tambahan.
@@ -159,19 +158,6 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
         </div>
       </div>
       <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari anak biayanya, bukan tambahan biaya. Biaya Gratis Ongkir XTRA format lama ditampilkan tersendiri tanpa kategori F/G/H bila sumbernya tidak mencantumkan rincian.</p>
-    </div>
-   </section>
-   <section className="sf-section sf-reconcile">
-    <div className="sf-section-head"><div><h3>Rekonsiliasi ke Dana Diterima (Net)</h3>
-      <p>Hanya baris utama yang dijumlahkan. Subkategori biaya dan kompensasi informatif tidak dihitung dua kali.</p></div>
-      <span className={Math.abs(t.gap)<0.01?'sf-pill-ok':'sf-pill-warn'}>{Math.abs(t.gap)<0.01?'Sesuai':'Perlu penelusuran'}</span>
-    </div>
-    <div className="sf-bridge">
-     {bridge.filter(item=>Math.abs(item.amount)>0.005).map(item=><div key={item.key} className="sf-bridge-line">
-      <span>{item.label}</span><strong className={item.amount<0?'sf-negative':'sf-positive'}>{rupiah(item.amount)}</strong>
-     </div>)}
-     {Math.abs(t.gap)>0.009&&<div className="sf-bridge-line sf-bridge-diff"><span>Selisih belum terpetakan (bukan biaya terkonfirmasi)</span><strong>{rupiah(t.gap)}</strong></div>}
-     <div className="sf-bridge-final"><b>Dana Diterima (Net)</b><strong>{rupiah(t.net)}</strong></div>
     </div>
    </section>
    <section id="sf-transactions" className="sf-section sf-transactions">
