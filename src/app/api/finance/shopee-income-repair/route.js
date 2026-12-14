@@ -1,5 +1,6 @@
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
+import {reconcileShopeeIncomeRow} from '../../../../lib/shopee-income-column-mapping.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -55,7 +56,11 @@ export async function POST(request){
     const key=item.source_sheet+'|'+item.excel_row_number;
     if(seen.has(key))return send({error:'Baris Excel duplikat dalam batch.'},400);
     seen.add(key);
-    rows.push({...item,fields:feeFields(item.fields||{})});
+    const validated=feeFields(item.fields||{});
+    const reconciliation=reconcileShopeeIncomeRow(validated,item.signed_amount);
+    if(!reconciliation.balanced||Math.abs(reconciliation.gap-validated.mappingReconciliationGap)>0.01)
+      return send({error:'Rincian biaya belum cocok dengan dana net dari sumber; perbaiki mapping terlebih dahulu.'},409);
+    rows.push({...item,fields:validated});
    }
    const client=await pool.connect();
    try{
