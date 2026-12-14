@@ -1,0 +1,8 @@
+.troy-verify-access{display:none}
+body:has(.loginpage) .troy-verify-access{display:block;position:fixed;right:24px;bottom:22px;z-index:10;padding:12px 19px;border-radius:12px;background:#172a4f;color:white;text-decoration:none;font-size:13px;font-weight:700;box-shadow:0 10px 26px #0f22402b}
+.troy-verify-access:hover{background:#25416f}
+.erp-side .erp-shared-upload-nav{font-size:12px;white-space:normal;line-height:1.35}
+.erp-side .erp-shared-upload-nav.is-active{background:#283a56;color:#fff}
+.erp-side .erp-shared-upload-nav>span:first-child{font-size:15px;flex:0 0 auto}
+.erp-side a[href="/sales/marketplace-orders/tiktok"],.erp-side a[href="/sales/marketplace-orders/tokopedia"]{display:none!important}
+@media(max-width:600px){body:has(.loginpage) .troy-verify-access{right:12px;left:12px;bottom:12px;text-align:center}}
