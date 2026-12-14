@@ -1,7 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { buildShopeeFinanceHierarchy } from '../lib/shopee-finance-hierarchy.mjs';
+import { buildShopeeFinanceHierarchy, buildShopeeFinanceParentCards } from '../lib/shopee-finance-hierarchy.mjs';
 
 const rupiah = n => new Intl.NumberFormat('id-ID', {
   style:'currency',currency:'IDR',maximumFractionDigits:0
@@ -28,7 +28,7 @@ function Card({label,amount,sub,kind}) {
  return <article className={'sf-card '+(kind||'')}>
   <span>{label}</span>
   <strong>{rupiah(amount)}</strong>
-  <small>{sub}</small>
+  {sub&&<small>{sub}</small>}
  </article>;
 }
 
@@ -119,6 +119,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
  const t=summary?.totals||{};
  const counts=summary?.counts||{};
  const groups=useMemo(()=>buildShopeeFinanceHierarchy(c,{net:t.adjustment,positive:t.adjustmentPositive,negative:t.adjustmentNegative}),[summary]);
+ const parentCards=useMemo(()=>buildShopeeFinanceParentCards(groups,t.net),[groups,t.net]);
  const openList=(type)=>{
   setDetailActive(true);setCategory(type);setOffset(0);
   if(typeof document!=='undefined')requestAnimationFrame(()=>document.getElementById('sf-transactions')?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -135,11 +136,10 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
   {error&&<p className="mf-error" role="alert">{error}</p>}
   {!loading&&!error&&summary&&<>
    {counts.paidOrders===0&&<p className="sf-notice">Belum ada data pelepasan dana yang cocok dengan pesanan pada periode ini. Pesanan yang belum cair tidak dianggap bernilai nol.</p>}
-   <div className="sf-summary">
-    <Card label="Pendapatan Produk Bruto" amount={t.gross} sub="Nilai bruto sesuai sumber Penghasilan" />
-    <Card label="Refund Pembeli" amount={t.refund} sub="Terpisah dari pesanan Batal" kind="sf-refund"/>
-    <Card label="Biaya Shopee & PPh" amount={t.feeTotal} sub="Platform, layanan, XTRA, promosi, biaya lain & PPh" kind="sf-cost"/>
-    <Card label="Dana Diterima (Net)" amount={t.net} sub="ORDER + penyesuaian yang cocok ke bulan pesanan" kind="sf-net"/>
+   <div className="sf-summary sf-parent-summary" aria-label="Ringkasan 10 komponen induk pencairan Shopee ID">
+    {parentCards.map(item=><Card key={item.id} label={item.label} amount={item.amount}
+      sub={item.id==='total'?'Dana Diterima (Net)':''}
+      kind={item.id==='total'?'sf-net':item.amount<0?'sf-cost':''}/>)}
    </div>
    <div className="sf-stats">
     <div><span>Pesanan di master</span><strong>{angka(counts.masterOrders)}</strong></div>
