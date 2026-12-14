@@ -80,15 +80,15 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
       ? 'Format lama tidak menyediakan rincian kategori F/G/H.'
       : 'Ditampilkan tersendiri, termasuk nominal dari format file lama.'
     ),
-    make('service','Biaya Layanan',get('serviceFee'),'service',[
-      row('Biaya Layanan Promo XTRA',get('servicePromoXtra')),
-      ...(meaningful(serviceUnspecified) ? [row('Biaya Layanan Lainnya',serviceUnspecified)] : [])
-    ]),
-    make('other','Biaya Lainnya',xtra.otherTotal,'other',[
+    make('other','Biaya Lainnya',total(xtra.otherTotal,get('serviceFee')),'other',[
+      row('Biaya Layanan',get('serviceFee'),[
+        row('Biaya Layanan Promo XTRA',get('servicePromoXtra')),
+        ...(meaningful(serviceUnspecified) ? [row('Biaya Layanan Lainnya',serviceUnspecified)] : [])
+      ]),
       row('Premi',get('insurance')),
       row('FBS Fee',get('fbsFee')),
       ...(meaningful(otherUnspecified) ? [row('Biaya Lainnya (belum dirinci)',otherUnspecified)] : [])
-    ],'Biaya Gratis Ongkir XTRA format lama telah dipindahkan ke kelompok terpisah.'),
+    ],'Promo XTRA di bawah Biaya Layanan; XTRA ongkir dari format lama dipisah agar tidak terhitung ganda.'),
     make('promotion','Biaya Promosi Shopee',get('promotionFee'),'promotion',[
       row('Biaya Komisi AMS',get('promoAMS')),
       row('Biaya Kampanye',get('promoCampaign')),
