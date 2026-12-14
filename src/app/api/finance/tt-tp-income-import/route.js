@@ -9,6 +9,7 @@ const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Contro
 const validUuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(v);
 const scopes=new Set(['MIXED','TIKTOK_ID','TOKOPEDIA']);
 const nameOk=s=>typeof s==='string'&&s.length>0&&s.length<=180&&!/[\x00-\x1f]/.test(s);
+const headerOk=s=>typeof s==='string'&&s.trim().length>0&&s.length<=320&&!s.includes('\0');
 const rowPayloadLimit=1400000;
 
 function checkManifest(manifest,expectedRows){
@@ -20,7 +21,7 @@ function checkManifest(manifest,expectedRows){
    names.add(m.sheetName);
    if(!Number.isInteger(m.headerRow)||m.headerRow<1||m.headerRow>40)throw Error('Baris header tidak valid.');
    if(!Number.isInteger(m.rowCount)||m.rowCount<1||m.rowCount>200000)throw Error('Jumlah baris sheet tidak valid.');
-   if(!Array.isArray(m.headers)||m.headers.length<3||m.headers.length>180||m.headers.some(h=>!nameOk(h)))throw Error('Header file tidak valid.');
+   if(!Array.isArray(m.headers)||m.headers.length<3||m.headers.length>180||m.headers.some(h=>!headerOk(h)))throw Error('Header file tidak valid.');
    if(new Set(m.headers.map(normalizeTTHeader)).size!==m.headers.length)throw Error('Header duplikat tidak bisa disimpan.');
    sum+=m.rowCount;
  }
@@ -119,6 +120,20 @@ export async function POST(request){
      const u=rows[0];
      if(!u){await client.query('ROLLBACK');return reply({error:'Sesi upload tidak ditemukan.'},404);}
      if(u.upload_status==='NEEDS_MAPPING'){await client.query('COMMIT');return reply({status:u.upload_status,readyForReporting:false,channelSummary:u.channel_summary});}
+     // Unambiguous existing master orders can identify their channel without
+     // assuming which marketplace owns a shared Seller Center transaction.
+     await client.query(`
+       UPDATE erp.tt_tp_finance_import_rows r
+       SET source_channel=m.channel_code
+       FROM (
+         SELECT order_no,MIN(channel_code) AS channel_code
+         FROM erp.marketplace_orders
+         WHERE channel_code IN ('TIKTOK_ID','TOKOPEDIA')
+         GROUP BY order_no
+         HAVING COUNT(DISTINCT channel_code)=1
+       ) m
+       WHERE r.upload_id=$1 AND r.source_channel IS NULL AND r.order_no=m.order_no
+     `,[body.uploadId]);
      const {rows:stats}=await client.query(`
        SELECT count(*)::int AS n,
          count(*) FILTER(WHERE source_channel='TIKTOK_ID')::int AS tiktok,
