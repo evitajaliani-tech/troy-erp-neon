@@ -17,12 +17,12 @@ const parseIdentifier=(value)=>{
  if(typeof value==='number' && !Number.isSafeInteger(value))
    throw Error('ID numerik Excel tidak presisi. Ekspor ID sebagai teks.');
  const id=String(value).trim();
- if(/^\\d+(?:\\.\\d+)?e[+-]?\\d+$/i.test(id))
+ if(/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(id))
    throw Error('ID dalam notasi ilmiah; ekspor ulang sebagai teks.');
  if(id.length>120)throw Error('ID transaksi terlalu panjang.');
  return id;
 };
-const validOrderNo=(id)=>typeof id==='string'&&/^\\d{16,22}$/.test(id);
+const validOrderNo=(id)=>typeof id==='string'&&/^\d{16,22}$/.test(id);
 export function getFinanceIdentity(cells={}){
  const transactionId=parseIdentifier(findField(cells,'ID Pesanan/Penyesuaian'));
  const relatedId=parseIdentifier(findField(cells,'ID pesanan terkait'));
@@ -40,10 +40,10 @@ export function getOrderId(cells={}){return getFinanceIdentity(cells).orderNo;}
 export function parseTTMoney(value){
  if(value==null||String(value).trim()==='')return 0;
  if(typeof value==='number')return Number.isFinite(value)?value:NaN;
- const raw=String(value).trim().replace(/^rp\\s*/i,'').replace(/\\s/g,'');
- if(/^-?\\d+(?:\\.\\d+)?$/.test(raw))return Number(raw);
- if(/^-?\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?$/.test(raw))
-   return Number(raw.replace(/\\./g,'').replace(',','.'));
+ const raw=String(value).trim().replace(/^rp\s*/i,'').replace(/\s/g,'');
+ if(/^-?\d+(?:\.\d+)?$/.test(raw))return Number(raw);
+ if(/^-?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(raw))
+   return Number(raw.replace(/\./g,'').replace(',','.'));
  return NaN;
 }
 export function detectTTChannel(cells={},scope='MIXED'){
