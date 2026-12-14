@@ -13,7 +13,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "recovery/batch1-source-archive.b64"
+ARCHIVES = [ROOT / "recovery/batch1-source-archive.b64", ROOT / "recovery/batch2-source-archive.b64"]
 SOURCE = ROOT / "src"
 MAX_ARCHIVE_BYTES = 10_000_000
 MAX_TOTAL_BYTES = 5_000_000
@@ -24,15 +24,18 @@ SECRET_PATTERNS = [
 ]
 
 def main():
-    compressed = base64.b64decode(ARCHIVE.read_text(encoding="ascii").strip(), validate=True)
-    if len(compressed) > MAX_ARCHIVE_BYTES:
-        raise RuntimeError("Archive too large")
-    data = gzip.decompress(compressed)
-    if len(data) > MAX_TOTAL_BYTES:
-        raise RuntimeError("Extracted source too large")
-    entries = json.loads(data)
-    if not isinstance(entries, list):
-        raise RuntimeError("Expected list of files")
+    entries = []
+    for archive in ARCHIVES:
+        compressed = base64.b64decode(archive.read_text(encoding="ascii").strip(), validate=True)
+        if len(compressed) > MAX_ARCHIVE_BYTES:
+            raise RuntimeError("Archive too large")
+        data = gzip.decompress(compressed)
+        if len(data) > MAX_TOTAL_BYTES:
+            raise RuntimeError("Extracted source too large")
+        batch = json.loads(data)
+        if not isinstance(batch, list):
+            raise RuntimeError("Expected list of files")
+        entries.extend(batch)
     restored = []
     for entry in entries:
         name = entry["path"]
