@@ -26,7 +26,8 @@ test('January old file format moves Gratis Ongkir XTRA from Other Fees to its ow
   assert.equal(get(groups,'shipping_xtra').children.length,0);
   assert.equal(get(groups,'other').amount,-520);
   assert.equal(get(groups,'other').children.find(x=>x.label==='Premi')?.amount,-520);
-  assert.equal(get(groups,'service').children.find(x=>x.label==='Biaya Layanan Promo XTRA')?.amount,-4406);
+  const biayaLayanan=get(groups,'other').children.find(x=>x.label==='Biaya Layanan');
+  assert.equal(biayaLayanan?.children.find(x=>x.label==='Biaya Layanan Promo XTRA')?.amount,-4406);
   assert.equal(get(groups,'tax').children.find(x=>x.label==='PPh 22')?.amount,-490);
 });
 
@@ -65,6 +66,11 @@ test('All parent amounts reconcile with their immediate child lines',()=>{
   };
   const groups=buildShopeeFinanceHierarchy(c);
   for (const group of groups) {
+    if(group.children.length===0){
+      // Old Shopee files show the XTRA total without an invented F/G/H child.
+      assert.equal(group.id,'shipping_xtra');
+      continue;
+    }
     assert.equal(
       group.children.reduce((sum,x)=>sum+x.amount,0),
       group.amount,
