@@ -59,6 +59,7 @@ const sumSql = [
   'SELECT COUNT(*)::bigint AS "paidOrders", COALESCE(SUM(r.signed_amount),0) AS "netOrders",',
   sumFields + ',',
   'COALESCE(SUM(' + xtraField + '),0) AS "shippingXtraResolved",',
+  "COUNT(*) FILTER (WHERE r.fields->>'shippingXtraCategorizationStatus'='XTRA_TOTAL_VERIFIED_CATEGORY_DETAIL_PENDING')::bigint AS \"pendingXtraCategoryRows\",",
   "COUNT(*) FILTER (WHERE " + field('shippingXtraFee') + ' = 0 AND ' +
       "COALESCE((sf.fields->>'shippingXtraFee')::numeric,0) <> 0)::bigint AS \"xtraFeeRecoveredRows\"",
   'FROM erp.shopee_id_income_import_rows r',
@@ -239,7 +240,8 @@ export async function GET(request) {
         paidOrders: n(orderData.paidOrders),
         adjustmentEntries: n(monthlyData.jumlah_penyesuaian),
         unmatchedAdjustmentsAllMonths: n(unmatchedData.total),
-        shippingXtraRecoveredRows: n(orderData.xtraFeeRecoveredRows)
+        shippingXtraRecoveredRows: n(orderData.xtraFeeRecoveredRows),
+        pendingXtraCategoryRows: n(orderData.pendingXtraCategoryRows)
       },
       totals: {
         gross: c.productGross, refund: c.buyerRefund,
