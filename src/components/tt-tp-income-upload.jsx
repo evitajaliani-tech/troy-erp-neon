@@ -51,7 +51,7 @@ export default function TikTokTokopediaIncomeUpload(){
      sheetName,
      matrix:XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:'',raw:true,blankrows:true})
    }));
-   const data=buildTTFinanceSourcePreview(sheets,sourceScope);
+   const data=buildTTFinanceSourcePreview(sheets,sourceScope,{requireKnownIncome:true});
    setPreview({...data,hash,fileName:file.name,fileSize:file.size,sourceScope});
   }catch(e){setError(e.message||'File tidak dapat dibaca.');}
   finally{setBusy(false);setPhase('');}
@@ -120,7 +120,7 @@ export default function TikTokTokopediaIncomeUpload(){
     <p>Periksa informasi berikut sebelum menyimpan. Semua data belum masuk perhitungan laba rugi atau Marketplace Finance sampai aturan mapping diverifikasi.</p>
     <div className="iu-stat-grid ttf-stats">
       <div><span>Total baris</span><strong>{fmt(preview.totals.rows)}</strong></div>
-      <div><span>Jumlah sheet</span><strong>{fmt(preview.totals.sheets)}</strong></div>
+      <div><span>Jumlah sheet sumber</span><strong>{fmt(preview.totals.sheets)}</strong></div>
       <div><span>Baris teridentifikasi TikTok</span><strong>{fmt(preview.totals.tiktok)}</strong></div>
       <div><span>Baris teridentifikasi Tokopedia</span><strong>{fmt(preview.totals.tokopedia)}</strong></div>
       <div><span>Channel perlu mapping</span><strong>{fmt(preview.totals.unassigned)}</strong></div>
@@ -134,6 +134,7 @@ export default function TikTokTokopediaIncomeUpload(){
         {sheet.warnings.length>0&&<em>{sheet.warnings.join(' · ')}</em>}
       </div>)}
     </div>
+    {preview.settlementReview&&<div className="iu-hint"><strong>Rekonsiliasi dengan sheet Laporan cocok.</strong> Dana settlement Rp{fmt(preview.settlementReview.net)} · Pendapatan Rp{fmt(preview.settlementReview.revenue)} · Biaya Rp{fmt(preview.settlementReview.fees)} · Penyesuaian Rp{fmt(preview.settlementReview.adjustments)}. Sheet pendukung tidak diperlakukan sebagai transaksi.</div>}
     <h3>Contoh 5 baris</h3>
     <div className="iu-table-wrap"><table className="iu-table">
       <thead><tr><th>Sheet</th><th>Baris</th><th>Channel</th><th>Nomor Pesanan</th><th>Contoh data sumber</th></tr></thead>
