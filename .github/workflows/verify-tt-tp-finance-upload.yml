@@ -1,0 +1,38 @@
+name: Verify TikTok Tokopedia Finance Source Upload
+
+on:
+  push:
+    branches:
+      - feature/tiktok-tokopedia-finance-upload-20261214
+      - main
+    paths:
+      - 'src/lib/tt-tp-finance-source.mjs'
+      - 'src/app/api/finance/tt-tp-income-import/route.js'
+      - 'src/components/tt-tp-income-upload.jsx'
+      - 'src/components/tt-tp-income-upload.css'
+      - 'src/app/finance/marketplace-finance/upload/tiktok-tokopedia/page.jsx'
+      - 'src/app/finance/marketplace-finance/page.jsx'
+      - 'src/db/migrations/20261214_tiktok_tokopedia_finance_source_staging.sql'
+      - 'src/tests/tt-tp-finance-source.test.mjs'
+      - '.github/workflows/verify-tt-tp-finance-upload.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Test source parser and import guardrails
+        run: node --test src/tests/tt-tp-finance-source.test.mjs src/tests/shopee-finance-hierarchy.test.mjs src/tests/finance-2026-period.test.mjs
+      - name: Install dependencies
+        working-directory: src
+        run: npm install --no-audit --no-fund
+      - name: Build
+        working-directory: src
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
