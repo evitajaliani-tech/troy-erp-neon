@@ -10,7 +10,7 @@ export async function GET(req){
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
  const year=Number(sp.get('year')||parts.find(x=>x.type==='year').value);
  const month=Number(sp.get('month')||parts.find(x=>x.type==='month').value);
- if(!Number.isInteger(year)||year<2025||year>2100||!Number.isInteger(month)||month<1||month>12)
+ if(!Number.isInteger(year)||year<2026||year>2100||!Number.isInteger(month)||month<1||month>12)
    return send({error:'Periode tidak valid.'},400);
  const start=year+'-'+String(month).padStart(2,'0')+'-01';
  const nextMonth=new Date(Date.UTC(year,month,1));
