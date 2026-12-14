@@ -107,3 +107,14 @@ test('Renamed admin tax rate still maps correctly',()=>{
  const x=buildShopeeColumnMapping(h,groups,major);
  assert.equal(x.locations.platformAdmin,23);
 });
+
+test('Shopee Biaya Transaksi remains a service fee in newer formats',()=>{
+ const h=headers.slice(),r=row.slice();
+ h[29]='Biaya Transaksi';r[29]=-1250;
+ const m=buildShopeeColumnMapping(h,groups,major);
+ const f=extractShopeeIncomeFields(r,m);
+ assert.equal(f.platformTransaction,-1250);
+ assert.equal(f.platformFee,-104391);
+ assert.equal(f.serviceFee,-40751);
+ assert.equal(reconcileShopeeIncomeRow(f,688418).gap,0);
+});
