@@ -1,0 +1,9 @@
+.sh-review-export-root{width:100%;min-width:0}
+.sh-review-export-root .sh-review-export-slot{display:block;margin-top:11px}
+.sh-review-export-root .sh-review-export-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.sh-review-export-root .sh-review-export-button{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #cba66a;border-radius:8px;background:#fff;color:#80571b;font-weight:750;font-size:11px;cursor:pointer;line-height:1.3}
+.sh-review-export-root .sh-review-export-button:hover:enabled{background:#fff7e9}
+.sh-review-export-root .sh-review-export-button:disabled{opacity:.6;cursor:wait}
+.sh-review-export-root .sh-review-export-button>span{font-size:16px;line-height:1}
+.sh-review-export-root .sh-review-export-caption{color:#90754c;font-size:10px}
+.sh-review-export-root .sh-review-export-error{color:#b22433;font-size:11px;flex-basis:100%}

@@ -1,0 +1,13 @@
+.mp-merged-tabs{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #e3eaf1;padding:16px 0 14px}
+.mp-merged-tabs button{background:#fff;border:1px solid #d6e3ef;border-radius:8px;padding:10px 15px;cursor:pointer;color:#456787;font-weight:750;font-size:12px;display:inline-flex;align-items:center;gap:9px}
+.mp-merged-tabs button.selected{background:#294f75;color:white;border-color:#294f75}
+.mp-merged-tabs b{font-size:11px;padding:3px 7px;border-radius:30px;background:#edf2f8;color:#3d627e}
+.mp-merged-tabs .selected b{color:white;background:#ffffff2c}
+.mp-merged-total{margin-bottom:15px;font-size:12px;color:#8295a8}.mp-merged-total strong{color:#2e5274;font-size:14px}
+.mp-merged-table{min-width:1370px;table-layout:auto}.mp-merged-table th,.mp-merged-table td{padding:9px 7px!important}
+.mp-merged-table td:nth-child(4){max-width:210px}.mp-merged-table .mp-status-pill{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.mp-merged-table .mp-resi{min-width:155px;max-width:205px;white-space:normal;overflow-wrap:anywhere}
+.mp-merged-table .mp-order{white-space:nowrap}.mp-merged-items{min-width:1230px}
+.mp-market-label{display:inline-block;font-weight:800;border-radius:6px;background:#efeafb;color:#694798;font-size:11px;padding:5px 8px}
+.mp-market-label.tokopedia{background:#e5f7eb;color:#25814b}
+@media(max-width:740px){.mp-merged-table{min-width:1370px}.mp-merged-tabs button{padding:9px 11px}}

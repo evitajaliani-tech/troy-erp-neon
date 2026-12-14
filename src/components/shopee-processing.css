@@ -1,0 +1,11 @@
+.sh-return-dashboard-wrap.sh-return-ready .sh-overview{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+}
+.sh-return-dashboard-wrap .sh-return-split-card{min-width:0}
+.sh-return-dashboard-wrap .sh-process-actions{margin-top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.sh-return-dashboard-wrap .sh-process-download{background:#fff;color:#80571b;border:1px solid #e6d3ad;border-radius:7px;padding:7px 9px;font-size:11px;line-height:1.4;font-weight:700;cursor:pointer;text-align:left}
+.sh-return-dashboard-wrap .sh-process-download:hover:enabled{background:#fff7e8}
+.sh-return-dashboard-wrap .sh-process-download:disabled{opacity:.5;cursor:wait}
+.sh-return-dashboard-wrap .sh-process-error{color:#a33c3c;font-size:10px}
+@media(max-width:1000px){.sh-return-dashboard-wrap.sh-return-ready .sh-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sh-return-dashboard-wrap.sh-return-ready .sh-overview{grid-template-columns:1fr}}

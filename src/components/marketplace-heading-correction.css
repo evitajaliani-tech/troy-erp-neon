@@ -1,0 +1,63 @@
+/* TROY ERP TikTok/Tokopedia: "blok" means bold typography, not a background panel.
+   Restore the original Smart Import card while using normal-weight section headings.
+   Scope all changes to the current combined marketplace page. */
+.mp-closer-shopee .mp-import-shell > .mp-card.mp-upload {
+  box-sizing:border-box;
+  display:block;
+  background:#fff!important;
+  border:1px solid #d7e2ee!important;
+  border-radius:12px!important;
+  padding:0!important;
+  overflow:hidden!important;
+  box-shadow:0 3px 12px #162b4309!important;
+}
+.mp-closer-shopee .mp-import-shell .mp-upload > .mp-section-heading {
+  box-sizing:border-box;
+  display:flex;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:18px!important;
+  padding:18px 20px!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#fff!important;
+  box-shadow:none!important;
+}
+.mp-closer-shopee .mp-import-shell .mp-upload > .mp-section-heading strong {
+  font-weight:500!important;
+  color:#283a53!important;
+  font-size:18px!important;
+  line-height:1.35!important;
+  letter-spacing:0!important;
+}
+.mp-closer-shopee .mp-import-shell .mp-upload > .mp-section-heading p{
+  font-size:12px;
+  color:#8392a5;
+}
+.mp-closer-shopee .mp-import-shell .mp-upload .mp-upload-content {
+  box-sizing:border-box;
+  background:#fff!important;
+  border:0!important;
+  border-top:1px solid #e5ebf2!important;
+  border-radius:0!important;
+  margin:0!important;
+  padding:20px!important;
+  box-shadow:none!important;
+}
+.mp-closer-shopee .mp-orders-list > .mp-section-heading.mp-flat-heading h2 {
+  font-weight:500!important;
+  font-size:18px!important;
+  color:#283a53!important;
+  letter-spacing:0;
+}
+@media(max-width:760px) {
+  .mp-closer-shopee .mp-import-shell .mp-upload > .mp-section-heading {
+    padding:16px!important;
+    align-items:flex-start!important;
+    flex-direction:column;
+  }
+  .mp-closer-shopee .mp-import-shell .mp-upload .mp-upload-content {
+    padding:15px!important;
+  }
+}

@@ -1,0 +1,45 @@
+/* Presentation-only Smart Import change/conflict preview. The original table
+ remains mounted for upload logic, but only the new 5-row pager is shown. */
+.sh-smart-compact-preview .sh-smart-examples .sh-table-scroll > table{display:none!important}
+.sh-smart-compact-preview .sh-smart-examples .sh-table-scroll{overflow-x:auto}
+.sh-smart-compact-preview .sh-compact-preview-table{min-width:650px;max-width:100%}
+.sh-smart-compact-preview .sh-compact-table{
+ width:100%;border-collapse:collapse;table-layout:fixed;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif
+}
+.sh-smart-compact-preview .sh-compact-table th{
+ background:#f7f9fc;color:#687e95;font-size:12px;font-weight:700;
+ line-height:1.45;padding:11px 12px;text-align:left;
+ border-bottom:1px solid #e3eaf2;white-space:normal
+}
+.sh-smart-compact-preview .sh-compact-table td{
+ padding:10px 12px!important;font-size:12px;font-weight:400;line-height:1.5;
+ border-bottom:1px solid #edf1f6;vertical-align:middle;overflow-wrap:anywhere
+}
+.sh-smart-compact-preview .sh-compact-table th:nth-child(1){width:12%}
+.sh-smart-compact-preview .sh-compact-table th:nth-child(2){width:21%}
+.sh-smart-compact-preview .sh-compact-table th:nth-child(3){width:24%}
+.sh-smart-compact-preview .sh-compact-table th:nth-child(4){width:27%}
+.sh-smart-compact-preview .sh-compact-table th:nth-child(5){width:16%}
+.sh-smart-compact-preview .sh-preview-channel{
+ display:inline-flex;align-items:center;padding:5px 8px;background:#fff1e7;
+ color:#ad5b20;border:1px solid #f3dac8;border-radius:7px;font-size:11px;
+ font-weight:700;white-space:nowrap
+}
+.sh-smart-compact-preview .sh-preview-order{font-weight:700!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sh-smart-compact-preview .sh-preview-status{overflow-wrap:anywhere}
+.sh-smart-compact-preview .sh-preview-result{font-size:11px;font-weight:700;color:#315c81}
+.sh-smart-compact-preview .sh-preview-pager{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:14px 3px 3px;color:#71849b;font-size:12px
+}
+.sh-smart-compact-preview .sh-preview-pager-actions{display:flex;align-items:center;gap:11px}
+.sh-smart-compact-preview .sh-preview-pager-actions button{
+ border:1px solid #d7e0eb;background:#fff;color:#304e6e;padding:7px 12px;
+ border-radius:8px;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ cursor:pointer
+}
+.sh-smart-compact-preview .sh-preview-pager-actions button:hover:not(:disabled){background:#f0f6fd}
+.sh-smart-compact-preview .sh-preview-pager-actions button:disabled{opacity:.45;cursor:not-allowed}
+.sh-smart-compact-preview .sh-preview-pager-actions button:focus-visible{outline:2px solid #6595c4;outline-offset:2px}
+@media(max-width:700px){.sh-smart-compact-preview .sh-compact-preview-table{min-width:650px}}

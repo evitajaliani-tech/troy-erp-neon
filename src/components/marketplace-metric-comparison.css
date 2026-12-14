@@ -1,0 +1,11 @@
+.mp-mom-root{width:100%;min-width:0}
+.mp-mom-root .mp-sh-overview .mp-sh-metric{box-sizing:border-box;min-height:157px}
+.mp-mom-root .mp-sh-overview .mp-mom-anchor{display:block;width:100%;padding-top:8px;margin-top:8px;border-top:1px solid #edf1f6}
+.mp-mom-root .mp-mom-info{display:flex;flex-direction:column;gap:5px;line-height:1.35;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.mp-mom-root .mp-mom-orders{font-size:11px;color:#5c718d;font-weight:650;font-variant-numeric:tabular-nums}
+.mp-mom-root .mp-mom-change{font-size:10px;color:#8b98a8;display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px;font-weight:650;font-variant-numeric:tabular-nums}
+.mp-mom-root .mp-mom-change.up{color:#168441}
+.mp-mom-root .mp-mom-change.down{color:#cf3546}
+.mp-mom-root .mp-mom-change.flat,.mp-mom-root .mp-mom-change.neutral{color:#8996a8}
+.mp-mom-root .mp-mom-arrow{font-size:11px;line-height:1;font-weight:800}
+@media(max-width:760px){.mp-mom-root .mp-sh-overview .mp-sh-metric{min-height:147px}.mp-mom-root .mp-mom-orders{font-size:10px}}

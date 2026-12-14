@@ -1,0 +1,37 @@
+
+/* Shopee-like 5-summary panel for shared TikTok/Tokopedia orders. */
+.mp-merged .mp-sh-overview{
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;
+}
+.mp-merged .mp-sh-metric{
+ display:flex;flex-direction:column;gap:5px;
+ min-height:119px;background:#fff;border:1px solid #e4eaf2;border-radius:12px;
+ padding:19px 18px;box-shadow:0 3px 10px #18294104;
+}
+.mp-merged .mp-sh-metric>span{color:#76869b;font-size:12px}
+.mp-merged .mp-sh-metric strong{font-size:27px;font-weight:820;color:#1b3253;line-height:1.35;font-variant-numeric:tabular-nums}
+.mp-merged .mp-sh-metric small{font-size:11px;line-height:1.45;color:#98a5b6}
+.mp-merged .mp-sh-filters label{min-width:120px}
+.mp-merged .mp-sh-filters label:has(select[aria-label="Bulan Pesanan"]){min-width:132px}
+.mp-merged .mp-sh-filters label:has(select[aria-label="Tahun Pesanan"]){min-width:100px}
+.mp-merged .mp-sh-filters select[aria-label="Tahun Pesanan"]{min-width:100px;max-width:120px}
+.mp-merged .mp-sh-filters select[aria-label="Bulan Pesanan"]{min-width:132px;max-width:160px}
+.mp-merged .mp-sh-filters label:has(select[aria-label="Alasan Pembatalan"]){flex:1;max-width:300px;min-width:220px}
+.mp-merged .mp-sh-filters select[aria-label="Alasan Pembatalan"]{width:100%;max-width:300px;min-width:0}
+.mp-merged .mp-merged-table .mp-case{display:block;color:#916b49;max-width:235px;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.mp-merged .mp-detail-cancel-reason{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:#fff8f0;border:1px solid #f1deca;border-radius:9px;margin-top:13px;font-size:12px}
+.mp-merged .mp-detail-cancel-reason strong{color:#9a6236;white-space:nowrap}
+.mp-merged .mp-detail-cancel-reason span{color:#675442;overflow-wrap:anywhere}
+@media(max-width:1120px){
+ .mp-merged .mp-sh-overview{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .mp-merged .mp-sh-metric{min-height:100px;padding:15px}
+ .mp-merged .mp-sh-metric strong{font-size:23px}
+}
+@media(max-width:740px){
+ .mp-merged .mp-sh-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .mp-merged .mp-sh-metric{min-height:100px;padding:14px 12px}
+ .mp-merged .mp-sh-metric small{font-size:10px}
+ .mp-merged .mp-sh-filters label:has(select[aria-label="Alasan Pembatalan"]){max-width:none;width:100%;flex:auto}
+ .mp-merged .mp-sh-filters select[aria-label="Alasan Pembatalan"]{max-width:none;width:100%}
+ .mp-merged .mp-detail-cancel-reason{flex-direction:column;gap:5px}
+}

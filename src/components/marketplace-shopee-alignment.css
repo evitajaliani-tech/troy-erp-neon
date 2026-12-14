@@ -1,0 +1,149 @@
+/* Match Shopee ID: single reload, period at list top-right, compact channel-only addition. */
+.mp-shopee-exact .mp-list-heading {
+ display:flex;
+ align-items:flex-start;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:16px;
+ margin:0 0 25px;
+ padding:0;
+ background:transparent;
+ border:0;
+ box-shadow:none;
+}
+.mp-shopee-exact .mp-list-intro{min-width:250px;flex:1}
+.mp-shopee-exact .mp-list-heading h2{
+ font-size:18px;
+ line-height:1.35;
+ font-weight:600;
+ color:#283a53;
+ margin:0;
+ padding:0;
+ background:transparent;
+ border:0;
+ box-shadow:none;
+}
+.mp-shopee-exact .mp-list-heading p{
+ color:#8392a5;
+ font-size:12px;
+ line-height:1.5;
+ margin:7px 0 0;
+}
+.mp-shopee-exact .mp-list-period{
+ display:flex;
+ align-items:center;
+ justify-content:flex-end;
+ flex-wrap:wrap;
+ gap:10px;
+ min-height:38px;
+ margin:0;
+}
+.mp-shopee-exact .mp-list-period label{
+ color:#687b93;
+ font-size:12px;
+ font-weight:650;
+}
+.mp-shopee-exact .mp-list-period select{
+ min-height:37px;
+ border:1px solid #d7e0ea;
+ border-radius:8px;
+ background:#fff;
+ font-size:12px;
+ color:#334a64;
+ padding:8px 11px;
+ cursor:pointer;
+}
+.mp-shopee-exact .mp-list-period #mp-month{min-width:116px}
+.mp-shopee-exact .mp-list-period #mp-year{min-width:87px}
+.mp-shopee-exact .mp-list-controls{
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:11px;
+ padding:0;
+ margin:0 0 15px;
+}
+.mp-shopee-exact .mp-find-form{display:flex;align-items:center;gap:7px;flex:0 1 420px;min-width:220px}
+.mp-shopee-exact .mp-find-form input{
+ min-height:39px;min-width:0;flex:1;max-width:365px;
+ border:1px solid #d9e2ec;border-radius:8px;padding:9px 12px;
+ color:#344c66;font-size:12px;outline-color:#6c9bc5;background:#fff;
+}
+.mp-shopee-exact .mp-find-form .mp-btn{min-width:55px;padding-left:13px;padding-right:13px}
+.mp-shopee-exact .mp-inline-field{
+ display:inline-flex;
+ flex-direction:row;
+ align-items:center;
+ gap:8px;
+ color:#687b93;
+ font-size:12px;
+ font-weight:650;
+}
+.mp-shopee-exact .mp-inline-field span{white-space:nowrap}
+.mp-shopee-exact .mp-inline-field select{
+ min-height:39px;
+ border:1px solid #d9e2ec;
+ border-radius:8px;
+ color:#334a64;
+ font-size:12px;
+ background:#fff;
+ padding:9px 12px;
+ min-width:177px;
+ cursor:pointer;
+}
+.mp-shopee-exact .mp-reason-field{flex:1;min-width:225px;max-width:475px}
+.mp-shopee-exact .mp-reason-field select{flex:1;min-width:0;max-width:332px}
+.mp-shopee-exact .mp-reset-filter{font-size:11px;min-height:36px;padding:8px 12px}
+.mp-shopee-exact .mp-channel-filters{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+ border-top:1px solid #edf1f5;
+ padding:13px 0 16px;
+}
+.mp-shopee-exact .mp-channel-filters button{
+ display:inline-flex;
+ align-items:center;
+ gap:10px;
+ border:1px solid #dfe7f0;
+ border-radius:8px;
+ background:#fff;
+ color:#5b7187;
+ font-size:12px;
+ font-weight:650;
+ padding:8px 11px;
+ min-height:35px;
+ cursor:pointer;
+}
+.mp-shopee-exact .mp-channel-filters button:hover{background:#f6f9fd}
+.mp-shopee-exact .mp-channel-filters button.selected{
+ background:#eff5fb;
+ border-color:#99b2cd;
+ color:#25496e;
+ box-shadow:inset 0 2px 0 #294f75;
+}
+.mp-shopee-exact .mp-channel-filters button b{
+ color:#274766;
+ font-size:12px;
+ font-weight:800;
+ font-variant-numeric:tabular-nums;
+}
+.mp-shopee-exact .mp-channel-filter-caption{margin-left:auto;font-size:11px;color:#8497a9}
+.mp-shopee-exact .mp-reload-main{min-height:39px}
+.mp-shopee-exact .mp-import-shell>.mp-card.mp-upload{background:#fff;border:1px solid #d7e2ee}
+@media(max-width:1080px){
+ .mp-shopee-exact .mp-list-heading{align-items:flex-start}
+ .mp-shopee-exact .mp-list-period{justify-content:flex-start}
+ .mp-shopee-exact .mp-find-form{flex:1 1 100%}
+ .mp-shopee-exact .mp-find-form input{max-width:none}
+ .mp-shopee-exact .mp-reason-field{max-width:none}
+}
+@media(max-width:640px){
+ .mp-shopee-exact .mp-list-heading{flex-direction:column;gap:15px}
+ .mp-shopee-exact .mp-list-period{justify-content:flex-start;width:100%}
+ .mp-shopee-exact .mp-list-controls{align-items:stretch}
+ .mp-shopee-exact .mp-find-form{min-width:0}
+ .mp-shopee-exact .mp-inline-field{width:100%;justify-content:space-between}
+ .mp-shopee-exact .mp-inline-field select{max-width:70%;width:70%}
+ .mp-shopee-exact .mp-reason-field{min-width:0}
+ .mp-shopee-exact .mp-reason-field select{max-width:70%}
+ .mp-shopee-exact .mp-channel-filter-caption{width:100%;margin-left:0}
+}

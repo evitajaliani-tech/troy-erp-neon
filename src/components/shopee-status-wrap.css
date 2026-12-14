@@ -1,0 +1,42 @@
+
+/* Keep Shopee status labels inside their table cells, even when Shopee includes a long delivery/return deadline. */
+.sh-orders-scroll .sh-data-table tbody > tr:not(.sh-detail-row) > td:nth-child(3) {
+  width: 208px;
+  min-width: 185px;
+  max-width: 228px;
+  padding-right: 16px!important;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+.sh-orders-scroll .sh-data-table tbody > tr:not(.sh-detail-row) > td:nth-child(3) .sh-status {
+  display: inline-block!important;
+  box-sizing: border-box;
+  width: auto;
+  max-width: 100%!important;
+  min-width: 0;
+  white-space: normal!important;
+  overflow-wrap: anywhere!important;
+  word-break: break-word!important;
+  line-height: 1.5;
+  vertical-align: middle;
+  text-align: left;
+  padding: 6px 9px;
+}
+.sh-orders-scroll .sh-data-table thead th:nth-child(3) {
+  min-width: 185px;
+  width: 208px;
+  max-width: 228px;
+  text-align: left;
+}
+.sh-orders-scroll .sh-data-table thead th:nth-child(4),
+.sh-orders-scroll .sh-data-table tbody > tr:not(.sh-detail-row) > td.sh-tracking {
+  min-width: 215px!important;
+  white-space: nowrap!important;
+}
+@media (max-width: 740px) {
+  .sh-orders-scroll .sh-data-table tbody > tr:not(.sh-detail-row) > td:nth-child(3),
+  .sh-orders-scroll .sh-data-table thead th:nth-child(3) {
+    width: 195px;
+    min-width: 180px;
+  }
+}

@@ -1,0 +1,7 @@
+
+.sh-status-filter.sh-cancellation-filter{display:flex;align-items:center;gap:10px;max-width:100%;white-space:nowrap}
+.sh-status-filter.sh-cancellation-filter select{min-width:210px;width:clamp(210px,22vw,330px);max-width:min(330px,100%);overflow:hidden;text-overflow:ellipsis}
+@media(max-width:750px){
+  .sh-status-filter.sh-cancellation-filter{flex-wrap:wrap;white-space:normal}
+  .sh-status-filter.sh-cancellation-filter select{width:100%;max-width:100%;min-width:220px}
+}

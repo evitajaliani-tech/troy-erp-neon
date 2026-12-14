@@ -1,0 +1,7 @@
+
+.sh-smart-conflict-consent{display:flex;align-items:flex-start;gap:12px;background:#fff9ee;border:1px solid #f0d6a7;border-radius:9px;padding:14px;color:#644524;cursor:pointer}
+.sh-smart-conflict-consent input{accent-color:#2a567f;flex:0 0 auto;width:18px;height:18px;margin:2px 0 0;cursor:pointer}
+.sh-smart-conflict-consent span{display:flex;flex-direction:column;gap:6px;min-width:0;line-height:1.5}
+.sh-smart-conflict-consent strong{font-size:12px}
+.sh-smart-conflict-consent small{font-size:11px;color:#815d35}
+.sh-smart-conflict-consent:has(input:checked){background:#f1f8f3;border-color:#bddfca;color:#235d3e}

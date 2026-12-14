@@ -1,0 +1,12 @@
+.mp-refund-split-root{width:100%;min-width:0}
+.mp-refund-split-root .mp-sh-overview>.mp-sh-metric{display:none!important}
+.mp-refund-split-root .mp-sh-overview>.mp-split-anchor{display:contents}
+.mp-refund-split-root .mp-sh-overview .mp-split-card{box-sizing:border-box;min-width:0;min-height:168px}
+.mp-refund-split-root .mp-split-info{width:100%;border-top:1px solid #edf1f6;margin-top:8px;padding-top:8px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.4}
+.mp-refund-split-root .mp-split-orderids{font-size:11px;font-weight:650;color:#63758e;font-variant-numeric:tabular-nums}
+.mp-refund-split-root .mp-split-change{font-size:10px;font-weight:650;display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;color:#8898ab;font-variant-numeric:tabular-nums}
+.mp-refund-split-root .mp-split-change.up{color:#168440}
+.mp-refund-split-root .mp-split-change.down{color:#d03a4d}
+.mp-refund-split-root .mp-split-change.flat,.mp-refund-split-root .mp-split-change.neutral{color:#8798a9}
+.mp-refund-split-root .mp-split-change>span{font-size:11px;font-weight:800}
+@media(max-width:760px){.mp-refund-split-root .mp-sh-overview .mp-split-card{min-height:150px}.mp-refund-split-root .mp-split-orderids{font-size:10px}}

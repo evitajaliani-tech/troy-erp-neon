@@ -1,0 +1,223 @@
+/* TROY ERP visual typography parity with src/components/shopee-orders.css.
+   Scope strictly to TikTok & Tokopedia and keep all layouts, calculations and data intact. */
+.mp-layout.mp-merged.mp-shopee-exact,
+.mp-layout.mp-merged.mp-shopee-exact :is(button,input,select,textarea,table) {
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+}
+.mp-layout.mp-merged.mp-shopee-exact {
+  font-size:14px;
+  font-weight:400;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.mp-shopee-exact .mp-eyebrow {
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1px;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-market-heading h1 {
+  font-size:29px;
+  font-weight:800;
+  line-height:1.25;
+  letter-spacing:-.7px;
+}
+.mp-shopee-exact .mp-market-heading .mp-chip {
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:normal;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-header p {
+  font-size:13px;
+  font-weight:400;
+  line-height:1.5;
+  letter-spacing:normal;
+}
+.mp-shopee-exact .mp-btn,
+.mp-shopee-exact .mp-reload-main {
+  font-size:12px;
+  font-weight:750;
+  line-height:1.5;
+  letter-spacing:normal;
+}
+.mp-shopee-exact .mp-sh-metric > span{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-sh-metric > strong{
+  font-size:27px;
+  font-weight:820;
+  line-height:1.35;
+  letter-spacing:normal;
+  font-variant-numeric:tabular-nums;
+}
+.mp-shopee-exact .mp-sh-metric > small{
+  font-size:11px;
+  font-weight:400;
+  line-height:1.45;
+}
+/* Shopee Smart Import: 14px heading and normal 12px description, preserving card background. */
+.mp-shopee-exact .mp-import-shell .mp-upload > .mp-section-heading strong{
+  font-size:14px!important;
+  font-weight:700!important;
+  line-height:1.4!important;
+  letter-spacing:normal!important;
+}
+.mp-shopee-exact .mp-import-shell .mp-upload > .mp-section-heading p{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-import-shell .mp-btn{
+  font-size:12px;
+  font-weight:750;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-upload .mp-files span,
+.mp-shopee-exact .mp-upload .mp-help{
+  font-size:11px;
+  font-weight:400;
+  line-height:1.6;
+}
+.mp-shopee-exact .mp-upload .mp-preview>strong{
+  font-size:14px;
+  font-weight:700;
+  line-height:1.45;
+}
+.mp-shopee-exact .mp-upload .mp-summary small{
+  font-size:11px;
+  font-weight:400;
+}
+.mp-shopee-exact .mp-upload .mp-summary b{
+  font-size:24px;
+  font-weight:700;
+  line-height:1.35;
+}
+/* Shopee ID's order-list heading uses h2 at 18px, bold. */
+.mp-shopee-exact .mp-list-heading h2{
+  font-size:18px!important;
+  font-weight:700!important;
+  line-height:1.35!important;
+  letter-spacing:normal!important;
+}
+.mp-shopee-exact .mp-list-heading p{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-list-period label,
+.mp-shopee-exact .mp-inline-field > span{
+  font-size:12px;
+  font-weight:650;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-list-period select,
+.mp-shopee-exact .mp-inline-field select,
+.mp-shopee-exact .mp-find-form input{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.5;
+  letter-spacing:normal;
+}
+.mp-shopee-exact .mp-channel-filters button{
+  font-size:12px;
+  font-weight:650;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-channel-filters button b{
+  font-size:12px;
+  font-weight:800;
+}
+.mp-shopee-exact .mp-channel-filter-caption,
+.mp-shopee-exact .mp-help{
+  font-size:11px;
+  font-weight:400;
+  line-height:1.6;
+}
+.mp-shopee-exact .mp-table{
+  font-size:12px;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-table thead th{
+  font-size:12px;
+  font-weight:750;
+  line-height:1.45;
+}
+.mp-shopee-exact .mp-table tbody td{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.45;
+}
+.mp-shopee-exact .mp-table tbody .mp-order{
+  font-size:12px;
+  font-weight:750;
+}
+.mp-shopee-exact .mp-table .mp-status-pill,
+.mp-shopee-exact .mp-table .mp-market-label{
+  font-size:11px;
+  font-weight:750;
+  line-height:1.45;
+}
+.mp-shopee-exact .mp-table .mp-refund-tag,
+.mp-shopee-exact .mp-table .mp-case{
+  font-size:10px;
+  font-weight:650;
+  line-height:1.45;
+}
+.mp-shopee-exact .mp-pagination{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-pagination .mp-btn{
+  font-size:11px;
+  font-weight:650;
+}
+.mp-shopee-exact .mp-modal-top strong{
+  font-size:18px;
+  font-weight:800;
+  line-height:1.3;
+}
+.mp-shopee-exact .mp-modal-top small,
+.mp-shopee-exact .mp-detail-grid small{
+  font-size:11px;
+  font-weight:400;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-detail-grid strong{
+  font-size:13px;
+  font-weight:750;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-modal h3{
+  font-size:15px;
+  font-weight:800;
+  line-height:1.4;
+}
+.mp-shopee-exact .mp-breakdown > div{
+  font-size:12px;
+  font-weight:400;
+  line-height:1.5;
+}
+.mp-shopee-exact .mp-breakdown > div strong{
+  font-size:12px;
+  font-weight:700;
+}
+.mp-shopee-exact .mp-breakdown > .mp-total{
+  font-size:14px;
+  font-weight:800;
+}
+.mp-shopee-exact .mp-breakdown > .mp-total strong{
+  font-size:16px;
+  font-weight:800;
+}
+@media(max-width:1160px){
+ .mp-shopee-exact .mp-sh-metric > strong{font-size:23px}
+}
+@media(max-width:760px){
+ .mp-shopee-exact .mp-market-heading h1{font-size:25px}
+ .mp-shopee-exact .mp-header p{font-size:12px}
+ .mp-shopee-exact .mp-sh-metric > small{font-size:10px}
+}
