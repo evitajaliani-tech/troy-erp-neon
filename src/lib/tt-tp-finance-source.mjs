@@ -7,23 +7,44 @@ const sourceHeaderHints=/order|pesanan|transaction|transaksi|settlement|payout|p
 
 export const normalizeTTHeader=key;
 
-export function getOrderId(cells={}){
- const kind=key(Object.entries(cells).find(([name])=>key(name)==='jenistransaksi')?.[1]);
- // An adjustment identifier is not the original order number. Use its linked order.
- const isAdjustment=Boolean(kind)&&kind!=='pesanan'&&kind!=='order';
- const relatedKeys=new Set(['idpesananterkait','relatedorderid','relatedorderno','associatedorderid','associatedorderno','linkedorderid']);
- const allowed=isAdjustment?relatedKeys:orderKeys;
- for(const [name,value] of Object.entries(cells)){
-   if(!allowed.has(key(name)) || value==null || String(value).trim()==='')continue;
-   if(typeof value==='number' && !Number.isSafeInteger(value))
-     throw Error('Kolom nomor pesanan disimpan sebagai angka Excel yang tidak presisi. Ekspor ulang sebagai teks.');
-   const order=String(value).trim();
-   if(/^\d+(?:\.\d+)?e[+-]?\d+$/i.test(order))
-     throw Error('Nomor pesanan berbentuk notasi ilmiah. Ekspor ulang sebagai teks agar digit tidak berubah.');
-   if(order.length>120)throw Error('Nomor pesanan terlalu panjang.');
-   return order;
- }
- return null;
+
+const findField=(cells,requested)=>{
+ const entry=Object.entries(cells).find(([name])=>key(name)===key(requested));
+ return entry?entry[1]:null;
+};
+const parseIdentifier=(value)=>{
+ if(value==null||String(value).trim()==='')return null;
+ if(typeof value==='number' && !Number.isSafeInteger(value))
+   throw Error('ID numerik Excel tidak presisi. Ekspor ID sebagai teks.');
+ const id=String(value).trim();
+ if(/^\\d+(?:\\.\\d+)?e[+-]?\\d+$/i.test(id))
+   throw Error('ID dalam notasi ilmiah; ekspor ulang sebagai teks.');
+ if(id.length>120)throw Error('ID transaksi terlalu panjang.');
+ return id;
+};
+const validOrderNo=(id)=>typeof id==='string'&&/^\\d{16,22}$/.test(id);
+export function getFinanceIdentity(cells={}){
+ const transactionId=parseIdentifier(findField(cells,'ID Pesanan/Penyesuaian'));
+ const relatedId=parseIdentifier(findField(cells,'ID pesanan terkait'));
+ const transactionType=String(findField(cells,'Jenis transaksi')??'').trim();
+ const kind=key(transactionType);
+ // Only Pesanan can fall back to the transaction ID. For adjustments this
+ // field is an independent ID and MUST NOT be interpreted as order number.
+ const ordinary=kind==='pesanan';
+ const orderNo=validOrderNo(relatedId)?relatedId:(ordinary&&validOrderNo(transactionId)?transactionId:null);
+ const recordKind=ordinary?(orderNo?'ORDER':'UNRESOLVED'):(orderNo?'ORDER_ADJUSTMENT':'NON_ORDER');
+ return {transactionId,relatedOrderNo:validOrderNo(relatedId)?relatedId:null,
+         orderNo,transactionType,recordKind};
+}
+export function getOrderId(cells={}){return getFinanceIdentity(cells).orderNo;}
+export function parseTTMoney(value){
+ if(value==null||String(value).trim()==='')return 0;
+ if(typeof value==='number')return Number.isFinite(value)?value:NaN;
+ const raw=String(value).trim().replace(/^rp\\s*/i,'').replace(/\\s/g,'');
+ if(/^-?\\d+(?:\\.\\d+)?$/.test(raw))return Number(raw);
+ if(/^-?\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?$/.test(raw))
+   return Number(raw.replace(/\\./g,'').replace(',','.'));
+ return NaN;
 }
 export function detectTTChannel(cells={},scope='MIXED'){
  const channels=new Set();
@@ -85,9 +106,9 @@ export function parseTTFinanceMatrix(matrix,sheetName,scope='MIXED'){
      cells[headers[j]]=typeof v==='object'?String(v):v;
    }
    // Client-side identity validation. The server repeats this check.
-   const orderNo=getOrderId(cells);
+   const identity=getFinanceIdentity(cells);
    const sourceChannel=detectTTChannel(cells,scope);
-   result.push({sheetName,rowNumber:i+1,cells,orderNo,sourceChannel});
+   result.push({sheetName,rowNumber:i+1,cells,sourceChannel,...identity});
  }
  if(!result.length)return null;
  return {
@@ -97,14 +118,7 @@ export function parseTTFinanceMatrix(matrix,sheetName,scope='MIXED'){
 }
 // The known Indonesian Income export has one event-level detail tab plus supporting
 // reports, bank withdrawals and fee definitions. These must never be summed as orders.
-const asNumber=v=>{
- if(v===null||v===undefined||String(v).trim()==='')return 0;
- if(typeof v==='number')return Number.isFinite(v)?v:NaN;
- const t=String(v).trim().replace(/^rp\s*/i,'').replace(/\s/g,'');
- if(/^-?\d+(?:\.\d+)?$/.test(t))return Number(t);
- if(/^-?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(t))return Number(t.replace(/\./g,'').replace(',','.'));
- return NaN;
-};
+const asNumber=parseTTMoney;
 const normHeaderRow=row=>new Set((row||[]).map(normalizeTTHeader));
 const isKnownIncomeDetail=sheet=>/^detail pesanan$/i.test(String(sheet.sheetName||'').trim()) &&
  (sheet.matrix||[]).slice(0,8).some(row=>{
@@ -170,10 +184,14 @@ export function buildTTFinanceSourcePreview(sheets,scope='MIXED',options={}){
      tiktok:allRows.filter(r=>r.sourceChannel==='TIKTOK_ID').length,
      tokopedia:allRows.filter(r=>r.sourceChannel==='TOKOPEDIA').length,
      unassigned:allRows.filter(r=>!r.sourceChannel).length,
-     identifiedOrders:allRows.filter(r=>!!r.orderNo).length
+     identifiedOrders:allRows.filter(r=>!!r.orderNo).length,
+     orderRows:allRows.filter(r=>r.recordKind==='ORDER').length,
+     orderAdjustments:allRows.filter(r=>r.recordKind==='ORDER_ADJUSTMENT').length,
+     nonOrder:allRows.filter(r=>r.recordKind==='NON_ORDER').length,
+     unresolved:allRows.filter(r=>r.recordKind==='UNRESOLVED').length
    },
-   sample:allRows.slice(0,5).map(({sheetName,rowNumber,orderNo,sourceChannel,cells})=>({
-     sheetName,rowNumber,orderNo,sourceChannel,cells
+   sample:allRows.slice(0,5).map(({sheetName,rowNumber,orderNo,relatedOrderNo,transactionId,recordKind,sourceChannel,cells})=>({
+     sheetName,rowNumber,orderNo,relatedOrderNo,transactionId,recordKind,sourceChannel,cells
    }))
  };
 }
