@@ -1,5 +1,6 @@
 import { getPool } from '../../../../lib/db.js';
 import { assertAdmin } from '../../../../lib/guards.js';
+import { normalizeShopeeXtra } from '../../../../lib/shopee-finance-hierarchy.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -83,7 +84,7 @@ const FILTERS = {
   refund: '(d.buyer_refund <> 0 OR d.return_shipping <> 0 OR d.return_shipping_refund <> 0 OR d.return_to_seller_fee <> 0)',
   platform: 'd.fee_platform_total <> 0',
   service: 'd.fee_service_total <> 0',
-  shipping_xtra: xtraField + ' <> 0',
+  shipping_xtra: '(' + xtraField + ' <> 0 OR d.fee_shipping_xtra_service <> 0)',
   promotion: 'd.fee_promotion_total <> 0',
   tax: 'd.income_tax <> 0',
   other: 'd.fee_other_total <> 0',
@@ -99,6 +100,7 @@ function makeComponents(row) {
 
 function calculateBridge(components, adjustment) {
   const c = components;
+  const xtra = normalizeShopeeXtra(c);
   const bridge = [
     { key: 'productGross', label: 'Pendapatan produk bruto', amount: c.productGross },
     { key: 'buyerRefund', label: 'Refund pembeli', amount: c.buyerRefund },
@@ -107,9 +109,9 @@ function calculateBridge(components, adjustment) {
     { key: 'shopeeProductDiscount', label: 'Diskon produk Shopee', amount: c.shopeeProductDiscount },
     { key: 'platformFee', label: 'Biaya platform', amount: c.platformFee },
     { key: 'serviceFee', label: 'Biaya layanan (Promo XTRA)', amount: c.serviceFee },
-    { key: 'shippingXtraResolved', label: 'Biaya Gratis Ongkir XTRA', amount: c.shippingXtraResolved },
+    { key: 'shippingXtraResolved', label: 'Biaya Gratis Ongkir XTRA', amount: xtra.xtraTotal },
     { key: 'promotionFee', label: 'Biaya promosi / AMS', amount: c.promotionFee },
-    { key: 'otherFee', label: 'Biaya lainnya / premi', amount: c.otherFee },
+    { key: 'otherFee', label: 'Biaya lainnya / premi', amount: xtra.otherTotal },
     { key: 'incomeTax', label: 'PPh 22', amount: c.incomeTax },
     { key: 'shippingBuyer', label: 'Ongkir dari pembeli', amount: c.shippingBuyer },
     { key: 'shippingCourier', label: 'Ongkir ke kurir', amount: c.shippingCourier },
@@ -128,6 +130,7 @@ function formatRow(row) {
   const c = {};
   for (const key of Object.keys(FIELD_NAMES)) c[key] = n(f[key]);
   c.shippingXtraResolved = n(row.shippingXtraResolved);
+  const xtra = normalizeShopeeXtra(c);
   const adj = row.record_type === 'ADJUSTMENT' ? n(row.net_cash_effect) : 0;
   const calc = calculateBridge(c, adj).reduce((sum, item) => sum + item.amount, 0);
   return {
@@ -143,10 +146,11 @@ function formatRow(row) {
     refund: c.buyerRefund,
     platform: c.platformFee,
     service: c.serviceFee,
-    shippingXtra: c.shippingXtraResolved,
+    shippingXtra: xtra.xtraTotal,
+    shippingXtraLegacy: xtra.legacy,
     promotion: c.promotionFee,
     tax: c.incomeTax,
-    other: c.otherFee,
+    other: xtra.otherTotal,
     voucher: c.voucherSeller,
     shippingNet: c.shippingBuyer + c.shippingCourier + c.shippingShopeeSubsidy + c.shippingCourierDiscount,
     adjustment: adj,
@@ -154,8 +158,9 @@ function formatRow(row) {
     gap: n(row.net_cash_effect) - calc,
     adjustmentType: row.record_type === 'ADJUSTMENT' ? (f.adjustmentType || null) : null,
     adjustmentReason: row.record_type === 'ADJUSTMENT' ? (f.adjustmentReason || null) : null,
-    xtraSource: n(f.shippingXtraFee) !== 0 ? 'Penghasilan' :
-      (n(row.shippingXtraResolved) !== 0 ? 'Seller Fee' : null)
+    xtraSource: n(f.serviceShippingXtra) !== 0 ? 'Biaya Lainnya (format lama)' :
+      (n(f.shippingXtraFee) !== 0 ? 'Penghasilan' :
+      (n(row.shippingXtraResolved) !== 0 ? 'Seller Fee' : null))
   };
 }
 
@@ -220,8 +225,9 @@ export async function GET(request) {
     const net = n(orderData.netOrders) + adjustmentNet;
     const calculated = rows.reduce((sum,line)=>sum+line.amount,0);
     const gap = Math.round((net - calculated) * 100) / 100;
+    const normalizedXtra = normalizeShopeeXtra(c);
     const feeTotal =
-      c.platformFee + c.serviceFee + c.shippingXtraResolved + c.promotionFee + c.otherFee + c.incomeTax;
+      c.platformFee + c.serviceFee + normalizedXtra.xtraTotal + c.promotionFee + normalizedXtra.otherTotal + c.incomeTax;
 
     return send({
       channel: 'SHOPEE_ID',
@@ -239,7 +245,10 @@ export async function GET(request) {
         gross: c.productGross, refund: c.buyerRefund,
         adjustment: adjustmentNet, net, feeTotal,
         compensationMemo: c.compensation,
-        calculated, gap
+        calculated, gap,
+        adjustmentPositive: n(monthlyData.penyesuaian_positif),
+        adjustmentNegative: n(monthlyData.penyesuaian_negatif),
+        legacyShippingXtraReclassified: normalizedXtra.legacy
       },
       components: c,
       bridge: rows,
@@ -252,7 +261,8 @@ export async function GET(request) {
       meta: {
         source: 'Shopee ID Income (ORDER + ADJUSTMENT); Seller Fee untuk rincian XTRA saja',
         compensationCountedSeparately: false,
-        settlementMonthUsedForGrouping: false
+        settlementMonthUsedForGrouping: false,
+        shippingXtraPresentation: 'LEGACY_OTHER_FEE_RECLASSIFIED_NO_DOUBLE_COUNT'
       }
     });
   } catch (error) {
