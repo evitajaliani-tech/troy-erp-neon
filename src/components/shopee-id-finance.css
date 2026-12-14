@@ -188,3 +188,30 @@
  .sf-component-section .sf-receipt-total strong{font-size:15px;padding-left:7px}
  .sf-component-section .sf-receipt-caption{padding:10px}
 }
+
+/* Nine exact parent components + validated Total Penghasilan, in the header summary. */
+.sf-parent-summary{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}
+.sf-parent-summary .sf-card{min-width:0;min-height:118px;justify-content:space-between;
+  padding:17px 16px;gap:11px}
+.sf-parent-summary .sf-card>span{font-size:11px;line-height:1.55;min-height:34px;
+  color:#647a95;font-weight:780;overflow-wrap:break-word}
+.sf-parent-summary .sf-card strong{font-size:clamp(16px,1.55vw,22px);line-height:1.28;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;
+  letter-spacing:-.3px;overflow-wrap:anywhere}
+.sf-parent-summary .sf-card.sf-net>span{color:#d0dded}
+.sf-parent-summary .sf-card.sf-net strong{color:#fff}
+.sf-parent-summary .sf-card.sf-net small{color:#b7cadc}
+@media(max-width:1250px){
+  .sf-parent-summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sf-parent-summary .sf-card:last-child{grid-column:1/-1}
+}
+@media(max-width:800px){
+  .sf-parent-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sf-parent-summary .sf-card:last-child{grid-column:auto}
+}
+@media(max-width:520px){
+  .sf-parent-summary{grid-template-columns:1fr}
+  .sf-parent-summary .sf-card{min-height:95px;gap:5px}
+  .sf-parent-summary .sf-card>span{min-height:0}
+  .sf-parent-summary .sf-card strong{font-size:19px}
+}
