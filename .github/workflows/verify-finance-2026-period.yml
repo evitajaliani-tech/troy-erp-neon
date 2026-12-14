@@ -1,0 +1,35 @@
+name: Verify Marketplace Finance 2026 reporting cutoff
+
+on:
+  push:
+    branches:
+      - fix/finance-exclude-2025-orders
+      - main
+    paths:
+      - 'src/app/api/finance/shopee-id/route.js'
+      - 'src/app/api/finance/marketplace/route.js'
+      - 'src/components/shopee-id-finance.jsx'
+      - 'src/components/marketplace-finance.jsx'
+      - 'src/tests/finance-2026-period.test.mjs'
+      - '.github/workflows/verify-finance-2026-period.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify 2026 period rules
+        run: node --test src/tests/finance-2026-period.test.mjs src/tests/shopee-finance-hierarchy.test.mjs src/tests/shopee-income-column-mapping.test.mjs
+      - name: Install dependencies
+        working-directory: src
+        run: npm install --no-audit --no-fund
+      - name: Build
+        working-directory: src
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: npm run build
