@@ -5,6 +5,7 @@ on:
     branches:
       - fix/finance-exclude-2025-orders
       - ui/shopee-finance-compact-hide-details
+      - ui/shopee-finance-full-width-receipt
       - main
     paths:
       - 'src/app/api/finance/shopee-id/route.js'
