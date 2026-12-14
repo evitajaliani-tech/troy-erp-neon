@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feature/shopee-id-finance-breakdown-20261214
+      - ui/shopee-premi-hemat-biaya-kirim-label
+      - main
     paths:
       - 'src/lib/shopee-finance-hierarchy.mjs'
       - 'src/tests/shopee-finance-hierarchy.test.mjs'
