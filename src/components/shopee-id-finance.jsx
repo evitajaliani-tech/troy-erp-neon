@@ -1,14 +1,13 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { buildShopeeFinanceHierarchy } from '../lib/shopee-finance-hierarchy.mjs';
 
 const rupiah = n => new Intl.NumberFormat('id-ID', {
   style:'currency',currency:'IDR',maximumFractionDigits:0
 }).format(Number(n||0));
 const angka = n => new Intl.NumberFormat('id-ID').format(Number(n||0));
 const tanggal = s => s ? String(s).slice(0,10).split('-').reverse().join('/') : '—';
-const value = (c,k) => Number(c?.[k] || 0);
-const sum = (...xs) => xs.reduce((a,b)=>a+Number(b||0),0);
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
 const categoryItems=[
@@ -25,92 +24,6 @@ const categoryItems=[
  ['unmatched','Perlu verifikasi tanggal']
 ];
 
-const componentGroups = c => {
- const unitemizedXtra = sum(
-   c.shippingXtraResolved,
-   -value(c,'shippingXtraServiceF'),
-   -value(c,'shippingXtraServiceG'),
-   -value(c,'shippingXtraServiceH'),
-   -value(c,'shippingXtraRegularF'),
-   -value(c,'shippingXtraRegularG'),
-   -value(c,'shippingXtraRegularH')
- );
- return [
-  {
-   id:'platform',title:'Biaya Platform',note:'Potongan platform Shopee. Empat baris di bawah merupakan rincian dari total ini.',
-   total:value(c,'platformFee'),category:'platform',rows:[
-    ['Administrasi (termasuk PPN pada tarif)',value(c,'platformAdmin')],
-    ['Pembayaran',value(c,'platformPayment')],
-    ['Proses Pesanan',value(c,'platformProcessing')],
-    ['Transaksi',value(c,'platformTransaction')]
-   ]
-  },
-  {
-   id:'service',title:'Biaya Layanan',note:'Promo XTRA dan layanan lain yang termasuk dalam biaya layanan.',
-   total:value(c,'serviceFee'),category:'service',rows:[
-    ['Promo XTRA',value(c,'servicePromoXtra')],
-    ['Layanan lain (jika ada)',sum(c.serviceFee,-value(c,'servicePromoXtra'))]
-   ]
-  },
-  {
-   id:'shipping_xtra',title:'Gratis Ongkir XTRA',note:'Dibaca dari Penghasilan; jika kosong, dilengkapi dari Seller Fee pada nomor pesanan yang sama.',
-   total:value(c,'shippingXtraResolved'),category:'shipping_xtra',rows:[
-    ['XTRA kategori F (layanan)',value(c,'shippingXtraServiceF')],
-    ['XTRA kategori G (layanan)',value(c,'shippingXtraServiceG')],
-    ['XTRA kategori H (layanan)',value(c,'shippingXtraServiceH')],
-    ['XTRA kategori F (ukuran biasa)',value(c,'shippingXtraRegularF')],
-    ['XTRA kategori G (ukuran biasa)',value(c,'shippingXtraRegularG')],
-    ['XTRA kategori H (ukuran biasa)',value(c,'shippingXtraRegularH')],
-    ['Tidak dirinci per kategori',unitemizedXtra]
-   ]
-  },
-  {
-   id:'promotion',title:'Promosi & Iklan Shopee',note:'Biaya komisi AMS dan promosi marketplace; bukan biaya Facebook Ads.',
-   total:value(c,'promotionFee'),category:'promotion',rows:[
-    ['Komisi AMS',value(c,'promoAMS')],
-    ['Biaya kampanye',value(c,'promoCampaign')],
-    ['Isi saldo otomatis',value(c,'promoAutomaticBalance')]
-   ]
-  },
-  {
-   id:'other',title:'Biaya Lainnya & Pajak',note:'Premi dan biaya layanan ongkir XTRA masuk ke total Biaya Lainnya; PPh 22 ditampilkan terpisah.',
-   total:sum(c.otherFee,c.incomeTax),category:'other',rows:[
-    ['Biaya Lainnya (total)',value(c,'otherFee'),true],
-    ['  Premi',value(c,'insurance')],
-    ['  FBS Fee',value(c,'fbsFee')],
-    ['  Layanan Gratis Ongkir XTRA',value(c,'serviceShippingXtra')],
-    ['PPh 22',value(c,'incomeTax'),true]
-   ]
-  },
-  {
-   id:'refund',title:'Refund & Pengembalian',note:'Hanya pengembalian yang tercatat dalam pelepasan dana. Pesanan Batal tidak otomatis dimasukkan sebagai refund.',
-   total:sum(c.buyerRefund,c.returnShipping,c.returnShippingRefund,c.returnToSellerFee),category:'refund',rows:[
-    ['Refund pembeli',value(c,'buyerRefund')],
-    ['Ongkir pengembalian',value(c,'returnShipping')],
-    ['Refund ongkir pengembalian',value(c,'returnShippingRefund')],
-    ['Ongkir kembali ke penjual',value(c,'returnToSellerFee')]
-   ]
-  },
-  {
-   id:'vouchers',title:'Diskon Produk & Voucher',note:'Voucher/koin ditanggung penjual serta diskon yang ditanggung Shopee.',
-   total:sum(c.voucherSeller,c.coinSeller,c.shopeeProductDiscount),category:'orders',rows:[
-    ['Voucher ditanggung penjual',value(c,'voucherSeller')],
-    ['Koin ditanggung penjual',value(c,'coinSeller')],
-    ['Diskon produk dari Shopee',value(c,'shopeeProductDiscount')]
-   ]
-  },
-  {
-   id:'shipping',title:'Ongkir & Subsidi',note:'Biaya kurir dan subsidi Shopee dihitung terpisah dari Gratis Ongkir XTRA.',
-   total:sum(c.shippingBuyer,c.shippingCourier,c.shippingShopeeSubsidy,c.shippingCourierDiscount),category:'orders',rows:[
-    ['Ongkir dibayar pembeli',value(c,'shippingBuyer')],
-    ['Ongkir ke kurir',value(c,'shippingCourier')],
-    ['Subsidi ongkir Shopee',value(c,'shippingShopeeSubsidy')],
-    ['Diskon biaya kurir',value(c,'shippingCourierDiscount')]
-   ]
-  }
- ];
-};
-
 function Card({label,amount,sub,kind}) {
  return <article className={'sf-card '+(kind||'')}>
   <span>{label}</span>
@@ -119,20 +32,26 @@ function Card({label,amount,sub,kind}) {
  </article>;
 }
 
-function Group({group,onDetail}) {
- return <details className="sf-group" open={group.id==='platform'||group.id==='shipping_xtra'}>
-   <summary><div><strong>{group.title}</strong><span>{group.note}</span></div>
-     <b className={group.total<0?'sf-negative':'sf-positive'}>{rupiah(group.total)}</b></summary>
-   <div className="sf-group-body">
-    {group.rows.filter(row=>Math.abs(row[1])>0.005 || group.rows.length<4).map(([label,amount,emphasis],i)=>
-      <div key={i} className={'sf-group-line '+(emphasis?'sf-strong':'')+(label.startsWith('  ')?' sf-indent':'')}>
-       <span>{label.trim()}</span><strong>{rupiah(amount)}</strong>
-      </div>)}
-    <button type="button" className="sf-link-button" onClick={()=>onDetail(group.category)}>
-      Telusuri nomor pesanan →
-    </button>
+function ReceiptLine({line,depth=1}) {
+ return <Fragment>
+   <div className={'sf-receipt-row sf-receipt-child'+(depth>1?' sf-receipt-grandchild':'')+(Math.abs(line.amount)<0.005?' sf-receipt-zero':'')}>
+     <span className="sf-receipt-label">{line.label}</span>
+     <span className="sf-receipt-value">{rupiah(line.amount)}</span>
    </div>
-  </details>;
+   {(line.children||[]).map((child,i)=><ReceiptLine key={i} line={child} depth={depth+1}/>)}
+ </Fragment>;
+}
+
+function ReceiptGroup({group,onDetail}) {
+ return <div className="sf-receipt-group">
+   <div className="sf-receipt-row sf-receipt-parent">
+     <button type="button" className="sf-receipt-title" onClick={()=>onDetail(group.category)} title={'Telusuri transaksi: '+group.label} aria-label={'Telusuri transaksi '+group.label}>
+       {group.label}
+     </button>
+     <strong className="sf-receipt-value">{rupiah(group.amount)}</strong>
+   </div>
+   {group.children.map((line,i)=><ReceiptLine key={i} line={line}/>)}
+ </div>;
 }
 
 function DetailLine({name,amount}) {
@@ -184,7 +103,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
  const t=summary?.totals||{};
  const counts=summary?.counts||{};
  const bridge=summary?.bridge||[];
- const groups=useMemo(()=>componentGroups(c),[summary]);
+ const groups=useMemo(()=>buildShopeeFinanceHierarchy(c,{net:t.adjustment,positive:t.adjustmentPositive,negative:t.adjustmentNegative}),[summary]);
  const openList=(type)=>{
   setDetailActive(true);setCategory(type);setOffset(0);
   if(typeof document!=='undefined')requestAnimationFrame(()=>document.getElementById('sf-transactions')?.scrollIntoView({behavior:'smooth',block:'start'}));
@@ -230,9 +149,17 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
    </p>}
    <section className="sf-section">
     <div className="sf-section-head"><div><h3>Komponen Keuangan Khusus Shopee ID</h3>
-      <p>Rincian disusun mengikuti kategori asli Shopee. Klik kelompok untuk melihat subbiaya.</p></div>
+      <p>Subbiaya ditampilkan langsung, mengikuti susunan seperti rincian penghasilan Shopee. Klik nama kategori untuk menelusuri nomor pesanan.</p></div>
     </div>
-    <div className="sf-groups">{groups.map(g=><Group key={g.id} group={g} onDetail={openList}/>)}</div>
+    <div className="sf-receipt">
+      <div className="sf-receipt-content">
+        {groups.map(g=><ReceiptGroup key={g.id} group={g} onDetail={openList}/>)}
+        <div className="sf-receipt-total">
+          <span>Total Penghasilan</span><strong>{rupiah(t.net)}</strong>
+        </div>
+      </div>
+      <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari anak biayanya, bukan tambahan biaya. Biaya Gratis Ongkir XTRA format lama ditampilkan tersendiri tanpa kategori F/G/H bila sumbernya tidak mencantumkan rincian.</p>
+    </div>
    </section>
    <section className="sf-section sf-reconcile">
     <div className="sf-section-head"><div><h3>Rekonsiliasi ke Dana Diterima (Net)</h3>
