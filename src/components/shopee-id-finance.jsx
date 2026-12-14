@@ -112,7 +112,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
   <div className="sf-head">
    <div><p className="sf-eyebrow">SHOPEE INDONESIA · LAPORAN KHUSUS</p>
     <h2>Rincian Pencairan & Potongan Shopee ID</h2>
-    <p>Dasar periode: <b>tanggal pesanan dibuat</b>. Pencairan bulan berikutnya tetap masuk ke bulan pesanan asal.</p></div>
+    <p>Dasar periode: <b>tanggal pesanan dibuat, mulai Januari 2026</b>. Pencairan bulan berikutnya tetap masuk ke bulan pesanan asal.</p></div>
    <span className="sf-chip">IDR · {MONTHS[month-1]} {year}</span>
   </div>
   {loading&&<p className="sf-loading" role="status">Memuat rincian komponen Shopee ID...</p>}
@@ -170,14 +170,14 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
      <button type="button" className="sf-secondary-button" onClick={()=>setDetailActive(x=>!x)}>{detailActive?'Tutup transaksi':'Buka daftar transaksi'}</button>
     </div>
     {counts.unmatchedAdjustmentsAllMonths>0&&<p className="sf-notice">
-      <b>{angka(counts.unmatchedAdjustmentsAllMonths)} baris penyesuaian</b> belum memiliki tanggal pesanan yang dapat diverifikasi. Jumlah ini lintas bulan dan tidak dimasukkan ke angka bulan terpilih.
+      <b>{angka(counts.unmatchedAdjustmentsAllMonths)} baris penyesuaian tahun 2026 atau setelahnya</b> belum memiliki tanggal pesanan yang dapat diverifikasi. Data pesanan sebelum 2026 tidak termasuk laporan.
       <button type="button" className="sf-inline-button" onClick={()=>openList('unmatched')}>Lihat daftar</button>
     </p>}
     {detailActive&&<>
      <div className="sf-filters">
       <label>Jenis potongan / transaksi
        <select value={category} onChange={e=>{setCategory(e.target.value);setOffset(0)}}>
-        {categoryItems.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        {categoryItems.filter(([key])=>key!=='unmatched'||counts.unmatchedAdjustmentsAllMonths>0).map(([key,label])=><option key={key} value={key}>{label}</option>)}
        </select>
       </label>
       <form onSubmit={e=>{e.preventDefault();setAppliedQuery(query.trim());setOffset(0)}} className="sf-search">
@@ -186,7 +186,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
         <button type="submit">Cari</button></div>
       </form>
      </div>
-     {category==='unmatched'&&<p className="sf-warning">Daftar ini lintas bulan karena tanggal pesanan belum ditemukan. Data tidak dimasukkan ke salah satu bulan secara paksa.</p>}
+     {category==='unmatched'&&<p className="sf-warning">Hanya penyesuaian 2026 dan setelahnya yang ditinjau. Data tahun 2025 dikecualikan dari laporan.</p>}
      {detailError&&<p className="mf-error" role="alert">{detailError}</p>}
      {detailLoading&&<p className="sf-loading" role="status">Mengambil transaksi...</p>}
      <div className="sf-table-scroll">
