@@ -9,6 +9,8 @@ on:
       - 'src/components/shopee-income-parser.js'
       - 'src/components/shopee-income-upload.jsx'
       - 'src/app/api/finance/shopee-income-import/route.js'
+      - 'src/next.config.mjs'
+      - 'src/next-*config.mjs'
       - 'src/tests/shopee-income-column-mapping.test.mjs'
       - '.github/workflows/verify-income-mapping-v2.yml'
 permissions:
