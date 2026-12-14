@@ -179,7 +179,7 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
      promotionFee:index(head,[/^biaya promosi$/]),
      otherFee:index(head,[/^biaya lainnya$/])
    };
-   if(Object.values(cols).some(v=>v<0)){errors.push(name+': lima kolom Seller Fee tidak lengkap.');continue;}
+   if(Object.values(cols).some(v=>v<0)){warnings.push(name+': kolom Seller Fee tidak lengkap, sumber biaya dari baris ORDER digunakan.');continue;}
    for(let rowNum=h+1;rowNum<rows.length;rowNum++){
      const row=rows[rowNum]||[],id=value(row[k]);
      if(!id || /^(jumlah|total|subtotal)$/i.test(id))continue;
