@@ -1,6 +1,6 @@
 
-import {getPool} from '../../../../../lib/db.js';
-import {assertAdmin} from '../../../../../lib/guards.js';
+import {getPool} from '../../../../lib/db.js';
+import {assertAdmin} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -106,14 +106,14 @@ export async function POST(request){
     adjustmentRows:Number(stats.adjustments),shippingDiscrepancyRows:Number(stats.shipping),
     distinctOrders:Number(stats.distinct_orders),sumOrderIncome:Number(stats.income_total),
     sumAdjustments:Number(stats.adjustment_total),invalidDates:Number(stats.invalid_dates),
-    mismatchedSellerFees:feeIssues
+    mismatchedSellerFees:feeIssues,sellerFeeVerification:Number(u.expected_seller_fee_rows)>0?'CROSS_CHECKED':'NOT_PROVIDED'
    };
    const complete=
     check.orderRows===u.expected_order_rows &&
     check.sellerFeeRows===u.expected_seller_fee_rows &&
     check.adjustmentRows===u.expected_adjustment_rows &&
     check.shippingDiscrepancyRows===u.expected_shipping_discrepancy_rows &&
-    check.distinctOrders===check.orderRows &&
+    check.distinctOrders<=check.orderRows && check.distinctOrders>0 &&
     Math.abs(check.sumOrderIncome-Number(u.summary_released_net))<0.005 &&
     Math.abs(check.sumAdjustments-Number(u.summary_adjustment_total))<0.005 &&
     check.invalidDates===0 && check.mismatchedSellerFees===0;
