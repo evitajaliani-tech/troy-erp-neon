@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import AppShell from '../../components/erp-shell.jsx';
+export default function Sales(){return <AppShell crumbs={[{label:'Sales'}]}><div className="erp-pageheading"><div><div className="erp-eyebrow">SALES</div><h1>Sales</h1><p>Pengelolaan transaksi dan penjualan dari berbagai channel.</p></div></div><div className="erp-dashboard-grid"><article className="erp-dashboard-feature"><h2>Marketplace Orders</h2><p>Master penjualan marketplace, detail pesanan, dan upload data.</p><Link className="erp-btn erp-btn-primary erp-feature-link" href="/sales/marketplace-orders">Buka Marketplace Orders →</Link></article></div></AppShell>}
