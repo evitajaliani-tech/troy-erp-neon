@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 
 const rupiah = n => new Intl.NumberFormat('id-ID', {
   style:'currency',currency:'IDR',maximumFractionDigits:0
@@ -275,7 +275,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
      <div className="sf-table-scroll">
       <table className="sf-table">
        <thead><tr><th>Nomor Pesanan</th><th>Tanggal Pesanan</th><th>Pencairan</th><th>Jenis</th><th>Pendapatan Bruto</th><th>Biaya Platform</th><th>Promo XTRA</th><th>Ongkir XTRA</th><th>Refund</th><th>Dana Net</th><th>Detail</th></tr></thead>
-       <tbody>{rows.length===0&&!detailLoading?<tr><td colSpan={11} className="sf-empty">Tidak ada transaksi untuk filter ini.</td></tr>:rows.map(r=><>
+       <tbody>{rows.length===0&&!detailLoading?<tr><td colSpan={11} className="sf-empty">Tidak ada transaksi untuk filter ini.</td></tr>:rows.map(r=><Fragment key={r.id}>
         <tr key={r.id}>
          <td className="sf-order-no">{r.orderNo||'—'}</td>
          <td>{tanggal(r.orderCreatedDate)}</td>
@@ -313,7 +313,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
            {r.compensation!==0&&<p>Kompensasi pada sumber: {rupiah(r.compensation)} (tidak ditambahkan ulang).</p>}
           </div>
         </div></td></tr>}
-       </>)}</tbody>
+       </Fragment>)}</tbody>
       </table>
      </div>
      <div className="sf-pagination">
