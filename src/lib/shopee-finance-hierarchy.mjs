@@ -116,3 +116,28 @@ export function buildShopeeFinanceHierarchy(c = {}, adjustments = {}) {
   }
   return groups;
 }
+
+/**
+ * Ten summary tiles for Rincian Pencairan & Potongan Shopee ID.
+ * Parent category amounts come from the same hierarchy as the detailed
+ * receipt; the final net amount is the actual validated settlement, not
+ * the sum of overlapping subcomponents.
+ */
+export function buildShopeeFinanceParentCards(groups = [], releasedNet = 0) {
+  const requestedParents = [
+    ['product','Subtotal Pesanan'],
+    ['shipping','Subtotal Ongkos Kirim'],
+    ['voucher','Voucher & Subsidi'],
+    ['platform','Biaya Platform'],
+    ['shipping_xtra','Biaya Gratis Ongkir XTRA'],
+    ['other','Biaya Lainnya'],
+    ['promotion','Biaya Promosi Shopee'],
+    ['tax','Pajak'],
+    ['refund','Refund & Pengembalian']
+  ];
+  const amountsById = new Map(groups.map(group=>[group.id,Number(group.amount || 0)]));
+  return [
+    ...requestedParents.map(([id,label])=>({id,label,amount:amountsById.get(id)||0})),
+    {id:'total',label:'Total Penghasilan',amount:Number(releasedNet || 0)}
+  ];
+}
