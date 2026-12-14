@@ -126,7 +126,10 @@ export function buildShopeeColumnMapping(leafHeaders, groupHeaders = [], markerH
   const subtotalIndex = normalized.findIndex(v => v === 'total penghasilan');
   const buyerInfoIndex = markerHeaders.map(normalizeShopeeHeader)
     .findIndex(v => /^buyer info$|^informasi pembeli$/.test(v));
-  const financialEnd = buyerInfoIndex > subtotalIndex ? buyerInfoIndex : Math.min(normalized.length, 38);
+  const buyerLeafIndex = normalized.findIndex(h => /^username \(pembeli\)$|^informasi pembeli$|^buyer username$/.test(h));
+  // Never silently skip extra fee columns when Shopee adds columns before buyer information.
+  const financialEnd = buyerInfoIndex > subtotalIndex ? buyerInfoIndex :
+    buyerLeafIndex > subtotalIndex ? buyerLeafIndex : normalized.length;
   // Only the indispensable gross field is mandatory: new fee types must be
   // captured through their header group rather than rejected as missing old keys.
   const required = ['productGross'];
