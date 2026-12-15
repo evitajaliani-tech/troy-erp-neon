@@ -150,7 +150,7 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
     <div><span>Pesanan Selesai</span><strong>{angka(summary.counts?.masterCompleted)}</strong></div>
     <div><span>Pesanan Batal</span><strong>{angka(summary.counts?.masterCanceled)}</strong></div>
     <div><span>Pencairan ORDER</span><strong>{angka(summary.counts?.paidOrders)}</strong></div>
-    <div><span>Baris penyesuaian</span><strong>{angka(summary.counts?.adjustmentEntries)}</strong></div>
+    <div><span>Pesanan dengan Penyesuaian</span><strong>{angka(summary.counts?.adjustmentOrders)}</strong></div>
    </div>
    <section className="sf-section sf-component-section">
     <div className="sf-section-head"><div><h3>Komponen Keuangan Khusus TikTok–Tokopedia</h3>
