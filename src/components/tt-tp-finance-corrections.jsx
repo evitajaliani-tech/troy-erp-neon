@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
+import TikTokFinanceComponentTree from './tt-tp-finance-component-tree.jsx';
 const money=value=>'Rp'+Math.abs(Number(value||0)).toLocaleString('id-ID',{maximumFractionDigits:2});
 const signed=value=>Number(value||0)<0?'-'+money(value):Number(value||0)>0?'+'+money(value):money(value);
 const date=value=>{
@@ -33,15 +34,7 @@ function EventDetail({event,index,prefix,defaultOpen=false}){
     <div><span>Posisi sumber</span><strong>{event.sheetName} · baris {event.excelRowNumber}</strong></div>
     <div><span>Tanggal pada baris Income</span><strong>{date(event.orderSourceDate)}</strong></div>
    </div>
-   <div className="ttc-line ttc-heading"><span>Total Pendapatan</span><strong>{signed(event.gross)}</strong></div>
-   <Components title="Rincian Pendapatan / Refund" items={event.incomeComponents} description="Berisi subtotal dan komponen sumber yang tidak boleh dijumlahkan kembali dengan Total Pendapatan."/>
-   <div className="ttc-line ttc-heading"><span>Total Biaya (neto)</span><strong>{signed(event.fees)}</strong></div>
-   <Components title="Rincian Biaya Marketplace" items={event.feeComponents} description="Komisi, layanan, pajak, dan pengembalian komisi tetap menggunakan tanda positif/negatif dari Seller Center."/>
-   <Components title="Rincian Ongkir" items={event.shippingComponents} description="Rincian ongkir merupakan anak dari komponen ongkir. Tidak ditambahkan lagi ke total biaya."/>
-   {event.feeComponentDifference!==0&&<div className="ttc-line ttc-unmapped"><span>Komponen biaya lain / belum terurai dalam daftar</span><strong>{signed(event.feeComponentDifference)}</strong></div>}
-   {event.adjustment!==0&&<div className="ttc-line"><span>Jumlah Penyesuaian</span><strong>{signed(event.adjustment)}</strong></div>}
-   {event.refund!==0&&<div className="ttc-line"><span>Informasi pengembalian pembeli (tercakup dalam pendapatan/biaya)</span><strong>{signed(event.refund)}</strong></div>}
-   <div className="ttc-line ttc-net"><span>Jumlah Penyelesaian Pembayaran</span><strong>{signed(event.net)}</strong></div>
+   <TikTokFinanceComponentTree tree={event.componentTree} heading="Detail Komponen Keuangan – Seller Center"/>
    {!event.reconciled&&<p className="ttc-error">Nominal detail ini tidak seimbang dengan Total Pendapatan + Total Biaya + Penyesuaian.</p>}
   </div>
  </details>;

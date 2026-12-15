@@ -2,6 +2,7 @@ import AppShell from '../../../components/erp-shell.jsx';
 import MarketplaceFinance from '../../../components/marketplace-finance.jsx';
 import Link from 'next/link';
 import '../../../components/marketplace-finance.css';
+import '../../../components/tt-tp-finance-component-tree.css';
 import '../../../components/shopee-id-finance.css';
 export const metadata={title:'Marketplace Finance | TROY ERP'};
 export default function MarketplaceFinancePage(){

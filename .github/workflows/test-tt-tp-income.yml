@@ -5,8 +5,13 @@ on:
       - fix/tt-tp-income-source-specific-20261214
       - fix/tt-tp-income-invalid-xlsx-dimensions-20261215
       - feat/tt-tp-finance-kumpulan-koreksi-20261215
+      - feat/tt-tp-finance-components-20261215
   pull_request:
     paths:
+      - 'src/lib/tt-tp-finance-components.mjs'
+      - 'src/lib/tt-tp-finance-components.test.mjs'
+      - 'src/components/tt-tp-finance-component-tree.jsx'
+      - 'src/app/api/finance/tt-tp-income-overview/route.js'
       - 'src/lib/tt-tp-income-corrections.mjs'
       - 'src/lib/tt-tp-income-corrections.test.mjs'
       - 'src/components/tt-tp-finance-corrections.jsx'
@@ -30,4 +35,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - run: node --test src/lib/tt-tp-finance-source.test.mjs src/tests/tt-tp-income-actual-format.test.mjs src/lib/tt-tp-income-sheet-range.test.mjs
+      - run: node --test src/lib/tt-tp-finance-source.test.mjs src/tests/tt-tp-income-actual-format.test.mjs src/lib/tt-tp-income-sheet-range.test.mjs src/lib/tt-tp-income-corrections.test.mjs src/lib/tt-tp-finance-components.test.mjs
