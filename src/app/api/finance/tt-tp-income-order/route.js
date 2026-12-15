@@ -1,6 +1,6 @@
-import {getPool} from '../../../../../lib/db.js';
-import {assertAdmin} from '../../../../../lib/guards.js';
-import {groupIncomeFinanceEvents} from '../../../../../lib/tt-tp-income-corrections.mjs';
+import {getPool} from '../../../../lib/db.js';
+import {assertAdmin} from '../../../../lib/guards.js';
+import {groupIncomeFinanceEvents} from '../../../../lib/tt-tp-income-corrections.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
