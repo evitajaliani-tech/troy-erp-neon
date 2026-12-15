@@ -77,3 +77,17 @@ test('same order and same source row twice is detectable, not silently deduplica
  const r=groupIncomeFinanceEvents([novCorrection,novCorrection]);
  assert.equal(r.uniqueEvents,false);
 });
+
+test('original Pesanan sample gratis stays PRIMARY, despite Rp0 gross and negative shipping cost',()=>{
+ const sample={...base,record_kind:'ORDER',source_transaction_type:'Pesanan',
+  is_sample_gratis:true,gross_amount:'0',fee_amount:'-29990',
+  adjustment_amount:'0',refund_amount:'0',net_amount:'-29990',
+  raw_cells:{'Ongkir':'-29990','Ongkir yang ditalangi penyedia jasa logistik':'-29000','Biaya layanan logistik':'-990'}};
+ const result=groupIncomeFinanceEvents([sample]);
+ assert.equal(result.primary.length,1);
+ assert.equal(result.corrections.length,0);
+ assert.equal(result.primary[0].label,'Pesanan Sample Gratis');
+ assert.equal(result.primary[0].transactionType,'Pesanan');
+ assert.equal(result.totals.net,-29990);
+ assert.equal(result.allReconciled,true);
+});

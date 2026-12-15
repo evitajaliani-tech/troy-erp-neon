@@ -48,8 +48,8 @@ function ReceiptGroup({node,expanded,onToggle,onFilter}){
 }
 function EventReceipt({event,index,prefix}){
  return <details className="sf-tt-event" open={index===0}>
-  <summary><strong>{prefix} {index+1} · {event.label}</strong><span>{rupiah(event.net)}</span></summary>
-  <p className="sf-tt-event-meta">Waktu pembayaran: {tanggal(event.sourcePaymentDate)} · ID sumber: {event.sourceTransactionId||'—'} · {event.fileName||'Income Excel'} · baris {event.excelRowNumber}</p>
+  <summary><strong>{prefix} {index+1} · {event.transactionType||event.label}</strong><span>{rupiah(event.net)}</span></summary>
+  <p className="sf-tt-event-meta">Jenis transaksi asli: {event.transactionType||'Tidak diketahui'} · Waktu pembayaran: {tanggal(event.sourcePaymentDate)} · ID sumber: {event.sourceTransactionId||'—'} · {event.fileName||'Income Excel'} · baris {event.excelRowNumber}</p>
   <TikTokFinanceComponentTree tree={event.componentTree}/>
  </details>;
 }
@@ -76,6 +76,7 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
  const ym=String(year)+'-'+String(month).padStart(2,'0');
  const [summary,setSummary]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [category,setCategory]=useState('all'),[query,setQuery]=useState(''),[appliedQuery,setAppliedQuery]=useState('');
+ const [transactionType,setTransactionType]=useState(''),[sample,setSample]=useState('ALL');
  const [offset,setOffset]=useState(0),[rows,setRows]=useState([]),[count,setCount]=useState(0);
  const [listOpen,setListOpen]=useState(false),[listLoading,setListLoading]=useState(false),[listError,setListError]=useState('');
  const [expanded,setExpanded]=useState(null),[orderCache,setOrderCache]=useState({}),[orderLoading,setOrderLoading]=useState(false),[orderError,setOrderError]=useState('');
@@ -93,14 +94,14 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
  useEffect(()=>{
   if(!listOpen)return;
   const controller=new AbortController();setListLoading(true);setListError('');
-  const p=new URLSearchParams({year:String(year),month:String(month),channel,offset:String(offset),category,order:appliedQuery});
+  const p=new URLSearchParams({year:String(year),month:String(month),channel,offset:String(offset),category,order:appliedQuery,transactionType,sample});
   fetch('/api/finance/tt-tp-income-entries?'+p.toString(),{cache:'no-store',signal:controller.signal})
    .then(async res=>{const body=await res.json();if(!res.ok)throw Error(body.error||'Daftar transaksi gagal dimuat.');return body;})
    .then(body=>{setRows(body.orders||[]);setCount(body.total||0)})
    .catch(e=>{if(e.name!=='AbortError'){setListError(e.message);setRows([]);setCount(0);}})
    .finally(()=>{if(!controller.signal.aborted)setListLoading(false)});
   return ()=>controller.abort();
- },[year,month,channel,offset,category,appliedQuery,listOpen,refresh]);
+ },[year,month,channel,offset,category,appliedQuery,transactionType,sample,listOpen,refresh]);
  const orderKey=expanded?channel+':'+expanded:null;
  useEffect(()=>{
   if(!expanded||!orderKey||orderCache[orderKey])return;
@@ -117,6 +118,9 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
  const pending=summary?.pending||{};
  const receipt=summary?.componentTree?.sections||[];
  const groups=useMemo(()=>receipt.filter(node=>!node.final),[receipt]);
+ const types=summary?.transactionTypes||[];
+ const sampleData=summary?.samples||{};
+ const typeRows=types.reduce((total,item)=>total+Number(item.entryCount||0),0);
  const cards=[
   ['Total Pendapatan',t.gross,''],['Komisi platform',summary?.components?.['Biaya komisi platform'],'sf-cost'],
   ['Biaya layanan Mall',summary?.components?.['Biaya layanan Mall'],'sf-cost'],
@@ -149,9 +153,31 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
     <div><span>Pesanan di master</span><strong>{angka(summary.counts?.masterOrders)}</strong></div>
     <div><span>Pesanan Selesai</span><strong>{angka(summary.counts?.masterCompleted)}</strong></div>
     <div><span>Pesanan Batal</span><strong>{angka(summary.counts?.masterCanceled)}</strong></div>
-    <div><span>Pencairan ORDER</span><strong>{angka(summary.counts?.paidOrders)}</strong></div>
+    <div><span>Sample Gratis</span><strong>{angka(summary.counts?.sampleOrders)}</strong></div>
     <div><span>Pesanan dengan Penyesuaian</span><strong>{angka(summary.counts?.adjustmentOrders)}</strong></div>
    </div>
+   <section className="sf-section sf-tt-types" aria-label="Jenis transaksi Income TikTok Tokopedia">
+    <div className="sf-section-head"><div><h3>Jenis Transaksi — Sesuai File Income</h3>
+      <p>Nama mengikuti kolom Jenis transaksi pada file Income asli. Baris adalah jumlah transaksi, ID Pesanan Unik adalah pesanan terkait yang berbeda. Pilih jenis untuk membuka rincian nomor pesanan.</p></div></div>
+    <div className="sf-tt-type-table-wrap"><table className="sf-table sf-tt-type-table"><thead><tr><th>Jenis Transaksi</th><th>Baris Income</th><th>ID Pesanan Unik</th><th>Dana neto</th><th>Detail</th></tr></thead>
+     <tbody>{types.map(item=><tr key={item.transactionType}><td><strong>{item.transactionType}</strong></td><td className="sf-num">{angka(item.entryCount)}</td><td className="sf-num">{angka(item.uniqueOrders)}</td><td className="sf-num">{rupiah(item.netAmount)}</td>
+      <td><button type="button" className="sf-detail-button" onClick={()=>{setTransactionType(item.transactionType);setSample("ALL");openList("all");}}>Lihat pesanan</button></td></tr>)}
+      {!types.length&&<tr><td colSpan={5} className="sf-empty">Belum ada jenis transaksi untuk periode ini.</td></tr>}</tbody>
+     <tfoot><tr><th>Jumlah baris seluruh jenis</th><th className="sf-num">{angka(typeRows)}</th><th colSpan={3}>ID Pesanan Unik setiap jenis tidak boleh dijumlahkan karena satu pesanan bisa memiliki beberapa jenis transaksi.</th></tr></tfoot>
+    </table></div>
+   </section>
+   <section className="sf-section sf-tt-samples" aria-label="Identifikasi sample gratis TikTok Tokopedia">
+    <div className="sf-section-head"><div><h3>Sample Gratis</h3><p>Kandidat dari Master: Normal or Pre-order kosong, Payment Method kosong, dan nilai barang serta total pembayaran Rp0. Pesanan dibatalkan dikecualikan.</p></div>
+     <button type="button" className="sf-secondary-button" onClick={()=>{setSample("SAMPLE");setTransactionType("");openList("all");}}>Lihat Sample Gratis</button></div>
+    <div className="sf-tt-sample-grid">
+     <div><span>Sample Gratis</span><strong>{angka(sampleData.sampleOrders)}</strong></div>
+     <div><span>Berstatus Selesai</span><strong>{angka(sampleData.sampleCompleted)}</strong></div>
+     <div><span>Hanya ongkir (terverifikasi Income)</span><strong>{angka(sampleData.verifiedShippingOnly)}</strong></div>
+     <div><span>Belum ada pasangan Income</span><strong>{angka(sampleData.sampleWithoutIncome)}</strong></div>
+     <div><span>Total ongkir sample</span><strong>{rupiah(sampleData.sampleShipping)}</strong></div>
+    </div>
+    <p className="sf-receipt-caption sf-tt-sample-note">Total ongkir mencakup komponen biaya layanan logistik yang sudah menjadi bagian Ongkir, bukan biaya tambahan. Sample tanpa Income atau dengan pola biaya berbeda tetap dapat ditelusuri.</p>
+   </section>
    <section className="sf-section sf-component-section">
     <div className="sf-section-head"><div><h3>Komponen Keuangan Khusus TikTok–Tokopedia</h3>
       <p>Susunan sama seperti Shopee Indonesia. Klik +/− untuk membuka rincian komisi, diskon, ongkir, pajak, dan koreksi. Nama komponen dapat digunakan untuk menelusuri transaksi.</p></div>
@@ -178,7 +204,13 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
     {Number(pending.rows||0)>0&&<p className="sf-notice">{angka(pending.rows)} baris Income menunggu sinkronisasi Master, dengan dana bersih {rupiah(pending.net)} yang belum masuk ringkasan. Pesanan 2025 tetap dikecualikan.</p>}
     {listOpen&&<Fragment>
      <div className="sf-filters">
-      <label>Jenis potongan / transaksi<select value={category} onChange={e=>setFilter(e.target.value)}>
+      <label>Jenis transaksi Income<select value={transactionType} onChange={e=>{setTransactionType(e.target.value);setOffset(0);setExpanded(null);}}>
+       <option value="">Semua jenis transaksi</option>{types.map(item=><option key={item.transactionType} value={item.transactionType}>{item.transactionType}</option>)}
+      </select></label>
+      <label>Klasifikasi Pesanan<select value={sample} onChange={e=>{setSample(e.target.value);setOffset(0);setExpanded(null);}}>
+       <option value="ALL">Semua pesanan</option><option value="SAMPLE">Sample Gratis</option>
+      </select></label>
+      <label>Komponen keuangan<select value={category} onChange={e=>setFilter(e.target.value)}>
        {CATEGORIES.map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
       <form className="sf-search" onSubmit={e=>{e.preventDefault();setAppliedQuery(query.trim());setOffset(0);setExpanded(null)}}>
@@ -190,20 +222,20 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
      {listLoading&&<p className="sf-loading">Mengambil transaksi dari Neon...</p>}
      <div className="sf-table-scroll">
       <table className="sf-table sf-tt-table">
-       <thead><tr>{['Nomor Pesanan','Tanggal Pesanan','Marketplace','Transaksi','Koreksi','Total Pendapatan','Komisi Platform','Mall','Ongkir','Komisi Dinamis','Growth Xtra','Afiliasi (net)','PPh 22','Total Biaya','Dana Net','Detail'].map(k=><th key={k}>{k}</th>)}</tr></thead>
+       <thead><tr>{['Nomor Pesanan','Tanggal Pesanan','Marketplace','Klasifikasi','Jenis transaksi Income','Transaksi','Koreksi','Total Pendapatan','Komisi Platform','Mall','Ongkir','Komisi Dinamis','Growth Xtra','Afiliasi (net)','PPh 22','Total Biaya','Dana Net','Detail'].map(k=><th key={k}>{k}</th>)}</tr></thead>
        <tbody>
-        {!rows.length&&!listLoading?<tr><td colSpan={16} className="sf-empty">Tidak ada pesanan untuk filter yang dipilih.</td></tr>:
+        {!rows.length&&!listLoading?<tr><td colSpan={18} className="sf-empty">Tidak ada pesanan untuk filter yang dipilih.</td></tr>:
          rows.map(r=><Fragment key={r.channel_code+':'+r.order_no}>
           <tr>
            <td className="sf-order-no">{r.order_no}</td>
            <td>{tanggal(r.order_created_date)}</td>
-           <td>{labelChannel(r.channel_code)}</td>
+           <td>{labelChannel(r.channel_code)}</td><td>{Number(r.is_sample)>0?<span className="sf-type">Sample Gratis</span>:"Normal / Lainnya"}</td><td>{r.source_transaction_types||'—'}</td>
            <td>{angka(r.transaction_count)}</td><td>{angka(r.correction_count)}</td>
            {[r.gross,r.platform,r.mall,r.shipping,r.dynamic,r.growth,r.affiliate,r.tax,r.fees,r.net].map((n,i)=>
             <td key={i} className={'sf-num'+(i===9?' sf-net-td':'')}>{rupiah(n)}</td>)}
            <td><button type="button" className="sf-detail-button" aria-expanded={expanded===r.order_no} onClick={()=>{setExpanded(old=>old===r.order_no?null:r.order_no);setOrderError('')}}>{expanded===r.order_no?'Tutup':'Buka'}</button></td>
           </tr>
-          {expanded===r.order_no&&<tr><td colSpan={16} className="sf-details-cell">
+          {expanded===r.order_no&&<tr><td colSpan={18} className="sf-details-cell">
             <OrderDetails orderNo={r.order_no} channel={r.channel_code} data={orderCache[orderKey]} loading={orderLoading&&!orderCache[orderKey]} error={orderError}/>
           </td></tr>}
          </Fragment>)}

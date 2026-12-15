@@ -2,7 +2,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
 import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
-import OrderIncomeReconciliation from './order-income-reconciliation.jsx';
 
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const OPTIONS=[
@@ -129,7 +128,5 @@ export default function MarketplaceFinance(){
      <p>Nominal dari master pesanan tidak dianggap sebagai dana diterima sampai ada data settlement yang cocok. Pembatalan pesanan juga tetap terpisah dari refund.</p>
    </section>
    </>}
-   {['SHOPEE_ID','TIKTOK_ID','TOKOPEDIA','TIKTOK_TOKOPEDIA'].includes(channel)&&
-     <OrderIncomeReconciliation year={year} month={month} channel={channel} refresh={refresh}/>}
  </div>;
 }
