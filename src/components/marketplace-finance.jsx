@@ -1,11 +1,13 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
+import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
 
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const OPTIONS=[
  ['ALL','Semua marketplace'],
  ['SHOPEE_ID','Shopee Indonesia'],
+ ['TIKTOK_TOKOPEDIA','TikTok & Tokopedia'],
  ['TIKTOK_ID','TikTok'],
  ['TOKOPEDIA','Tokopedia'],
  ['SHOPEE_MY','Shopee Malaysia'],
@@ -87,7 +89,7 @@ export default function MarketplaceFinance(){
      </button>
    </section>
    {error&&<div role="alert" className="mf-error">{error}</div>}
-   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : <>
+   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : ['TIKTOK_ID','TOKOPEDIA','TIKTOK_TOKOPEDIA'].includes(channel) ? <TikTokTokopediaFinanceOverview year={year} month={month} channel={channel} refresh={refresh}/> : <>
    <div className="mf-facts">
      <div><span>Basis laporan</span><strong>Bulan Pesanan Dibuat</strong></div>
      <div><span>Periode</span><strong>{MONTHS[month-1]} {year}</strong></div>
