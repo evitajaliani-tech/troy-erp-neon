@@ -29,3 +29,19 @@
 @media(max-width:1200px){.sf-tt-page .sf-parent-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.sf-tt-event-columns{grid-template-columns:1fr}.sf-tt-page .sf-parent-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-tt-detail-facts{grid-template-columns:1fr}}
 @media(max-width:520px){.sf-tt-page .sf-parent-summary{grid-template-columns:1fr}.sf-tt-page .sf-receipt-content{padding:12px 9px}.sf-tt-detail-title{align-items:start;flex-direction:column}}
+
+/* The original Income workbook transaction types and verified sample-free orders. */
+.sf-tt-type-table-wrap{max-width:100%;overflow-x:auto;border:1px solid #e3eaf2;border-radius:9px}
+.sf-tt-type-table{min-width:730px}
+.sf-tt-type-table th,.sf-tt-type-table td{vertical-align:middle}
+.sf-tt-type-table tbody td:first-child strong{color:#28445f;font-size:11px}
+.sf-tt-type-table tfoot th{border-top:2px solid #d7e3ee;background:#f7fafd;font-size:10px;color:#56708a}
+.sf-tt-type-table tfoot th:last-child{font-weight:550;white-space:normal;text-align:left;line-height:1.6}
+.sf-tt-sample-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.sf-tt-sample-grid>div{border:1px solid #e0e8f1;background:#f6f9fc;border-radius:9px;padding:14px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.sf-tt-sample-grid span{font-size:10px;color:#71859b;font-weight:700;line-height:1.5}
+.sf-tt-sample-grid strong{font-size:17px;color:#28435d;font-weight:850;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sf-tt-sample-note{margin:15px 0 0;border:1px solid #e3eaf2;border-radius:8px;background:#f8fafe}
+.sf-tt-table{min-width:1700px}
+@media(max-width:1200px){.sf-tt-sample-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.sf-tt-sample-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
