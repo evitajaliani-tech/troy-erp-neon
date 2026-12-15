@@ -30,13 +30,13 @@ function Metric({label,value,sub}){
 export default function MarketplaceFinance(){
  const [year,setYear]=useState(initial.year);
  const [month,setMonth]=useState(initial.month);
- const [channel,setChannel]=useState('SHOPEE_ID');
+ const [channel,setChannel]=useState('TIKTOK_TOKOPEDIA');
  const [refresh,setRefresh]=useState(0);
  const [loading,setLoading]=useState(true);
  const [data,setData]=useState(null);
  const [error,setError]=useState('');
  useEffect(()=>{
-   if(channel==='SHOPEE_ID'){setLoading(false);setError('');setData(null);return;}
+   if(channel==='SHOPEE_ID'||channel==='TIKTOK_ID'||channel==='TOKOPEDIA'||channel==='TIKTOK_TOKOPEDIA'){setLoading(false);setError('');setData(null);return;}
    const controller=new AbortController();
    setLoading(true);setError('');
    fetch('/api/finance/marketplace?year='+year+'&month='+month,{signal:controller.signal,cache:'no-store'})
