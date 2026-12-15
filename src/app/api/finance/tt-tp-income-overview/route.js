@@ -25,6 +25,7 @@ export async function GET(req){
  const sql=`
  WITH scoped AS MATERIALIZED (
   SELECT v.order_no,v.resolved_channel AS channel_code,v.original_order_date,
+    v.record_kind,
     v.period_reporting_status,
     COALESCE(v.gross_amount,0) AS gross,
     COALESCE(v.fee_amount,0) AS fees,
@@ -54,6 +55,11 @@ export async function GET(req){
   FROM included GROUP BY order_no,channel_code
  )
  SELECT
+ (SELECT row_to_json(ic) FROM (
+  SELECT COUNT(*) FILTER (WHERE record_kind='ORDER' AND gross<>0)::int AS "paidOrders",
+         COUNT(*) FILTER (WHERE record_kind='ORDER_ADJUSTMENT')::int AS "adjustmentEntries"
+  FROM included
+ ) ic) AS "incomeCounts",
  (SELECT row_to_json(t) FROM (
   SELECT COUNT(*)::int AS order_count,
     COALESCE(SUM(transaction_count),0)::int AS transaction_count,
@@ -78,7 +84,20 @@ export async function GET(req){
   ) o) AS orders
  `;
  try{
-  const {rows}=await getPool().query(sql,[start,end,channel,offset]);
+  const masterSql=`
+   SELECT COUNT(*)::int AS "masterOrders",
+          COUNT(*) FILTER (WHERE LOWER(TRIM(source_status))='selesai')::int AS "masterCompleted",
+          COUNT(*) FILTER (WHERE LOWER(TRIM(source_status)) IN ('batal','dibatalkan'))::int AS "masterCanceled"
+   FROM erp.marketplace_orders
+   WHERE channel_code IN ('TIKTOK_ID','TOKOPEDIA')
+     AND source_order_created_at >= $1::timestamp
+     AND source_order_created_at < $2::timestamp
+     AND ($3::text='TIKTOK_TOKOPEDIA' OR channel_code=$3)
+  `;
+  const [{rows}, {rows:masterRows}]=await Promise.all([
+    getPool().query(sql,[start,end,channel,offset]),
+    getPool().query(masterSql,[start,end,channel])
+  ]);
   const componentsSql=`
    SELECT c.key,COALESCE(SUM(
      CASE WHEN c.value ~ '^-?[0-9]+([.][0-9]+)?$'
@@ -101,7 +120,8 @@ export async function GET(req){
   return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',
    source:'INCOME_TIKTOK_TOKOPEDIA',readyForPosting:false,
    channel,offset,limit:25,
-   totals,pending:rows[0]?.pending||null,orders:rows[0]?.orders||[],components,componentTree});
+   totals,counts:{...(masterRows[0]||{}),...(rows[0]?.incomeCounts||{})},
+   pending:rows[0]?.pending||null,orders:rows[0]?.orders||[],components,componentTree});
  }catch(e){
   console.error('tt-tp marketplace finance overview',e?.code||e?.message);
   return send({error:'Ringkasan Income TikTok–Tokopedia belum dapat dimuat.'},503);
