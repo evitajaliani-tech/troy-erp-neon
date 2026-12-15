@@ -46,6 +46,8 @@ export function classifyIncomeEvent(row){
  const fees=ttMoney(row.fee_amount);
  const adjustment=ttMoney(row.adjustment_amount);
  const refund=ttMoney(row.refund_amount);
+ // Sample Gratis remains an original Pesanan financial event despite Rp0 revenue.
+ if(row.record_kind==='ORDER' && row.is_sample_gratis===true)return 'PRIMARY';
  return row.record_kind==='ORDER_ADJUSTMENT' ||
    (gross===0 && (fees!==0 || adjustment!==0 || refund!==0))
    ? 'CORRECTION' : 'PRIMARY';
@@ -60,7 +62,9 @@ export function buildIncomeFinanceEvent(row){
  const feeComponentDifference=fees-feeComponents.reduce((sum,c)=>sum+c.amount,0);
  const affiliateCorrection=ttMoney(raw['Komisi Afiliasi'])!==0 &&
    ttMoney(raw['Pengembalian dana komisi afiliasi'])!==0;
- const label=group==='CORRECTION'
+ const label=row.record_kind==='ORDER' && row.is_sample_gratis===true
+  ? 'Pesanan Sample Gratis'
+  : group==='CORRECTION'
   ? row.record_kind==='ORDER_ADJUSTMENT'
     ? (row.source_transaction_type||'Penyesuaian Terkait Pesanan')
     : affiliateCorrection?'Koreksi Komisi Afiliasi':'Koreksi Komponen Keuangan'
