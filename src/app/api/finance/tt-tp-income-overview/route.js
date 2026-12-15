@@ -57,7 +57,8 @@ export async function GET(req){
  SELECT
  (SELECT row_to_json(ic) FROM (
   SELECT COUNT(*) FILTER (WHERE record_kind='ORDER' AND gross<>0)::int AS "paidOrders",
-         COUNT(*) FILTER (WHERE record_kind='ORDER_ADJUSTMENT')::int AS "adjustmentEntries"
+         COUNT(*) FILTER (WHERE record_kind='ORDER_ADJUSTMENT')::int AS "adjustmentEntries",
+         COUNT(DISTINCT NULLIF(BTRIM(order_no),'')) FILTER (WHERE record_kind='ORDER_ADJUSTMENT')::int AS "adjustmentOrders"
   FROM included
  ) ic) AS "incomeCounts",
  (SELECT row_to_json(t) FROM (

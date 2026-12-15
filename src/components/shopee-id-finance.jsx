@@ -146,7 +146,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
     <div><span>Pesanan Selesai</span><strong>{angka(counts.masterCompleted)}</strong></div>
     <div><span>Pesanan Batal</span><strong>{angka(counts.masterCanceled)}</strong></div>
     <div><span>Pencairan ORDER</span><strong>{angka(counts.paidOrders)}</strong></div>
-    <div><span>Baris penyesuaian</span><strong>{angka(counts.adjustmentEntries)}</strong></div>
+    <div><span>Pesanan dengan Penyesuaian</span><strong>{angka(counts.adjustmentOrders)}</strong></div>
    </div>
    {Math.abs(t.gap)>0.009&&<div className="sf-warning" role="alert">
     <b>Masih ada selisih biaya yang perlu diperiksa: {rupiah(t.gap)}</b>

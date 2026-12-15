@@ -219,9 +219,15 @@ export async function GET(request) {
       ),
       pool.query(
         "SELECT COUNT(*)::bigint AS total FROM erp.v_shopee_id_finance_order_created_detail_v1 WHERE record_type='ADJUSTMENT' AND order_created_date IS NULL AND (order_no IS NULL OR order_no !~ '^25(0[1-9]|1[0-2])[0-3][0-9]')"
+      ),
+      // Count affected orders, not adjustment rows. Multiple financial
+      // adjustments on one Shopee order count as one affected order.
+      pool.query(
+        "SELECT COUNT(DISTINCT NULLIF(BTRIM(order_no),''))::bigint AS total FROM erp.v_shopee_id_finance_order_created_detail_v1 WHERE record_type='ADJUSTMENT' AND order_created_date >= $1::date AND order_created_date < $2::date",
+        [start,end]
       )
     ]);
-    const [orderData, monthlyData, masterData, unmatchedData] = result.map(r => r.rows[0] || {});
+    const [orderData, monthlyData, masterData, unmatchedData, adjustedOrdersData] = result.map(r => r.rows[0] || {});
     const c = makeComponents(orderData);
     const adjustmentNet = n(monthlyData.penyesuaian_neto);
     const rows = calculateBridge(c,adjustmentNet);
@@ -242,6 +248,7 @@ export async function GET(request) {
         masterCanceled: n(masterData.canceled),
         paidOrders: n(orderData.paidOrders),
         adjustmentEntries: n(monthlyData.jumlah_penyesuaian),
+        adjustmentOrders: n(adjustedOrdersData.total),
         unmatchedAdjustmentsAllMonths: n(unmatchedData.total),
         shippingXtraRecoveredRows: n(orderData.xtraFeeRecoveredRows),
         pendingXtraCategoryRows: n(orderData.pendingXtraCategoryRows)
