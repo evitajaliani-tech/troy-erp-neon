@@ -48,8 +48,8 @@ function ReceiptGroup({node,expanded,onToggle,onFilter}){
 }
 function EventReceipt({event,index,prefix}){
  return <details className="sf-tt-event" open={index===0}>
-  <summary><strong>{prefix} {index+1} · {event.label}</strong><span>{rupiah(event.net)}</span></summary>
-  <p className="sf-tt-event-meta">Waktu pembayaran: {tanggal(event.sourcePaymentDate)} · ID sumber: {event.sourceTransactionId||'—'} · {event.fileName||'Income Excel'} · baris {event.excelRowNumber}</p>
+  <summary><strong>{prefix} {index+1} · {event.transactionType||event.label}</strong><span>{rupiah(event.net)}</span></summary>
+  <p className="sf-tt-event-meta">Jenis transaksi asli: {event.transactionType||'Tidak diketahui'} · Waktu pembayaran: {tanggal(event.sourcePaymentDate)} · ID sumber: {event.sourceTransactionId||'—'} · {event.fileName||'Income Excel'} · baris {event.excelRowNumber}</p>
   <TikTokFinanceComponentTree tree={event.componentTree}/>
  </details>;
 }
