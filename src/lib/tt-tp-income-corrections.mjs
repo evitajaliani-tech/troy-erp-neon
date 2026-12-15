@@ -1,3 +1,4 @@
+import {buildTTFinanceComponentTree} from './tt-tp-finance-components.mjs';
 // Read-only Income transaction grouping for TikTok + Tokopedia Marketplace Finance.
 // Every workbook row remains a distinct financial event, even when IDs repeat.
 const FEE_KEYS = [
@@ -77,6 +78,7 @@ export function buildIncomeFinanceEvent(row){
    fileName:row.file_name||null,
    uploadStatus:row.upload_status||null,
    gross,fees,adjustment,refund,net,
+   componentTree:buildTTFinanceComponentTree({gross,fees,adjustments:adjustment,net,components:raw}),
    incomeComponents:componentList(raw,INCOME_KEYS),
    feeComponents,shippingComponents:componentList(raw,SHIPPING_KEYS),
    feeComponentDifference:Math.abs(feeComponentDifference)<0.01?0:feeComponentDifference,
