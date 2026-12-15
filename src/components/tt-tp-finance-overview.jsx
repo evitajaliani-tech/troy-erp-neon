@@ -146,11 +146,11 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
     {cards.map(([label,amount,kind])=><Card key={label} label={label} amount={amount} kind={kind} sub={label==='Dana Diterima (Net)'?'Jumlah Penyelesaian Pembayaran':''}/>)}
    </div>
    <div className="sf-stats">
-    <div><span>Pesanan dengan pencairan</span><strong>{angka(t.order_count)}</strong></div>
-    <div><span>Baris transaksi Income</span><strong>{angka(t.transaction_count)}</strong></div>
-    <div><span>Baris koreksi</span><strong>{angka(t.correction_count)}</strong></div>
-    <div><span>Subtotal koreksi (net)</span><strong>{rupiah(t.correction_net)}</strong></div>
-    <div><span>Menunggu Master</span><strong>{angka(pending.rows)}</strong></div>
+    <div><span>Pesanan di master</span><strong>{angka(summary.counts?.masterOrders)}</strong></div>
+    <div><span>Pesanan Selesai</span><strong>{angka(summary.counts?.masterCompleted)}</strong></div>
+    <div><span>Pesanan Batal</span><strong>{angka(summary.counts?.masterCanceled)}</strong></div>
+    <div><span>Pencairan ORDER</span><strong>{angka(summary.counts?.paidOrders)}</strong></div>
+    <div><span>Baris penyesuaian</span><strong>{angka(summary.counts?.adjustmentEntries)}</strong></div>
    </div>
    <section className="sf-section sf-component-section">
     <div className="sf-section-head"><div><h3>Komponen Keuangan Khusus TikTok–Tokopedia</h3>
