@@ -1,3 +1,4 @@
+import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {TT_FINANCE_COMPONENT_KEYS,buildTTFinanceComponentTree} from '../../../../lib/tt-tp-finance-components.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
@@ -113,7 +114,84 @@ export async function GET(req){
      AND c.key=ANY($4::text[])
    GROUP BY c.key
   `;
-  const componentRows=(await getPool().query(componentsSql,[start,end,channel,TT_FINANCE_COMPONENT_KEYS])).rows;
+  // Source types are taken verbatim from "Jenis transaksi" in the Income workbook.
+  // Count each source Excel row once; COUNT(DISTINCT channel/order) is a separate metric.
+  const typesSql=`
+   SELECT COALESCE(NULLIF(BTRIM(v.source_transaction_type),''),'Tidak diketahui') AS "transactionType",
+          COUNT(*)::int AS "entryCount",
+          COUNT(DISTINCT (v.resolved_channel,v.order_no))::int AS "uniqueOrders",
+          COALESCE(SUM(v.net_amount),0)::numeric AS "netAmount",
+          COALESCE(SUM(v.adjustment_amount),0)::numeric AS "adjustmentAmount"
+   FROM erp.v_tt_tp_income_order_period_classification v
+   WHERE v.period_reporting_status='ELIGIBLE_2026'
+     AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
+     AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
+     AND NULLIF(BTRIM(v.order_no),'') IS NOT NULL
+   GROUP BY 1 ORDER BY "entryCount" DESC,"transactionType"
+  `;
+  const sampleSql=`
+   WITH sample_master AS MATERIALIZED (
+    SELECT o.channel_code,o.order_no,o.source_status
+    FROM erp.marketplace_orders o
+    JOIN erp.marketplace_order_amounts a
+      ON a.channel_code=o.channel_code AND a.order_no=o.order_no
+    WHERE o.channel_code IN ('TIKTOK_ID','TOKOPEDIA')
+      AND o.source_order_created_at >= $1::timestamp
+      AND o.source_order_created_at < $2::timestamp
+      AND ($3::text='TIKTOK_TOKOPEDIA' OR o.channel_code=$3)
+      AND ${TT_TP_SAMPLE_MASTER_SQL}
+   ), sample_income AS (
+    SELECT v.resolved_channel AS channel_code,v.order_no,
+           COUNT(*)::int AS entry_count,
+           COALESCE(SUM(v.gross_amount),0)::numeric AS gross,
+           COALESCE(SUM(v.net_amount),0)::numeric AS net,
+           COALESCE(SUM(v.refund_amount),0)::numeric AS refund,
+           COALESCE(SUM(v.adjustment_amount),0)::numeric AS adjustment,
+           COALESCE(SUM(CASE WHEN r.raw_cells->>'Ongkir' ~ '^-?[0-9]+([.][0-9]+)?
+  const totals=rows[0]?.totals||{};
+  const componentTree=buildTTFinanceComponentTree({gross:totals.gross,fees:totals.fees,
+    adjustments:totals.adjustments,net:totals.net,components});
+  return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',
+   source:'INCOME_TIKTOK_TOKOPEDIA',readyForPosting:false,
+   channel,offset,limit:25,
+   totals,counts:{...(masterRows[0]||{}),...(rows[0]?.incomeCounts||{}),
+     sampleOrders:Number(samples.sampleOrders||0),sampleCompleted:Number(samples.sampleCompleted||0)},
+   samples,transactionTypes,
+   pending:rows[0]?.pending||null,orders:rows[0]?.orders||[],components,componentTree});
+ }catch(e){
+  console.error('tt-tp marketplace finance overview',e?.code||e?.message);
+  return send({error:'Ringkasan Income TikTok–Tokopedia belum dapat dimuat.'},503);
+ }
+}
+
+                 THEN (r.raw_cells->>'Ongkir')::numeric ELSE 0 END),0)::numeric AS shipping
+    FROM erp.v_tt_tp_income_order_period_classification v
+    JOIN erp.tt_tp_finance_import_rows r USING(upload_id,sheet_name,excel_row_number)
+    JOIN sample_master m ON m.channel_code=v.resolved_channel AND m.order_no=v.order_no
+    WHERE v.period_reporting_status='ELIGIBLE_2026'
+      AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
+    GROUP BY v.resolved_channel,v.order_no
+   )
+   SELECT COUNT(*)::int AS "sampleOrders",
+          COUNT(*) FILTER (WHERE LOWER(BTRIM(m.source_status))='selesai')::int AS "sampleCompleted",
+          COUNT(*) FILTER (WHERE i.entry_count IS NOT NULL)::int AS "sampleWithIncome",
+          COUNT(*) FILTER (WHERE i.entry_count IS NULL)::int AS "sampleWithoutIncome",
+          COUNT(*) FILTER (WHERE i.entry_count IS NOT NULL AND i.gross=0 AND i.net=i.shipping
+             AND i.refund=0 AND i.adjustment=0 AND i.shipping<0)::int AS "verifiedShippingOnly",
+          COUNT(*) FILTER (WHERE i.entry_count IS NOT NULL AND NOT (i.gross=0 AND i.net=i.shipping
+             AND i.refund=0 AND i.adjustment=0 AND i.shipping<0))::int AS "otherFinancePattern",
+          COALESCE(SUM(i.shipping),0)::numeric AS "sampleShipping",
+          COALESCE(SUM(i.net),0)::numeric AS "sampleNet"
+   FROM sample_master m LEFT JOIN sample_income i ON i.channel_code=m.channel_code AND i.order_no=m.order_no
+  `;
+  const [componentResult,typesResult,sampleResult]=await Promise.all([
+    getPool().query(componentsSql,[start,end,channel,TT_FINANCE_COMPONENT_KEYS]),
+    getPool().query(typesSql,[start,end,channel]),
+    getPool().query(sampleSql,[start,end,channel])
+  ]);
+  const componentRows=componentResult.rows;
+  const transactionTypes=typesResult.rows;
+  const samples=sampleResult.rows[0]||{};
   const components=Object.fromEntries(componentRows.map(r=>[r.key,Number(r.amount)]));
   const totals=rows[0]?.totals||{};
   const componentTree=buildTTFinanceComponentTree({gross:totals.gross,fees:totals.fees,
