@@ -51,7 +51,7 @@ export default function TikTokTokopediaIncomeUpload(){
      sheetName,
      matrix:XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:'',raw:true,blankrows:true})
    }));
-   const data=buildTTFinanceSourcePreview(sheets,sourceScope);
+   const data=buildTTFinanceSourcePreview(sheets,sourceScope,{requireKnownIncome:true});
    setPreview({...data,hash,fileName:file.name,fileSize:file.size,sourceScope});
   }catch(e){setError(e.message||'File tidak dapat dibaca.');}
   finally{setBusy(false);setPhase('');}
@@ -117,14 +117,17 @@ export default function TikTokTokopediaIncomeUpload(){
   {error&&<div className="iu-error" role="alert">{error}</div>}
   {preview&&<section className="iu-card">
     <h2>2. Pratinjau file sumber</h2>
-    <p>Periksa informasi berikut sebelum menyimpan. Semua data belum masuk perhitungan laba rugi atau Marketplace Finance sampai aturan mapping diverifikasi.</p>
+    <p>ID Pesanan/Penyesuaian dipertahankan sebagai ID transaksi; ID pesanan terkait menjadi relasi utama ke master. Transaksi tanpa hubungan pesanan dipisahkan. Semua data belum masuk laporan sampai mapping diverifikasi.</p>
     <div className="iu-stat-grid ttf-stats">
       <div><span>Total baris</span><strong>{fmt(preview.totals.rows)}</strong></div>
-      <div><span>Jumlah sheet</span><strong>{fmt(preview.totals.sheets)}</strong></div>
+      <div><span>Jumlah sheet sumber</span><strong>{fmt(preview.totals.sheets)}</strong></div>
       <div><span>Baris teridentifikasi TikTok</span><strong>{fmt(preview.totals.tiktok)}</strong></div>
       <div><span>Baris teridentifikasi Tokopedia</span><strong>{fmt(preview.totals.tokopedia)}</strong></div>
       <div><span>Channel perlu mapping</span><strong>{fmt(preview.totals.unassigned)}</strong></div>
-      <div><span>Baris dengan nomor pesanan</span><strong>{fmt(preview.totals.identifiedOrders)}</strong></div>
+      <div><span>Baris terkait pesanan</span><strong>{fmt(preview.totals.identifiedOrders)}</strong></div>
+      <div><span>Penyesuaian terkait pesanan</span><strong>{fmt(preview.totals.orderAdjustments)}</strong></div>
+      <div><span>Transaksi non-pesanan</span><strong>{fmt(preview.totals.nonOrder)}</strong></div>
+      <div><span>Identitas perlu ditinjau</span><strong>{fmt(preview.totals.unresolved)}</strong></div>
     </div>
     <div className="ttf-manifest">
       {preview.manifest.map(sheet=><div key={sheet.sheetName} className="ttf-sheet">
@@ -134,14 +137,16 @@ export default function TikTokTokopediaIncomeUpload(){
         {sheet.warnings.length>0&&<em>{sheet.warnings.join(' · ')}</em>}
       </div>)}
     </div>
+    {preview.settlementReview&&<div className="iu-hint"><strong>Rekonsiliasi dengan sheet Laporan cocok.</strong> Dana settlement Rp{fmt(preview.settlementReview.net)} · Pendapatan Rp{fmt(preview.settlementReview.revenue)} · Biaya Rp{fmt(preview.settlementReview.fees)} · Penyesuaian Rp{fmt(preview.settlementReview.adjustments)}. Sheet pendukung tidak diperlakukan sebagai transaksi.</div>}
     <h3>Contoh 5 baris</h3>
     <div className="iu-table-wrap"><table className="iu-table">
-      <thead><tr><th>Sheet</th><th>Baris</th><th>Channel</th><th>Nomor Pesanan</th><th>Contoh data sumber</th></tr></thead>
+      <thead><tr><th>Sheet</th><th>Baris</th><th>Channel</th><th>ID Transaksi</th><th>ID Pesanan Terkait</th><th>Klasifikasi</th></tr></thead>
       <tbody>{preview.sample.map(row=><tr key={row.sheetName+':'+row.rowNumber}>
         <td>{row.sheetName}</td><td>{row.rowNumber}</td>
         <td>{row.sourceChannel==='TIKTOK_ID'?'TikTok':row.sourceChannel==='TOKOPEDIA'?'Tokopedia':'Perlu mapping'}</td>
+        <td className="ttf-id">{row.transactionId||'—'}</td>
         <td className="ttf-id">{row.orderNo||'—'}</td>
-        <td className="ttf-source-data">{Object.entries(row.cells).slice(0,3).map(([k,v])=>k+': '+String(v)).join(' | ')}</td>
+        <td className="ttf-source-data">{({ORDER:'Pesanan',ORDER_ADJUSTMENT:'Penyesuaian terkait pesanan',NON_ORDER:'Non-pesanan',UNRESOLVED:'Perlu ditinjau'})[row.recordKind]||'Perlu ditinjau'}</td>
       </tr>)}</tbody>
     </table></div>
     <div className="ttf-review-warning">Status setelah upload: <strong>PERLU MAPPING</strong>. Dana Diterima, refund, biaya admin, kompensasi dan penyesuaian belum akan diposting otomatis.</div>
@@ -159,7 +164,9 @@ export default function TikTokTokopediaIncomeUpload(){
   </div>}
   {completed&&<div className="ttf-success" role="status">
     <strong>{completed.duplicate?'File sudah pernah disimpan.':'File berhasil disimpan ke Neon.'}</strong>
-    <p>Status: <b>Perlu Mapping</b>. Data sumber sudah tersimpan, tetapi belum dihitung sebagai pencairan. {!completed.duplicate&&completed.channelSummary?('Baris tersimpan: '+fmt(completed.channelSummary.n)+'.'):''}</p>
+    <p>Status: <b>Perlu Mapping</b>. File sumber telah disimpan, tetapi belum diposting ke Marketplace Finance atau Laba Rugi. {!completed.duplicate&&completed.channelSummary?('Baris tersimpan: '+fmt(completed.channelSummary.n)+'.'):''}</p>
+    {completed.channelSummary?.statusBreakdown&&<div className="iu-table-wrap"><table className="iu-table"><thead><tr><th>Status pencocokan</th><th>Jumlah baris</th><th>Dana bersih (IDR)</th></tr></thead>
+    <tbody>{Object.entries(completed.channelSummary.statusBreakdown).map(([status,data])=><tr key={status}><td>{({MATCHED_MASTER:'Cocok Master',OUTSIDE_MASTER_PERIOD:'Pesanan di luar periode master',VERIFIED_EXTERNAL:'Diverifikasi dari Seller Center',NON_ORDER:'Transaksi Non-Pesanan',NOT_FOUND_MASTER:'Belum Cocok Master',NEEDS_REVIEW:'Perlu Verifikasi',AMBIGUOUS_CHANNEL:'Channel ambigu',CHANNEL_MISMATCH:'Channel tidak sesuai master'})[status]||status}</td><td>{fmt(data.rows)}</td><td>Rp{fmt(data.netAmount)}</td></tr>)}</tbody></table></div>}
   </div>}
   <section className="iu-card">
    <div className="ttf-history-head"><div><h2>Riwayat upload pencairan</h2>
