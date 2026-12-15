@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {useSearchParams} from 'next/navigation';
 const money=value=>'Rp'+Math.abs(Number(value||0)).toLocaleString('id-ID',{maximumFractionDigits:2});
 const signed=value=>Number(value||0)<0?'-'+money(value):Number(value||0)>0?'+'+money(value):money(value);
 const date=value=>{
@@ -46,9 +47,13 @@ function EventDetail({event,index,prefix,defaultOpen=false}){
  </details>;
 }
 export default function TikTokTokopediaFinanceCorrections(){
- const [typed,setTyped]=useState('587106139595637862');
- const [channel,setChannel]=useState('');
- const [query,setQuery]=useState({orderNo:'587106139595637862',channel:''});
+ const params=useSearchParams();
+ const fromUrl=params.get('orderNo');
+ const initialOrder=/^\d{16,22}$/.test(fromUrl||'')?fromUrl:'587106139595637862';
+ const initialChannel=['TIKTOK_ID','TOKOPEDIA'].includes(params.get('channel'))?params.get('channel'):'';
+ const [typed,setTyped]=useState(initialOrder);
+ const [channel,setChannel]=useState(initialChannel);
+ const [query,setQuery]=useState({orderNo:initialOrder,channel:initialChannel});
  const [data,setData]=useState(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
