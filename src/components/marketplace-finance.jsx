@@ -1,11 +1,13 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
+import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
 
 const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const OPTIONS=[
  ['ALL','Semua marketplace'],
  ['SHOPEE_ID','Shopee Indonesia'],
+ ['TIKTOK_TOKOPEDIA','TikTok & Tokopedia'],
  ['TIKTOK_ID','TikTok'],
  ['TOKOPEDIA','Tokopedia'],
  ['SHOPEE_MY','Shopee Malaysia'],
@@ -28,13 +30,13 @@ function Metric({label,value,sub}){
 export default function MarketplaceFinance(){
  const [year,setYear]=useState(initial.year);
  const [month,setMonth]=useState(initial.month);
- const [channel,setChannel]=useState('SHOPEE_ID');
+ const [channel,setChannel]=useState('TIKTOK_TOKOPEDIA');
  const [refresh,setRefresh]=useState(0);
  const [loading,setLoading]=useState(true);
  const [data,setData]=useState(null);
  const [error,setError]=useState('');
  useEffect(()=>{
-   if(channel==='SHOPEE_ID'){setLoading(false);setError('');setData(null);return;}
+   if(channel==='SHOPEE_ID'||channel==='TIKTOK_ID'||channel==='TOKOPEDIA'||channel==='TIKTOK_TOKOPEDIA'){setLoading(false);setError('');setData(null);return;}
    const controller=new AbortController();
    setLoading(true);setError('');
    fetch('/api/finance/marketplace?year='+year+'&month='+month,{signal:controller.signal,cache:'no-store'})
@@ -87,7 +89,7 @@ export default function MarketplaceFinance(){
      </button>
    </section>
    {error&&<div role="alert" className="mf-error">{error}</div>}
-   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : <>
+   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : ['TIKTOK_ID','TOKOPEDIA','TIKTOK_TOKOPEDIA'].includes(channel) ? <TikTokTokopediaFinanceOverview year={year} month={month} channel={channel} refresh={refresh}/> : <>
    <div className="mf-facts">
      <div><span>Basis laporan</span><strong>Bulan Pesanan Dibuat</strong></div>
      <div><span>Periode</span><strong>{MONTHS[month-1]} {year}</strong></div>

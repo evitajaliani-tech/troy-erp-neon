@@ -1,4 +1,5 @@
 import AppShell from '../../../../components/erp-shell.jsx';
+import {Suspense} from 'react';
 import TikTokTokopediaFinanceCorrections from '../../../../components/tt-tp-finance-corrections.jsx';
 import '../../../../components/tt-tp-finance-corrections.css';
 export const metadata={title:'Rincian & Kumpulan Koreksi TikTok Tokopedia | TROY ERP'};
@@ -7,5 +8,5 @@ export default function Page(){
   {label:'Finance',href:'/finance'},
   {label:'Marketplace Finance',href:'/finance/marketplace-finance'},
   {label:'TikTok & Tokopedia – Kumpulan Koreksi'}
- ]}><TikTokTokopediaFinanceCorrections/></AppShell>;
+ ]}><Suspense fallback={<p>Memuat rincian TikTok–Tokopedia...</p>}><TikTokTokopediaFinanceCorrections/></Suspense></AppShell>;
 }
