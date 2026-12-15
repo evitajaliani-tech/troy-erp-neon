@@ -2,6 +2,7 @@
 import {Fragment,useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import TikTokFinanceComponentTree from './tt-tp-finance-component-tree.jsx';
+import CompletedIncomeBreakdown from './tt-tp-completed-breakdown.jsx';
 const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
 const angka=n=>Number(n||0).toLocaleString('id-ID');
 const tanggal=x=>x?String(x).slice(0,10).split('-').reverse().join('/'):'—';
@@ -156,6 +157,7 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
     <div><span>Sample Gratis</span><strong>{angka(summary.counts?.sampleOrders)}</strong></div>
     <div><span>Pesanan dengan Penyesuaian</span><strong>{angka(summary.counts?.adjustmentOrders)}</strong></div>
    </div>
+   <CompletedIncomeBreakdown year={year} month={month} channel={channel} refresh={refresh}/>
    <section className="sf-section sf-tt-types" aria-label="Jenis transaksi Income TikTok Tokopedia">
     <div className="sf-section-head"><div><h3>Jenis Transaksi — Sesuai File Income</h3>
       <p>Nama mengikuti kolom Jenis transaksi pada file Income asli. Baris adalah jumlah transaksi, ID Pesanan Unik adalah pesanan terkait yang berbeda. Pilih jenis untuk membuka rincian nomor pesanan.</p></div></div>
