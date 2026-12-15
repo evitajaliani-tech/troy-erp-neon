@@ -3,8 +3,12 @@ on:
   push:
     branches:
       - fix/tt-tp-income-source-specific-20261214
+      - fix/tt-tp-income-invalid-xlsx-dimensions-20261215
   pull_request:
     paths:
+      - 'src/lib/tt-tp-income-sheet-range.mjs'
+      - 'src/lib/tt-tp-income-sheet-range.test.mjs'
+      - 'src/components/tt-tp-income-upload.jsx'
       - 'src/lib/tt-tp-finance-source.mjs'
       - 'src/lib/tt-tp-finance-source.test.mjs'
       - 'src/tests/tt-tp-income-actual-format.test.mjs'
@@ -21,4 +25,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - run: node --test src/lib/tt-tp-finance-source.test.mjs src/tests/tt-tp-income-actual-format.test.mjs
+      - run: node --test src/lib/tt-tp-finance-source.test.mjs src/tests/tt-tp-income-actual-format.test.mjs src/lib/tt-tp-income-sheet-range.test.mjs
