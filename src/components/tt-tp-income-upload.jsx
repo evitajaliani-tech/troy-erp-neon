@@ -4,6 +4,7 @@ import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import {buildTTFinanceSourcePreview} from '../lib/tt-tp-finance-source.mjs';
+import {recoverTTIncomeWorksheetRange} from '../lib/tt-tp-income-sheet-range.mjs';
 
 const fmt=value=>Number(value||0).toLocaleString('id-ID');
 const labels={MIXED:'Gabungan TikTok & Tokopedia',TIKTOK_ID:'TikTok saja',TOKOPEDIA:'Tokopedia saja'};
@@ -47,12 +48,20 @@ export default function TikTokTokopediaIncomeUpload(){
    const hash=await fileHash(buffer);
    const workbook=XLSX.read(buffer,{type:'array',cellDates:false,raw:true});
    if(workbook.SheetNames.length>40)throw Error('Terlalu banyak sheet dalam satu file.');
-   const sheets=workbook.SheetNames.map(sheetName=>({
-     sheetName,
-     matrix:XLSX.utils.sheet_to_json(workbook.Sheets[sheetName],{header:1,defval:'',raw:true,blankrows:true})
-   }));
+   const correctedRanges=[];
+   const sheets=workbook.SheetNames.map(sheetName=>{
+     const sheet=workbook.Sheets[sheetName];
+     // Some official Income exports incorrectly declare A1:X19 despite
+     // actually containing thousands of rows and columns through BY/CA.
+     const range=recoverTTIncomeWorksheetRange(sheet);
+     if(range.changed)correctedRanges.push({sheetName,before:range.before,after:range.after});
+     return {
+       sheetName,
+       matrix:XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true,blankrows:true})
+     };
+   });
    const data=buildTTFinanceSourcePreview(sheets,sourceScope,{requireKnownIncome:true});
-   setPreview({...data,hash,fileName:file.name,fileSize:file.size,sourceScope});
+   setPreview({...data,hash,fileName:file.name,fileSize:file.size,sourceScope,correctedRanges});
   }catch(e){setError(e.message||'File tidak dapat dibaca.');}
   finally{setBusy(false);setPhase('');}
  }
@@ -117,6 +126,7 @@ export default function TikTokTokopediaIncomeUpload(){
   {error&&<div className="iu-error" role="alert">{error}</div>}
   {preview&&<section className="iu-card">
     <h2>2. Pratinjau file sumber</h2>
+    {preview.correctedRanges?.length>0&&<div className="iu-hint"><strong>Rentang Excel otomatis diperbaiki untuk pembacaan.</strong> Metadata file tidak sesuai dengan sel yang sebenarnya. {preview.correctedRanges.map(x=>x.sheetName+': '+(x.before||'kosong')+' → '+x.after).join(' · ')}. File sumber tidak diubah.</div>}
     <p>ID Pesanan/Penyesuaian dipertahankan sebagai ID transaksi; ID pesanan terkait menjadi relasi utama ke master. Transaksi tanpa hubungan pesanan dipisahkan. Semua data belum masuk laporan sampai mapping diverifikasi.</p>
     <div className="iu-stat-grid ttf-stats">
       <div><span>Total baris</span><strong>{fmt(preview.totals.rows)}</strong></div>
