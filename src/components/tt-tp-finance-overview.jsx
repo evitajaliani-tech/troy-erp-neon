@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
+import TikTokFinanceComponentTree from './tt-tp-finance-component-tree.jsx';
 const format=n=>Number(n||0).toLocaleString('id-ID');
 const rupiah=n=>(Number(n||0)<0?'-':'')+'Rp'+Math.abs(Number(n||0)).toLocaleString('id-ID',{maximumFractionDigits:2});
 const labelChannel=c=>c==='TOKOPEDIA'?'Tokopedia':c==='TIKTOK_ID'?'TikTok':'TikTok & Tokopedia';
@@ -40,6 +41,15 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
    ].map(([label,value,sub])=><article className="mf-metric" key={label}><span>{label}</span>
     <strong>{loading?'…':rupiah(value)}</strong><small>{sub}</small></article>)}
   </div>
+  <section className="mf-panel" style={{marginBottom:20}}>
+   <div className="mf-panel-top"><h2>Komponen Keuangan TikTok–Tokopedia</h2>
+    <p>Rincian dari Income Seller Center, termasuk subkomponen diskon, ongkir, komisi, program layanan, dan pajak. Klik kategori untuk membuka detail.</p></div>
+   <div style={{padding:'0 20px 18px'}}>
+    {loading?<p className="ttc-muted">Memuat komponen keuangan...</p>
+    :data?.componentTree?<TikTokFinanceComponentTree tree={data.componentTree}/>
+    :<p className="ttc-muted">Komponen keuangan belum tersedia pada periode ini.</p>}
+   </div>
+  </section>
   <section className="mf-panel" style={{marginBottom:20}}>
    <div className="mf-panel-top"><h2>Rincian Koreksi & Rekonsiliasi</h2>
     <p>Total seluruh transaksi tetap sesuai sumber Income. Koreksi afiliasi dapat menaikkan atau menurunkan biaya.</p></div>
