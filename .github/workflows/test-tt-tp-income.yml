@@ -4,10 +4,15 @@ on:
     branches:
       - fix/tt-tp-income-source-specific-20261214
       - fix/tt-tp-income-invalid-xlsx-dimensions-20261215
+      - feat/tt-tp-finance-kumpulan-koreksi-20261215
   pull_request:
     paths:
+      - 'src/lib/tt-tp-income-corrections.mjs'
+      - 'src/lib/tt-tp-income-corrections.test.mjs'
+      - 'src/components/tt-tp-finance-corrections.jsx'
+      - 'src/app/api/finance/tt-tp-income-order/route.js'
       - 'src/lib/tt-tp-income-sheet-range.mjs'
-      - 'src/lib/tt-tp-income-sheet-range.test.mjs'
+      - 'src/lib/tt-tp-income-sheet-range.test.mjs src/lib/tt-tp-income-corrections.test.mjs'
       - 'src/components/tt-tp-income-upload.jsx'
       - 'src/lib/tt-tp-finance-source.mjs'
       - 'src/lib/tt-tp-finance-source.test.mjs'
