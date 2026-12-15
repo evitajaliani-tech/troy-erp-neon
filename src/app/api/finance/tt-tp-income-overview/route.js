@@ -79,29 +79,19 @@ export async function GET(req){
  `;
  try{
   const {rows}=await getPool().query(sql,[start,end,channel,offset]);
-  // Group by source component directly on the matching Income rows. Each
-  // financial row participates once; nested fee/shipping breakdowns never
-  // contribute a second time to the net payout.
   const componentsSql=`
-  SELECT c.key,COALESCE(SUM(
-    CASE WHEN c.value ~ '^-?[0-9]+(\\.[0-9]+)?
- }catch(e){
-  console.error('tt-tp marketplace finance overview',e?.code||e?.message);
-  return send({error:'Ringkasan Income TikTok–Tokopedia belum dapat dimuat.'},503);
- }
-}
-
-      THEN c.value::numeric ELSE 0 END
-  ),0)::numeric AS amount
-  FROM erp.v_tt_tp_income_order_period_classification v
-  JOIN erp.tt_tp_finance_import_rows r
-    USING(upload_id,sheet_name,excel_row_number)
-  CROSS JOIN LATERAL jsonb_each_text(r.raw_cells) c(key,value)
-  WHERE v.period_reporting_status='ELIGIBLE_2026'
-    AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
-    AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
-    AND c.key=ANY($4::text[])
-  GROUP BY c.key
+   SELECT c.key,COALESCE(SUM(
+     CASE WHEN c.value ~ '^-?[0-9]+([.][0-9]+)?$'
+       THEN c.value::numeric ELSE 0 END
+   ),0)::numeric AS amount
+   FROM erp.v_tt_tp_income_order_period_classification v
+   JOIN erp.tt_tp_finance_import_rows r USING(upload_id,sheet_name,excel_row_number)
+   CROSS JOIN LATERAL jsonb_each_text(r.raw_cells) c(key,value)
+   WHERE v.period_reporting_status='ELIGIBLE_2026'
+     AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
+     AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
+     AND c.key=ANY($4::text[])
+   GROUP BY c.key
   `;
   const componentRows=(await getPool().query(componentsSql,[start,end,channel,TT_FINANCE_COMPONENT_KEYS])).rows;
   const components=Object.fromEntries(componentRows.map(r=>[r.key,Number(r.amount)]));
@@ -111,8 +101,7 @@ export async function GET(req){
   return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',
    source:'INCOME_TIKTOK_TOKOPEDIA',readyForPosting:false,
    channel,offset,limit:25,
-   totals,pending:rows[0]?.pending||null,orders:rows[0]?.orders||[],
-   components,componentTree});
+   totals,pending:rows[0]?.pending||null,orders:rows[0]?.orders||[],components,componentTree});
  }catch(e){
   console.error('tt-tp marketplace finance overview',e?.code||e?.message);
   return send({error:'Ringkasan Income TikTok–Tokopedia belum dapat dimuat.'},503);
