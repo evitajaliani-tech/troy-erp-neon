@@ -10,8 +10,8 @@ const STATUS=[['ALL','Semua status pesanan'],['SELESAI','Selesai'],['RETUR_REFUN
 const INCOME=[['ALL','Semua pencocokan'],['SELESAI_TANPA_ORDER','Selesai tanpa pencairan ORDER'],['PRIORITAS','Perlu ditinjau'],['ADA_ORDER','Ada pencairan ORDER'],['HANYA_KOREKSI','Hanya koreksi / penyesuaian'],['INCOME_TANPA_ORDER','Income lain tanpa ORDER'],['TIDAK_ADA_INCOME','Belum ada Income']];
 const INCOME_LABEL={ADA_ORDER:'Ada pencairan ORDER',HANYA_KOREKSI:'Hanya koreksi / penyesuaian',INCOME_TANPA_ORDER:'Income lain tanpa ORDER',TIDAK_ADA_INCOME:'Belum ada Income'};
 const STATUS_LABEL={SELESAI:'Selesai',RETUR_REFUND:'Retur / Refund',BATAL:'Batal',PROSES:'Masih berjalan'};
-function NumberCard({label,value,onClick,note}){
- return <button type="button" className="or-card" onClick={onClick} title={note||'Tampilkan rincian'}><span>{label}</span><strong>{nf(value)}</strong>{note&&<small>{note}</small>}</button>;
+function NumberCard({label,value,onClick,note,loading}){
+ return <button type="button" className="or-card" onClick={onClick} title={note||'Tampilkan rincian'} disabled={loading}><span>{label}</span><strong>{loading?'…':nf(value)}</strong>{note&&<small>{note}</small>}</button>;
 }
 export default function OrderIncomeReconciliation({year:givenYear,month:givenMonth,channel:givenChannel,refresh=0}){
  const year=givenYear||2026,month=givenMonth||11;
@@ -66,7 +66,7 @@ export default function OrderIncomeReconciliation({year:givenYear,month:givenMon
   {error&&<p className="mf-error" role="alert">{error}</p>}
   {loading&&!data&&<p className="sf-loading">Mencocokkan nomor pesanan dengan seluruh Income yang telah terimpor...</p>}
   <div className="or-cards">
-   {cards.map(([label,value,click,note])=><NumberCard key={label} label={label} value={loading?'…':value} onClick={click} note={note}/>)}
+   {cards.map(([label,value,click,note])=><NumberCard key={label} label={label} value={value} loading={loading} onClick={click} note={note}/>)}
   </div>
   <p className="or-note">Catatan: <b>Ada Income</b> tidak otomatis berarti dana seluruhnya telah diterima. <b>Belum ada Income</b> tidak otomatis berarti dana seharusnya sudah cair—pesanan bisa masih diproses atau dibatalkan. Koreksi afiliasi dan penyesuaian tanpa pencairan utama ditandai terpisah.</p>
   <div className="or-filters">
