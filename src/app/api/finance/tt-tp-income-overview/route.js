@@ -33,11 +33,14 @@ export async function GET(req){
     COALESCE(v.adjustment_amount,0) AS adjustments,
     COALESCE(v.refund_amount,0) AS refund_info,
     COALESCE(v.net_amount,0) AS net,
-    CASE WHEN v.record_kind='ORDER_ADJUSTMENT'
+    CASE WHEN v.record_kind='ORDER' AND ${TT_TP_SAMPLE_MASTER_SQL} THEN 0
+         WHEN v.record_kind='ORDER_ADJUSTMENT'
        OR (COALESCE(v.gross_amount,0)=0 AND
          (COALESCE(v.fee_amount,0)<>0 OR COALESCE(v.adjustment_amount,0)<>0 OR COALESCE(v.refund_amount,0)<>0))
      THEN 1 ELSE 0 END AS is_correction
   FROM erp.v_tt_tp_income_order_period_classification v
+  LEFT JOIN erp.marketplace_orders o ON o.channel_code=v.resolved_channel AND o.order_no=v.order_no
+  LEFT JOIN erp.marketplace_order_amounts a ON a.channel_code=o.channel_code AND a.order_no=o.order_no
   WHERE v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC')
     AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
     AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
