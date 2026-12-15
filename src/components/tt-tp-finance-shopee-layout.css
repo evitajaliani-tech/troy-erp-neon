@@ -1,0 +1,31 @@
+/* TikTok–Tokopedia mirrors Shopee Indonesia's Finance layout and typography. */
+.sf-tt-page .sf-parent-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sf-tt-page .sf-stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.sf-tt-page .sf-receipt-group{margin-bottom:0}
+.sf-tt-page .sf-receipt-row{grid-template-columns:minmax(0,1fr) minmax(140px,190px)}
+.sf-tt-page .sf-receipt-fold,.sf-tt-page .sf-receipt-title{cursor:pointer}
+.sf-tt-page .sf-receipt-title{color:#253d5a}
+.sf-tt-page .sf-tt-table{min-width:1770px}
+.sf-tt-page .sf-tt-inline-detail{padding:9px 14px 16px;white-space:normal}
+.sf-tt-detail-title{display:flex;justify-content:space-between;gap:14px;align-items:center;margin:0 0 13px}
+.sf-tt-detail-title b{font-size:13px;color:#263e59}
+.sf-tt-detail-title a{font-size:11px;font-weight:800;color:#376b9c;text-decoration:underline}
+.sf-tt-detail-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.sf-tt-detail-facts>span{display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid #e2ebf3;border-radius:9px;background:#fff;font-size:11px;color:#8292a5}
+.sf-tt-detail-facts b{font-size:17px;color:#25445f;font-variant-numeric:tabular-nums}
+.sf-tt-event-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.sf-tt-event-columns>div{min-width:0}
+.sf-tt-event-columns h4{font-size:13px;color:#344e68;margin:5px 0 12px}
+.sf-tt-event{border:1px solid #dce6ef;border-radius:9px;margin-bottom:9px;background:#fff;overflow:hidden}
+.sf-tt-event>summary{list-style:none;display:flex;gap:12px;justify-content:space-between;align-items:center;padding:13px;cursor:pointer;background:#f5f8fb}
+.sf-tt-event>summary::-webkit-details-marker{display:none}
+.sf-tt-event>summary strong{font-size:11px;color:#324c66;line-height:1.5}
+.sf-tt-event>summary span{font-size:12px;font-weight:800;color:#36516a;white-space:nowrap}
+.sf-tt-event-meta{font-size:10px;color:#8093a7;line-height:1.7;overflow-wrap:anywhere;margin:12px 13px}
+.sf-tt-event .ttfc-tree{margin:12px}
+.sf-tt-empty{font-size:11px;color:#8798ac}
+.sf-tt-page .sf-receipt-content{padding:18px 26px}
+.sf-tt-page .sf-component-section .sf-receipt{max-width:none}
+@media(max-width:1200px){.sf-tt-page .sf-parent-summary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:800px){.sf-tt-event-columns{grid-template-columns:1fr}.sf-tt-page .sf-parent-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-tt-detail-facts{grid-template-columns:1fr}}
+@media(max-width:520px){.sf-tt-page .sf-parent-summary{grid-template-columns:1fr}.sf-tt-page .sf-receipt-content{padding:12px 9px}.sf-tt-detail-title{align-items:start;flex-direction:column}}

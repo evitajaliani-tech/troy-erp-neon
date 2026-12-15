@@ -1,96 +1,223 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {Fragment,useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import TikTokFinanceComponentTree from './tt-tp-finance-component-tree.jsx';
-const format=n=>Number(n||0).toLocaleString('id-ID');
-const rupiah=n=>(Number(n||0)<0?'-':'')+'Rp'+Math.abs(Number(n||0)).toLocaleString('id-ID',{maximumFractionDigits:2});
+const rupiah=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(n||0));
+const angka=n=>Number(n||0).toLocaleString('id-ID');
+const tanggal=x=>x?String(x).slice(0,10).split('-').reverse().join('/'):'—';
+const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const labelChannel=c=>c==='TOKOPEDIA'?'Tokopedia':c==='TIKTOK_ID'?'TikTok':'TikTok & Tokopedia';
-export default function TikTokTokopediaFinanceOverview({year,month,channel,refresh}){
- const [data,setData]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[offset,setOffset]=useState(0);
- useEffect(()=>setOffset(0),[year,month,channel]);
+const CATEGORIES=[
+ ['all','Semua transaksi'],['corrections','Kumpulan Koreksi'],
+ ['platform','Komisi platform'],['mall','Biaya layanan Mall'],
+ ['shipping','Ongkir'],['dynamic','Komisi dinamis'],['growth','Growth Xtra'],
+ ['affiliate','Komisi & koreksi afiliasi'],['processing','Biaya pemrosesan'],
+ ['tax','PPh Pasal 22'],['refund','Refund / pengembalian'],
+ ['adjustments','Penyesuaian']
+];
+const CATEGORY_FOR_KEY={
+ 'Biaya komisi platform':'platform','Biaya layanan Mall':'mall','Ongkir':'shipping',
+ 'Komisi dinamis':'dynamic','Biaya layanan Program Growth Xtra':'growth',
+ 'Biaya pemrosesan pesanan':'processing','PPh Pasal 22 dipungut':'tax',
+ 'Deposit komisi afiliasi':'affiliate','Komisi Afiliasi':'affiliate',
+ 'Pengembalian dana komisi afiliasi':'affiliate'
+};
+function Card({label,amount,kind='',sub=''}) {
+ return <article className={'sf-card '+kind}><span>{label}</span><strong>{rupiah(amount)}</strong>{sub&&<small>{sub}</small>}</article>;
+}
+function ReceiptLine({item,level=1}){
+ return <Fragment><div className={'sf-receipt-row sf-receipt-child'+(level>1?' sf-receipt-grandchild':'')}>
+  <span className="sf-receipt-label">{item.label}</span><span className="sf-receipt-value">{item.amount==null?'—':rupiah(item.amount)}</span>
+ </div>{(item.children||[]).map((child,i)=><ReceiptLine key={child.key+':'+i} item={child} level={level+1}/>)}</Fragment>;
+}
+function ReceiptGroup({node,expanded,onToggle,onFilter}){
+ const hasChildren=Boolean(node.children?.length);
+ const category=CATEGORY_FOR_KEY[node.key]||(node.key==='Jumlah penyesuaian'?'adjustments':node.key==='Informasi diskon & pengembalian'?'refund':'all');
+ return <div className="sf-receipt-group">
+  <div className="sf-receipt-row sf-receipt-parent">
+   <div className="sf-receipt-heading">
+    {hasChildren?<button type="button" className="sf-receipt-fold" aria-label={(expanded?'Tutup':'Buka')+' rincian '+node.label} aria-expanded={expanded} onClick={()=>onToggle(node.key)}>{expanded?'−':'+'}</button>:<span className="sf-receipt-fold-placeholder"/>}
+    <button type="button" className="sf-receipt-title" onClick={()=>onFilter(category)} title={'Telusuri pesanan: '+node.label}>{node.label}</button>
+   </div>
+   <strong className="sf-receipt-value">{node.amount==null?'—':rupiah(node.amount)}</strong>
+  </div>
+  {hasChildren&&<div hidden={!expanded}>
+   {node.children.map((item,i)=><ReceiptLine key={item.key+':'+i} item={item}/>)}
+  </div>}
+ </div>;
+}
+function EventReceipt({event,index,prefix}){
+ return <details className="sf-tt-event" open={index===0}>
+  <summary><strong>{prefix} {index+1} · {event.label}</strong><span>{rupiah(event.net)}</span></summary>
+  <p className="sf-tt-event-meta">Waktu pembayaran: {tanggal(event.sourcePaymentDate)} · ID sumber: {event.sourceTransactionId||'—'} · {event.fileName||'Income Excel'} · baris {event.excelRowNumber}</p>
+  <TikTokFinanceComponentTree tree={event.componentTree}/>
+ </details>;
+}
+function OrderDetails({data,loading,error,orderNo,channel}){
+ if(loading)return <p className="sf-loading">Memuat rincian {orderNo}...</p>;
+ if(error)return <p className="mf-error" role="alert">{error}</p>;
+ if(!data)return null;
+ return <div className="sf-tt-inline-detail">
+  <div className="sf-tt-detail-title"><b>Detail Transaksi & Kumpulan Koreksi</b>
+    <Link href={'/finance/marketplace-finance/tiktok-tokopedia?orderNo='+encodeURIComponent(orderNo)+'&channel='+encodeURIComponent(channel)}>Lihat halaman lengkap</Link></div>
+  <div className="sf-tt-detail-facts">
+   <span>Transaksi utama <b>{rupiah(data.primaryTotals?.net)}</b></span>
+   <span>Kumpulan koreksi <b>{rupiah(data.correctionTotals?.net)}</b></span>
+   <span>Total dana diterima <b>{rupiah(data.totals?.net)}</b></span>
+  </div>
+  <div className="sf-tt-event-columns">
+   <div><h4>Transaksi Utama ({data.primary?.length||0})</h4>{(data.primary||[]).map((event,i)=><EventReceipt key={event.id} event={event} index={i} prefix="Transaksi"/>)}</div>
+   <div><h4>Kumpulan Koreksi ({data.corrections?.length||0})</h4>{(data.corrections||[]).map((event,i)=><EventReceipt key={event.id} event={event} index={i} prefix="Koreksi"/>)}{!data.corrections?.length&&<p className="sf-tt-empty">Belum ada koreksi pada file Income.</p>}</div>
+  </div>
+  <p className="sf-footer">Setiap baris Income tetap dipertahankan meski ID transaksi sama. Koreksi pada bulan pencairan berbeda mengikuti tanggal pesanan asli. Angka belum diposting ke Buku Besar.</p>
+ </div>;
+}
+export default function TikTokTokopediaFinanceOverview({year,month,channel,refresh=0}){
+ const ym=String(year)+'-'+String(month).padStart(2,'0');
+ const [summary,setSummary]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const [category,setCategory]=useState('all'),[query,setQuery]=useState(''),[appliedQuery,setAppliedQuery]=useState('');
+ const [offset,setOffset]=useState(0),[rows,setRows]=useState([]),[count,setCount]=useState(0);
+ const [listOpen,setListOpen]=useState(false),[listLoading,setListLoading]=useState(false),[listError,setListError]=useState('');
+ const [expanded,setExpanded]=useState(null),[orderCache,setOrderCache]=useState({}),[orderLoading,setOrderLoading]=useState(false),[orderError,setOrderError]=useState('');
+ const [hideComponents,setHideComponents]=useState(false),[collapsedGroups,setCollapsedGroups]=useState({});
  useEffect(()=>{
-  const controller=new AbortController();
-  setLoading(true);setError('');
-  const params=new URLSearchParams({year:String(year),month:String(month),channel,offset:String(offset)});
-  fetch('/api/finance/tt-tp-income-overview?'+params.toString(),{cache:'no-store',signal:controller.signal})
-   .then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error||'Data Income gagal dimuat.');return x;})
-   .then(setData).catch(e=>{if(e.name!=='AbortError'){setError(e.message);setData(null);}})
-   .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+  const controller=new AbortController();setLoading(true);setError('');setSummary(null);
+  const p=new URLSearchParams({year:String(year),month:String(month),channel,offset:'0'});
+  fetch('/api/finance/tt-tp-income-overview?'+p.toString(),{cache:'no-store',signal:controller.signal})
+   .then(async res=>{const body=await res.json();if(!res.ok)throw Error(body.error||'Ringkasan gagal dimuat');return body;})
+   .then(setSummary).catch(e=>{if(e.name!=='AbortError')setError(e.message);})
+   .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
   return ()=>controller.abort();
- },[year,month,channel,refresh,offset]);
- const totals=data?.totals||{};
- const pending=data?.pending||{};
- const rows=data?.orders||[];
- const balance=Number(totals.gross||0)+Number(totals.fees||0)+Number(totals.adjustments||0)-Number(totals.net||0);
- return <div className="tt-overview">
-  <div className="mf-facts">
-   <div><span>Dasar pelaporan</span><strong>Bulan Pesanan Dibuat</strong></div>
-   <div><span>Channel</span><strong>{labelChannel(channel)}</strong></div>
-   <div><span>Pesanan dengan Income cocok</span><strong>{loading?'…':format(totals.order_count)}</strong></div>
-   <div><span>Baris transaksi Income cocok</span><strong>{loading?'…':format(totals.transaction_count)}</strong></div>
-  </div>
-  <div className="mf-section-title"><div><h2>Ringkasan Keuangan TikTok–Tokopedia</h2>
-   <p>Sumber: Income Neon yang sudah cocok dengan Master Pesanan. Setiap transaksi koreksi dihitung satu kali.</p></div></div>
-  {error&&<div role="alert" className="mf-error">{error}</div>}
-  <div className="mf-metrics">
-   {[
-    ['Total Pendapatan',totals.gross,'Komponen Total Pendapatan pada Income'],
-    ['Total Biaya (neto)',totals.fees,'Sudah termasuk komisi serta koreksi biaya'],
-    ['Penyesuaian (+/-)',totals.adjustments,'Penyesuaian terkait pesanan'],
-    ['Dana Diterima (net)',totals.net,'Jumlah Penyelesaian Pembayaran']
-   ].map(([label,value,sub])=><article className="mf-metric" key={label}><span>{label}</span>
-    <strong>{loading?'…':rupiah(value)}</strong><small>{sub}</small></article>)}
-  </div>
-  <section className="mf-panel" style={{marginBottom:20}}>
-   <div className="mf-panel-top"><h2>Komponen Keuangan TikTok–Tokopedia</h2>
-    <p>Rincian dari Income Seller Center, termasuk subkomponen diskon, ongkir, komisi, program layanan, dan pajak. Klik kategori untuk membuka detail.</p></div>
-   <div style={{padding:'0 20px 18px'}}>
-    {loading?<p className="ttc-muted">Memuat komponen keuangan...</p>
-    :data?.componentTree?<TikTokFinanceComponentTree tree={data.componentTree}/>
-    :<p className="ttc-muted">Komponen keuangan belum tersedia pada periode ini.</p>}
+ },[year,month,channel,refresh]);
+ useEffect(()=>{setOffset(0);setExpanded(null);setOrderCache({});},[ym,channel]);
+ useEffect(()=>{
+  if(!listOpen)return;
+  const controller=new AbortController();setListLoading(true);setListError('');
+  const p=new URLSearchParams({year:String(year),month:String(month),channel,offset:String(offset),category,order:appliedQuery});
+  fetch('/api/finance/tt-tp-income-entries?'+p.toString(),{cache:'no-store',signal:controller.signal})
+   .then(async res=>{const body=await res.json();if(!res.ok)throw Error(body.error||'Daftar transaksi gagal dimuat.');return body;})
+   .then(body=>{setRows(body.orders||[]);setCount(body.total||0)})
+   .catch(e=>{if(e.name!=='AbortError'){setListError(e.message);setRows([]);setCount(0);}})
+   .finally(()=>{if(!controller.signal.aborted)setListLoading(false)});
+  return ()=>controller.abort();
+ },[year,month,channel,offset,category,appliedQuery,listOpen,refresh]);
+ const orderKey=expanded?channel+':'+expanded:null;
+ useEffect(()=>{
+  if(!expanded||!orderKey||orderCache[orderKey])return;
+  const controller=new AbortController();setOrderLoading(true);setOrderError('');
+  const p=new URLSearchParams({orderNo:expanded,channel:channel==='TIKTOK_TOKOPEDIA'?'':channel});
+  fetch('/api/finance/tt-tp-income-order?'+p.toString(),{cache:'no-store',signal:controller.signal})
+   .then(async res=>{const body=await res.json();if(!res.ok)throw Error(body.error||'Detail gagal dimuat.');return body;})
+   .then(body=>setOrderCache(old=>({...old,[orderKey]:body})))
+   .catch(e=>{if(e.name!=='AbortError')setOrderError(e.message);})
+   .finally(()=>{if(!controller.signal.aborted)setOrderLoading(false)});
+  return ()=>controller.abort();
+ },[expanded,orderKey,orderCache,channel]);
+ const t=summary?.totals||{};
+ const pending=summary?.pending||{};
+ const receipt=summary?.componentTree?.sections||[];
+ const groups=useMemo(()=>receipt.filter(node=>!node.final),[receipt]);
+ const cards=[
+  ['Total Pendapatan',t.gross,''],['Komisi platform',summary?.components?.['Biaya komisi platform'],'sf-cost'],
+  ['Biaya layanan Mall',summary?.components?.['Biaya layanan Mall'],'sf-cost'],
+  ['Ongkir',summary?.components?.Ongkir,'sf-cost'],
+  ['Komisi dinamis',summary?.components?.['Komisi dinamis'],'sf-cost'],
+  ['Growth Xtra',summary?.components?.['Biaya layanan Program Growth Xtra'],'sf-cost'],
+  ['Biaya pemrosesan',summary?.components?.['Biaya pemrosesan pesanan'],'sf-cost'],
+  ['PPh Pasal 22',summary?.components?.['PPh Pasal 22 dipungut'],'sf-cost'],
+  ['Total Biaya (neto)',t.fees,'sf-cost'],
+  ['Dana Diterima (Net)',t.net,'sf-net']
+ ];
+ function openList(nextCategory){
+  setListOpen(true);setCategory(nextCategory);setOffset(0);setExpanded(null);
+  if(typeof document!=='undefined')requestAnimationFrame(()=>document.getElementById('sf-tt-transactions')?.scrollIntoView({behavior:'smooth',block:'start'}));
+ }
+ function setFilter(next){setCategory(next);setOffset(0);setExpanded(null);}
+ return <div className="sf-page sf-tt-page">
+  <div className="sf-head"><div>
+   <p className="sf-eyebrow">TIKTOK & TOKOPEDIA · LAPORAN KHUSUS</p>
+   <h2>Rincian Pencairan & Potongan TikTok–Tokopedia</h2>
+   <p>Dasar periode: <b>bulan pesanan dibuat</b>. Koreksi pencairan dari bulan berikutnya tetap mengikuti pesanan asal. Tampilan mengikuti Shopee Indonesia.</p>
+   </div><span className="sf-chip">IDR · {labelChannel(channel)} · {MONTHS[month-1]} {year}</span></div>
+  {loading&&<p className="sf-loading" role="status">Memuat komponen TikTok–Tokopedia...</p>}
+  {error&&<p className="mf-error" role="alert">{error}</p>}
+  {!loading&&!error&&summary&&<Fragment>
+   <div className="sf-summary sf-parent-summary" aria-label="Ringkasan komponen induk TikTok–Tokopedia">
+    {cards.map(([label,amount,kind])=><Card key={label} label={label} amount={amount} kind={kind} sub={label==='Dana Diterima (Net)'?'Jumlah Penyelesaian Pembayaran':''}/>)}
    </div>
-  </section>
-  <section className="mf-panel" style={{marginBottom:20}}>
-   <div className="mf-panel-top"><h2>Rincian Koreksi & Rekonsiliasi</h2>
-    <p>Total seluruh transaksi tetap sesuai sumber Income. Koreksi afiliasi dapat menaikkan atau menurunkan biaya.</p></div>
-   <div className="mf-facts" style={{padding:'0 20px',marginBottom:18}}>
-    <div><span>Baris kumpulan koreksi</span><strong>{loading?'…':format(totals.correction_count)}</strong></div>
-    <div><span>Total koreksi (dana net)</span><strong>{loading?'…':rupiah(totals.correction_net)}</strong></div>
-    <div><span>Refund pembeli (informasi)</span><strong>{loading?'…':rupiah(totals.refund_info)}</strong></div>
-    <div><span>Selisih rekonsiliasi</span><strong>{loading?'…':rupiah(balance)}</strong></div>
+   <div className="sf-stats">
+    <div><span>Pesanan dengan pencairan</span><strong>{angka(t.order_count)}</strong></div>
+    <div><span>Baris transaksi Income</span><strong>{angka(t.transaction_count)}</strong></div>
+    <div><span>Baris koreksi</span><strong>{angka(t.correction_count)}</strong></div>
+    <div><span>Subtotal koreksi (net)</span><strong>{rupiah(t.correction_net)}</strong></div>
+    <div><span>Menunggu Master</span><strong>{angka(pending.rows)}</strong></div>
    </div>
-   <div className="mf-panel-foot">Refund pembeli sudah tercakup dalam Pendapatan/Biaya sumber Income dan tidak dikurangkan lagi. Koreksi biaya tetap tersimpan per baris, termasuk pada bulan pencairan berbeda. Data ini adalah pratinjau keuangan, belum diposting ke Laba Rugi atau Buku Besar.</div>
-  </section>
-  <section className="mf-panel" style={{marginBottom:20}}>
-   <div className="mf-panel-top"><div><h2>Sinkronisasi Master Pesanan</h2>
-    <p>Data Income yang tanggal pesanannya sudah 2026 tetapi belum cocok ke master.</p></div></div>
-   <div style={{padding:'0 20px 20px'}}><b>{loading?'…':format(pending.rows)} baris menunggu sinkronisasi</b>
-    <p style={{fontSize:12,color:'#77899b',marginTop:8}}>Dana bersih tertahan dari ringkasan: {loading?'…':rupiah(pending.net)}. Transaksi tidak dihapus dan dapat masuk setelah Master Pesanan diperbarui.</p></div>
-  </section>
-  <section className="mf-panel">
-   <div className="mf-panel-top"><div><h2>Daftar Pesanan & Kumpulan Koreksi</h2>
-    <p>Klik nomor pesanan untuk membuka transaksi utama, kumpulan koreksi, dan detail komponen biaya.</p></div></div>
-   <div className="mf-table-wrap"><table className="mf-table">
-    <thead><tr><th>Nomor Pesanan</th><th>Channel</th><th>Tanggal Pesanan</th><th>Transaksi</th><th>Koreksi</th><th>Total Koreksi</th><th>Dana Diterima</th></tr></thead>
-    <tbody>
-     {loading?<tr><td colSpan="7" className="mf-center">Memuat rincian dari Neon...</td></tr>
-      :error?<tr><td colSpan="7" className="mf-center">Rincian gagal dimuat.</td></tr>
-      :rows.length===0?<tr><td colSpan="7" className="mf-center">Belum ada Income yang cocok untuk periode ini.</td></tr>
-      :rows.map(item=><tr key={item.channel_code+':'+item.order_no}>
-       <td><Link href={'/finance/marketplace-finance/tiktok-tokopedia?orderNo='+encodeURIComponent(item.order_no)+'&channel='+encodeURIComponent(item.channel_code)} style={{fontWeight:800,color:'#275c94',textDecoration:'underline'}}>{item.order_no}</Link></td>
-       <td>{labelChannel(item.channel_code)}</td>
-       <td>{String(item.order_created_date||'').slice(0,10)}</td>
-       <td>{format(item.transaction_count)}</td><td>{format(item.correction_count)}</td>
-       <td>{rupiah(item.correction_net)}</td><td><b>{rupiah(item.net)}</b></td>
-      </tr>)}
-    </tbody>
-   </table></div>
-   <div className="mf-panel-foot" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}>
-    <button type="button" onClick={()=>setOffset(Math.max(0,offset-25))} disabled={loading||offset===0}>Sebelumnya</button>
-    <span>{rows.length?offset+1:0}–{offset+rows.length} dari {format(totals.order_count)} pesanan</span>
-    <button type="button" onClick={()=>setOffset(offset+25)} disabled={loading||offset+25>=Number(totals.order_count||0)}>Berikutnya</button>
-   </div>
-  </section>
-  <p style={{fontSize:11,color:'#8695a9',marginTop:13}}>Hanya data periode ELIGIBLE_2026 yang masuk ringkasan. Pesanan dibuat pada 2025 dan transaksi non-pesanan tidak digabungkan ke pendapatan bulan pesanan 2026.</p>
+   <section className="sf-section sf-component-section">
+    <div className="sf-section-head"><div><h3>Komponen Keuangan Khusus TikTok–Tokopedia</h3>
+      <p>Susunan sama seperti Shopee Indonesia. Klik +/− untuk membuka rincian komisi, diskon, ongkir, pajak, dan koreksi. Nama komponen dapat digunakan untuk menelusuri transaksi.</p></div>
+      <button type="button" className="sf-receipt-master-toggle" onClick={()=>setHideComponents(x=>!x)} aria-expanded={!hideComponents} aria-controls="sf-tt-component-receipt">
+       <span className="sf-receipt-toggle-symbol" aria-hidden="true">{hideComponents?'＋':'−'}</span>
+       {hideComponents?'Tampilkan rincian':'Hide rincian'}
+      </button>
+    </div>
+    <div id="sf-tt-component-receipt" className="sf-receipt" hidden={hideComponents}>
+     <div className="sf-receipt-content">
+      {groups.map(group=><ReceiptGroup key={group.key} node={group} expanded={!collapsedGroups[group.key]}
+        onToggle={key=>setCollapsedGroups(old=>({...old,[key]:!old[key]}))}
+        onFilter={openList}/>)}
+      <div className="sf-receipt-total"><span>Jumlah Penyelesaian Pembayaran</span><strong>{rupiah(t.net)}</strong></div>
+     </div>
+     <p className="sf-receipt-caption">Total Biaya merupakan angka neto dari Income. Rincian ongkir adalah anak biaya Ongkir; pengembalian komisi afiliasi dihitung sebagai koreksi biaya, bukan pendapatan produk tambahan. Nilai selisih akan ditampilkan jika ada komponen yang belum terpetakan.</p>
+    </div>
+   </section>
+   <section id="sf-tt-transactions" className="sf-section sf-transactions">
+    <div className="sf-section-head"><div><h3>Telusuri Transaksi per Nomor Pesanan</h3>
+     <p>Tampilan tabel mengikuti Shopee ID, dengan kolom khusus TikTok–Tokopedia serta Kumpulan Koreksi per pesanan.</p></div>
+     <button type="button" className="sf-secondary-button" onClick={()=>setListOpen(x=>!x)}>{listOpen?'Tutup transaksi':'Buka daftar transaksi'}</button>
+    </div>
+    {Number(pending.rows||0)>0&&<p className="sf-notice">{angka(pending.rows)} baris Income menunggu sinkronisasi Master, dengan dana bersih {rupiah(pending.net)} yang belum masuk ringkasan. Pesanan 2025 tetap dikecualikan.</p>}
+    {listOpen&&<Fragment>
+     <div className="sf-filters">
+      <label>Jenis potongan / transaksi<select value={category} onChange={e=>setFilter(e.target.value)}>
+       {CATEGORIES.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select></label>
+      <form className="sf-search" onSubmit={e=>{e.preventDefault();setAppliedQuery(query.trim());setOffset(0);setExpanded(null)}}>
+       <label htmlFor="sf-tt-order">Nomor pesanan</label><div><input id="sf-tt-order" inputMode="numeric" placeholder="Cari nomor pesanan..." value={query} onChange={e=>setQuery(e.target.value)}/>
+        <button type="submit">Cari</button></div>
+      </form>
+     </div>
+     {listError&&<p className="mf-error" role="alert">{listError}</p>}
+     {listLoading&&<p className="sf-loading">Mengambil transaksi dari Neon...</p>}
+     <div className="sf-table-scroll">
+      <table className="sf-table sf-tt-table">
+       <thead><tr>{['Nomor Pesanan','Tanggal Pesanan','Marketplace','Transaksi','Koreksi','Total Pendapatan','Komisi Platform','Mall','Ongkir','Komisi Dinamis','Growth Xtra','Afiliasi (net)','PPh 22','Total Biaya','Dana Net','Detail'].map(k=><th key={k}>{k}</th>)}</tr></thead>
+       <tbody>
+        {!rows.length&&!listLoading?<tr><td colSpan={16} className="sf-empty">Tidak ada pesanan untuk filter yang dipilih.</td></tr>:
+         rows.map(r=><Fragment key={r.channel_code+':'+r.order_no}>
+          <tr>
+           <td className="sf-order-no">{r.order_no}</td>
+           <td>{tanggal(r.order_created_date)}</td>
+           <td>{labelChannel(r.channel_code)}</td>
+           <td>{angka(r.transaction_count)}</td><td>{angka(r.correction_count)}</td>
+           {[r.gross,r.platform,r.mall,r.shipping,r.dynamic,r.growth,r.affiliate,r.tax,r.fees,r.net].map((n,i)=>
+            <td key={i} className={'sf-num'+(i===9?' sf-net-td':'')}>{rupiah(n)}</td>)}
+           <td><button type="button" className="sf-detail-button" aria-expanded={expanded===r.order_no} onClick={()=>{setExpanded(old=>old===r.order_no?null:r.order_no);setOrderError('')}}>{expanded===r.order_no?'Tutup':'Buka'}</button></td>
+          </tr>
+          {expanded===r.order_no&&<tr><td colSpan={16} className="sf-details-cell">
+            <OrderDetails orderNo={r.order_no} channel={r.channel_code} data={orderCache[orderKey]} loading={orderLoading&&!orderCache[orderKey]} error={orderError}/>
+          </td></tr>}
+         </Fragment>)}
+       </tbody>
+      </table>
+     </div>
+     <div className="sf-pagination">
+      <span>{count===0?'0':angka(offset+1)}–{angka(Math.min(offset+25,count))} dari {angka(count)} pesanan</span>
+      <div><button type="button" disabled={offset===0||listLoading} onClick={()=>setOffset(Math.max(0,offset-25))}>Sebelumnya</button>
+       <button type="button" disabled={offset+25>=count||listLoading} onClick={()=>setOffset(x=>x+25)}>Berikutnya</button></div>
+     </div>
+    </Fragment>}
+   </section>
+   <p className="sf-footer">Sumber: Income TikTok–Tokopedia Neon. Ringkasan hanya memakai pesanan yang sudah cocok Master untuk tahun 2026. Data koreksi disimpan per baris; laporan ini belum diposting ke Laba Rugi atau Buku Besar.</p>
+  </Fragment>}
  </div>;
 }
