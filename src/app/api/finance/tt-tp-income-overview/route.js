@@ -1,0 +1,89 @@
+import {getPool} from '../../../../lib/db.js';
+import {assertAdmin} from '../../../../lib/guards.js';
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+export const maxDuration=60;
+const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private,no-store'}});
+const allowed=new Set(['TIKTOK_TOKOPEDIA','TIKTOK_ID','TOKOPEDIA']);
+export async function GET(req){
+ const auth=await assertAdmin();if(auth.error)return auth.error;
+ const sp=new URL(req.url).searchParams;
+ const year=Number(sp.get('year')),month=Number(sp.get('month'));
+ const channel=sp.get('channel')||'TIKTOK_TOKOPEDIA';
+ const offset=Number(sp.get('offset')||'0');
+ if(!Number.isInteger(year)||year<2026||year>2100||!Number.isInteger(month)||month<1||month>12
+    ||!allowed.has(channel)||!Number.isInteger(offset)||offset<0||offset>100000)
+   return send({error:'Periode, channel, atau halaman tidak valid.'},400);
+ const start=year+'-'+String(month).padStart(2,'0')+'-01';
+ const next=new Date(Date.UTC(year,month,1));
+ const end=next.getUTCFullYear()+'-'+String(next.getUTCMonth()+1).padStart(2,'0')+'-01';
+ // One Income Excel row = one financial event. Never group on source_transaction_id
+ // alone: it repeats for the original order and later affiliate fee corrections.
+ // Refund_info is diagnostic: it has already affected Total Pendapatan and must
+ // never be subtracted again in the reconciliation equation.
+ const sql=`
+ WITH scoped AS MATERIALIZED (
+  SELECT v.order_no,v.resolved_channel AS channel_code,v.original_order_date,
+    v.period_reporting_status,
+    COALESCE(v.gross_amount,0) AS gross,
+    COALESCE(v.fee_amount,0) AS fees,
+    COALESCE(v.adjustment_amount,0) AS adjustments,
+    COALESCE(v.refund_amount,0) AS refund_info,
+    COALESCE(v.net_amount,0) AS net,
+    CASE WHEN v.record_kind='ORDER_ADJUSTMENT'
+       OR (COALESCE(v.gross_amount,0)=0 AND
+         (COALESCE(v.fee_amount,0)<>0 OR COALESCE(v.adjustment_amount,0)<>0 OR COALESCE(v.refund_amount,0)<>0))
+     THEN 1 ELSE 0 END AS is_correction
+  FROM erp.v_tt_tp_income_order_period_classification v
+  WHERE v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC')
+    AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
+    AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
+ ),
+ included AS (
+  SELECT * FROM scoped WHERE period_reporting_status='ELIGIBLE_2026'
+ ),
+ by_order AS MATERIALIZED (
+  SELECT order_no,channel_code,MIN(original_order_date) AS order_created_date,
+    COUNT(*)::int AS transaction_count,SUM(is_correction)::int AS correction_count,
+    SUM(gross)::numeric AS gross,SUM(fees)::numeric AS fees,
+    SUM(adjustments)::numeric AS adjustments,SUM(refund_info)::numeric AS refund_info,
+    SUM(net)::numeric AS net,
+    SUM(CASE WHEN is_correction=1 THEN net ELSE 0 END)::numeric AS correction_net,
+    SUM(CASE WHEN is_correction=0 THEN net ELSE 0 END)::numeric AS primary_net
+  FROM included GROUP BY order_no,channel_code
+ )
+ SELECT
+ (SELECT row_to_json(t) FROM (
+  SELECT COUNT(*)::int AS order_count,
+    COALESCE(SUM(transaction_count),0)::int AS transaction_count,
+    COALESCE(SUM(correction_count),0)::int AS correction_count,
+    COALESCE(SUM(gross),0)::numeric AS gross,
+    COALESCE(SUM(fees),0)::numeric AS fees,
+    COALESCE(SUM(adjustments),0)::numeric AS adjustments,
+    COALESCE(SUM(refund_info),0)::numeric AS refund_info,
+    COALESCE(SUM(net),0)::numeric AS net,
+    COALESCE(SUM(correction_net),0)::numeric AS correction_net
+  FROM by_order
+ ) t) AS totals,
+ (SELECT row_to_json(p) FROM (
+   SELECT COUNT(*)::int AS rows, COALESCE(SUM(net),0)::numeric AS net
+   FROM scoped WHERE period_reporting_status='PENDING_MASTER_SYNC'
+ ) p) AS pending,
+ (SELECT COALESCE(jsonb_agg(row_to_json(o)),'[]'::jsonb)
+  FROM (
+   SELECT * FROM by_order
+   ORDER BY order_created_date DESC,order_no DESC,channel_code
+   LIMIT 25 OFFSET $4
+  ) o) AS orders
+ `;
+ try{
+  const {rows}=await getPool().query(sql,[start,end,channel,offset]);
+  return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',
+   source:'INCOME_TIKTOK_TOKOPEDIA',readyForPosting:false,
+   channel,offset,limit:25,
+   totals:rows[0]?.totals||null,pending:rows[0]?.pending||null,orders:rows[0]?.orders||[]});
+ }catch(e){
+  console.error('tt-tp marketplace finance overview',e?.code||e?.message);
+  return send({error:'Ringkasan Income TikTok–Tokopedia belum dapat dimuat.'},503);
+ }
+}
