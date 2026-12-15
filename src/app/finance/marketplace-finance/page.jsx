@@ -4,6 +4,7 @@ import Link from 'next/link';
 import '../../../components/marketplace-finance.css';
 import '../../../components/tt-tp-finance-component-tree.css';
 import '../../../components/shopee-id-finance.css';
+import '../../../components/tt-tp-finance-shopee-layout.css';
 export const metadata={title:'Marketplace Finance | TROY ERP'};
 export default function MarketplaceFinancePage(){
  return <AppShell crumbs={[{label:'Finance',href:'/finance'},{label:'Marketplace Finance'}]}>
