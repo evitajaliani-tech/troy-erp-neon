@@ -1,3 +1,4 @@
+import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {groupIncomeFinanceEvents} from '../../../../lib/tt-tp-income-corrections.mjs';
@@ -20,12 +21,15 @@ export async function GET(request){
           r.gross_amount,r.fee_amount,r.adjustment_amount,r.refund_amount,r.net_amount,r.raw_cells,
           u.file_name,u.upload_status,
           v.original_order_date,v.original_date_source,v.period_reporting_status,
-          v.include_in_order_month_2026
+          v.include_in_order_month_2026,
+          CASE WHEN ${TT_TP_SAMPLE_MASTER_SQL} THEN true ELSE false END AS is_sample_gratis
    FROM erp.tt_tp_finance_import_rows r
    JOIN erp.tt_tp_finance_uploads u ON u.upload_id=r.upload_id
    LEFT JOIN erp.v_tt_tp_income_order_period_classification v
      ON v.upload_id=r.upload_id AND v.sheet_name=r.sheet_name
        AND v.excel_row_number=r.excel_row_number
+   LEFT JOIN erp.marketplace_orders o ON o.channel_code=r.source_channel AND o.order_no=r.order_no
+   LEFT JOIN erp.marketplace_order_amounts a ON a.channel_code=o.channel_code AND a.order_no=o.order_no
    WHERE r.order_no=$1 AND r.source_channel IN ('TIKTOK_ID','TOKOPEDIA')
      AND ($2::text='' OR r.source_channel=$2)
    ORDER BY r.raw_cells->>'Waktu pembayaran pesanan',u.file_name,r.excel_row_number
