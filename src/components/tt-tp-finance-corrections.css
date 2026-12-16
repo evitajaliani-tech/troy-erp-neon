@@ -84,3 +84,6 @@
  .ttc-month input{margin:4px 0}
  .ttc-page .ttfc-row{gap:6px;flex-wrap:wrap}
 }
+.ttc-month-scroll .ttc-income-table :is(th,td):nth-child(4){text-align:left;white-space:normal;min-width:132px;max-width:210px;overflow-wrap:anywhere}
+.ttc-month-scroll .ttc-income-table :is(th,td):nth-child(5){font-weight:750}
+.ttc-month-scroll .ttc-income-table tbody tr:hover{background:#f6fafc}

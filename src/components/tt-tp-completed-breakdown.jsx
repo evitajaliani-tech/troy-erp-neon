@@ -96,7 +96,7 @@ export default function CompletedIncomeBreakdown({year,month,channel,refresh=0,e
          </tr>
          {expanded===item.order_no&&<tr><td colSpan={11} className="sf-details-cell">
           <p><strong>Status Master:</strong> {item.source_status||'—'} · <strong>Pengajuan retur:</strong> {item.cancellation_return_type||'Tidak ada'} · <strong>Qty retur:</strong> {number(item.returned_qty)} · <strong>Baris jenis Pesanan:</strong> {number(item.pesanan_rows)} · <strong>Baris penyesuaian:</strong> {number(item.adjustment_rows)}</p>
-          <Link href={'/finance/rincian-keuangan?marketplace=tiktok-tokopedia&orderNo='+encodeURIComponent(item.order_no)+'&channel='+encodeURIComponent(item.channel_code)}>Lihat seluruh transaksi Income dan komponen keuangan</Link>
+          <Link href={'/finance/rincian-keuangan?marketplace=tiktok-tokopedia&orderNo='+encodeURIComponent(item.order_no)+'&channel='+encodeURIComponent(item.channel_code)+'&month='+year+'-'+String(month).padStart(2,'0')}>Lihat seluruh transaksi Income dan komponen keuangan</Link>
          </td></tr>}</Fragment>)}</tbody></table></div>
        <div className="sf-pagination"><span>{details.total?number(offset+1)+'–'+number(Math.min(offset+25,details.total)):'0'} dari {number(details.total)} pesanan</span>
         <div><button type="button" disabled={offset===0} onClick={()=>{setOffset(v=>Math.max(0,v-25));setExpanded(null);}}>Sebelumnya</button>

@@ -1,14 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-
-
-const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
-const money = (v) => rupiah.format(Number(v || 0));
-const initialMonth = () => {
- const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
- return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;
-};
+import {initialMonth,money,MonthHeading,MonthSummary,MonthTabs,MonthPager} from './finance-month-controls.jsx';
 
 const fields = [
   ['pendapatan_produk_bruto', 'Pendapatan Bruto'],
@@ -74,23 +67,13 @@ export default function ShopeeFinanceMonth({onSelect}) {
   const changeMonth = (v) => { setMonth(v); setOffset(0); };
 
   return <section className="ttc-section ttc-month">
-   <div className="ttc-section-title">
-    <h2>Telusuri pesanan per bulan</h2>
-    <label>Bulan pesanan dibuat <input type="month" min="2026-01" value={month} onChange={e=>changeMonth(e.target.value)}/></label>
-   </div>
-   {summary&&!busy&&<details className="ttc-event">
-    <summary className="ttc-event-head"><span className="ttc-expand-icon" aria-hidden="true">▸</span>
-     <span className="ttc-event-name"><strong>Komponen pendapatan dan biaya bulan ini</strong></span>
-     <strong className="ttc-event-net">{money(summary.dana_diterima_neto)}</strong>
-    </summary>
-    <div className="ttc-event-body">{fields.map(([key,label])=><div className={'ttc-line'+(primary.has(key)?' ttc-heading':' ttc-subline')} key={key}>
+   <MonthHeading month={month} onChange={changeMonth}/>
+   {summary&&!busy&&<MonthSummary net={summary.dana_diterima_neto}>
+    {fields.map(([key,label])=><div className={'ttc-line'+(primary.has(key)?' ttc-heading':' ttc-subline')} key={key}>
      <span>{label.trim()}</span><strong>{money(summary[key])}</strong>
-    </div>)}</div>
-   </details>}
-   <nav className="ttc-tabs" aria-label="Jenis transaksi">
-    {[['orders','Pesanan & Pencairan'],['adjustments','Penyesuaian'],['unmatched','Perlu Verifikasi']].map(([id,label])=>
-     <button key={id} type="button" aria-pressed={kind===id} onClick={()=>changeKind(id)}>{label}</button>)}
-   </nav>
+    </div>)}
+   </MonthSummary>}
+   <MonthTabs kind={kind} onChange={changeKind}/>
    {kind==='unmatched'&&<p className="ttc-muted">Semua periode · Tanggal pesanan belum terverifikasi.</p>}
    {busy&&<p role="status">Memuat data...</p>}
    {error&&<p className="ttc-error" role="alert">{error}</p>}
@@ -107,10 +90,6 @@ export default function ShopeeFinanceMonth({onSelect}) {
      </tr>)}</tbody>
     </table></div>
    </>)}
-   <div className="ttc-pager">
-    <button type="button" disabled={busy||!offset} onClick={()=>setOffset(n=>Math.max(0,n-25))}>Sebelumnya</button>
-    <span>{rows.length?offset+1:0}–{offset+rows.length}</span>
-    <button type="button" disabled={busy||rows.length<25} onClick={()=>setOffset(n=>n+25)}>Berikutnya</button>
-   </div>
+   <MonthPager busy={busy} offset={offset} count={rows.length} onChange={setOffset}/>
   </section>;
 }

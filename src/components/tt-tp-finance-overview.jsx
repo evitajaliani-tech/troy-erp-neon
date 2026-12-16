@@ -57,13 +57,13 @@ function EventReceipt({event,index,prefix}){
   <TikTokFinanceComponentTree tree={event.componentTree}/>
  </details>;
 }
-function OrderDetails({data,loading,error,orderNo,channel}){
+function OrderDetails({data,loading,error,orderNo,channel,ym}){
  if(loading)return <p className="sf-loading">Memuat rincian {orderNo}...</p>;
  if(error)return <p className="mf-error" role="alert">{error}</p>;
  if(!data)return null;
  return <div className="sf-tt-inline-detail">
   <div className="sf-tt-detail-title"><b>Detail Transaksi & Kumpulan Koreksi</b>
-    <Link href={'/finance/rincian-keuangan?marketplace=tiktok-tokopedia&orderNo='+encodeURIComponent(orderNo)+'&channel='+encodeURIComponent(channel)}>Lihat halaman lengkap</Link></div>
+    <Link href={'/finance/rincian-keuangan?marketplace=tiktok-tokopedia&orderNo='+encodeURIComponent(orderNo)+'&channel='+encodeURIComponent(channel)+'&month='+ym}>Lihat halaman lengkap</Link></div>
   <div className="sf-tt-detail-facts">
    <span>Transaksi utama <b>{rupiah(data.primaryTotals?.net)}</b></span>
    <span>Kumpulan koreksi <b>{rupiah(data.correctionTotals?.net)}</b></span>
@@ -283,7 +283,7 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
            <td><button type="button" className="sf-detail-button" aria-expanded={expanded===r.order_no} onClick={()=>{setExpanded(old=>old===r.order_no?null:r.order_no);setOrderError('')}}>{expanded===r.order_no?'Tutup':'Buka'}</button></td>
           </tr>
           {expanded===r.order_no&&<tr><td colSpan={18} className="sf-details-cell">
-            <OrderDetails orderNo={r.order_no} channel={r.channel_code} data={orderCache[orderKey]} loading={orderLoading&&!orderCache[orderKey]} error={orderError}/>
+            <OrderDetails ym={ym} orderNo={r.order_no} channel={r.channel_code} data={orderCache[orderKey]} loading={orderLoading&&!orderCache[orderKey]} error={orderError}/>
           </td></tr>}
          </Fragment>)}
        </tbody>

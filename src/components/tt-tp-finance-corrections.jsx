@@ -4,6 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import MarketplaceChoice,{SHOPEE,TIKTOK} from './marketplace-choice.jsx';
 import FinanceComponentTree from './tt-tp-finance-component-tree.jsx';
 import ShopeeFinanceMonth from './shopee-finance-month.jsx';
+import TTFinanceMonth from './tt-tp-finance-month.jsx';
 
 const money=value=>'Rp'+Math.abs(Number(value||0)).toLocaleString('id-ID',{maximumFractionDigits:2});
 const signed=value=>Number(value)<0?'-'+money(value):Number(value)>0?'+'+money(value):money(value);
@@ -105,21 +106,32 @@ export default function FinanceOrderDetail(){
  const shopee=market===SHOPEE;
  const orderNo=params.get('orderNo')||'';
  const channel=!shopee&&['TIKTOK_ID','TOKOPEDIA'].includes(params.get('channel'))?params.get('channel'):'';
- const [typed,setTyped]=useState(orderNo),[source,setSource]=useState(channel);
+ const [typed,setTyped]=useState(orderNo);
  const [error,setError]=useState(''),[retry,setRetry]=useState(0);
- const [browsed,setBrowsed]=useState(shopee&&!orderNo);
+ const [browsed,setBrowsed]=useState(orderNo?null:market);
  const top=useRef(null);
  useEffect(()=>{
-  setTyped(orderNo);setSource(channel);setError('');
-  if(shopee&&!orderNo)setBrowsed(true);
- },[market,orderNo,channel,shopee]);
+  setTyped(orderNo);setError('');
+  if(!orderNo)setBrowsed(market);
+ },[market,orderNo]);
+ function filterIncome(changes){
+  const p=new URLSearchParams(params.toString());
+  for(const [key,value] of Object.entries(changes)){
+   if(key!=='month'&&!value)p.delete(key);
+   else p.set(key,String(value));
+  }
+  window.history.replaceState(null,'','/finance/rincian-keuangan?'+p);
+ }
  function navigate(next,no='',scope=''){
   const p=new URLSearchParams({marketplace:next});
+  if(next===TIKTOK&&market===next){
+   for(const key of ['month','kind','offset'])if(params.has(key))p.set(key,params.get(key));
+  }
   if(no)p.set('orderNo',no);
   if(scope)p.set('channel',scope);
   if(next===market&&no===orderNo&&scope===channel)setRetry(n=>n+1);
   else window.history.pushState(null,'','/finance/rincian-keuangan?'+p);
-  setError('');setTyped(no);setSource(scope);
+  setError('');setTyped(no);
  }
  function submit(e){
   e.preventDefault();
@@ -127,12 +139,16 @@ export default function FinanceOrderDetail(){
   if(shopee?!/^[A-Z0-9-]{8,50}$/.test(id):!/^\d{16,22}$/.test(id)){
    setError(shopee?'Masukkan nomor pesanan Shopee ID yang valid.':'Nomor pesanan TikTok atau Tokopedia harus terdiri dari 16–22 digit.');return;
   }
-  navigate(market,id,source);
+  navigate(market,id,channel);
+ }
+ function selectOrder(no){
+  navigate(market,no,channel);
+  top.current?.scrollIntoView({block:'start'});
  }
  return <div className="ttc-page" ref={top}>
   <header className="ttc-header">
    <div><h1>Rincian Keuangan {shopee?'Shopee ID':'TikTok–Tokopedia'}</h1>
-    <p>{shopee?'Cari pencairan dan penyesuaian satu pesanan di seluruh periode penghasilan.':'Cari transaksi utama dan koreksi satu pesanan di seluruh periode Income.'}</p>
+    <p>{shopee?'Cari pencairan dan penyesuaian satu pesanan di seluruh periode penghasilan.':'Telusuri transaksi berdasarkan bulan pesanan dibuat atau cari nomor pesanan di seluruh periode Income.'}</p>
    </div>
   </header>
   <form className="ttc-search" onSubmit={submit}>
@@ -142,17 +158,18 @@ export default function FinanceOrderDetail(){
    </label>
    <MarketplaceChoice value={market} onChange={next=>navigate(next)}/>
    {!shopee&&<label>Channel dalam file
-    <select value={source} onChange={e=>setSource(e.target.value)}>
+    <select value={channel} onChange={e=>filterIncome({channel:e.target.value,offset:0})}>
      <option value="">Semua channel</option><option value="TIKTOK_ID">TikTok</option><option value="TOKOPEDIA">Tokopedia</option>
     </select>
    </label>}
    <button type="submit">Cari Rincian</button>
   </form>
   {error&&<p role="alert" className="ttc-error">{error}</p>}
-  {orderNo&&shopee&&<button type="button" className="ttc-order-link ttc-back" onClick={()=>navigate(SHOPEE)}>Lihat daftar per bulan</button>}
+  {orderNo&&<button type="button" className="ttc-order-link ttc-back" onClick={()=>navigate(market,'',channel)}>Lihat daftar per bulan</button>}
   {orderNo&&<Lookup key={[market,orderNo,channel,retry].join(':')} orderNo={orderNo} channel={channel} shopee={shopee}/>}
-  {shopee&&browsed&&<div hidden={Boolean(orderNo)}><ShopeeFinanceMonth onSelect={no=>{
-   navigate(SHOPEE,no);top.current?.scrollIntoView({block:'start'});
-  }}/></div>}
+  {(!orderNo||browsed===market)&&<div hidden={Boolean(orderNo)}>
+   {shopee?<ShopeeFinanceMonth onSelect={selectOrder}/>:
+    <TTFinanceMonth channel={channel} onSelect={selectOrder} onFilter={filterIncome}/>}
+  </div>}
  </div>;
 }
