@@ -28,9 +28,9 @@ export function MonthSummary({net,children}){
  </details>;
 }
 
-export function MonthTabs({kind,onChange}){
+export function MonthTabs({kind,onChange,ordersLabel='Pesanan & Pencairan'}){
  return <nav className="ttc-tabs" aria-label="Jenis transaksi">
-  {[['orders','Pesanan & Pencairan'],['adjustments','Penyesuaian'],['unmatched','Perlu Verifikasi']].map(([id,label])=>
+  {[['orders',ordersLabel],['adjustments','Penyesuaian'],['unmatched','Perlu Verifikasi']].map(([id,label])=>
    <button key={id} type="button" aria-pressed={kind===id} onClick={()=>onChange(id)}>{label}</button>)}
  </nav>;
 }

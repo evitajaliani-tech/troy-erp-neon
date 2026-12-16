@@ -24,6 +24,7 @@ export async function GET(request){
           r.gross_amount,r.fee_amount,r.adjustment_amount,r.refund_amount,r.net_amount,r.raw_cells,
           u.file_name,u.upload_status,
           v.original_order_date::text AS original_order_date,v.original_date_source,v.period_reporting_status,
+          v.master_or_verified_created_at::time::text AS original_order_time,
           v.include_in_order_month_2026,
           CASE WHEN ${TT_TP_SAMPLE_MASTER_SQL} THEN true ELSE false END AS is_sample_gratis
    FROM erp.tt_tp_finance_import_rows r
@@ -47,6 +48,7 @@ export async function GET(request){
   const statuses=[...new Set(rows.map(row=>row.period_reporting_status||'NEEDS_MAPPING'))];
   return reply({orderNo,channels:[...new Set(rows.map(row=>row.source_channel))],
     originalOrderDate:rows[0]?.original_order_date||null,
+    originalOrderTime:rows[0]?.original_order_time||null,
     originalDateSource:rows[0]?.original_date_source||null,
     periodStatuses:statuses,
     stagingOnly:true,postingStatus:'BELUM_DIPOSTING',...result});

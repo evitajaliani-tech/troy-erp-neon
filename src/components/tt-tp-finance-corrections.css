@@ -88,3 +88,6 @@
 .ttc-month-scroll .ttc-income-table :is(th,td):nth-child(6){font-weight:750}
 .ttc-month-scroll .ttc-count,.ttc-month-scroll .ttc-income-table th:nth-child(5),.ttc-month-scroll table:not(.ttc-income-table) th:nth-child(4){text-align:center}
 .ttc-month-scroll .ttc-income-table tbody tr:hover{background:#f6fafc}
+.ttc-income-table th[aria-sort="ascending"]::after{content:' ↑';color:#205c8f}
+.ttc-income-table .ttc-order-time{color:#536b86;font-size:11px}
+@media(max-width:1300px){.ttc-income-table .ttc-order-time{display:block}}
