@@ -1,5 +1,7 @@
 'use client';
+import {FIRST_ORDER_YEAR,LAST_ORDER_YEAR,validOrderMonth} from '../lib/finance-order-month.mjs';
 
+const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const rupiah=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
 export const money=value=>rupiah.format(Number(value||0));
 export function initialMonth(){
@@ -8,7 +10,25 @@ export function initialMonth(){
 }
 
 export function OrderMonthInput({month,onChange}){
- return <label>Bulan pesanan dibuat <input type="month" min="2026-01" value={month} onChange={e=>onChange(e.target.value)}/></label>;
+ const [currentYear,currentMonth]=initialMonth().split('-');
+ const [year,number]=validOrderMonth(month)?month.split('-'):['',''];
+ // Offer next year in advance and keep links to later reporting periods selectable.
+ const lastYear=Math.min(LAST_ORDER_YEAR,Math.max(Number(currentYear)+1,Number(year)));
+ const years=Array.from({length:lastYear-FIRST_ORDER_YEAR+1},(_,i)=>lastYear-i);
+ return <div className="ttc-period" role="group" aria-label="Periode pesanan dibuat">
+  <label>Bulan pesanan dibuat
+   <select value={number} onChange={e=>onChange((year||currentYear)+'-'+e.target.value)}>
+    {!number&&<option value="" disabled>Pilih bulan</option>}
+    {months.map((name,i)=><option key={name} value={String(i+1).padStart(2,'0')}>{name}</option>)}
+   </select>
+  </label>
+  <label>Tahun
+   <select value={year} onChange={e=>onChange(e.target.value+'-'+(number||currentMonth))}>
+    {!year&&<option value="" disabled>Pilih tahun</option>}
+    {years.map(y=><option key={y} value={y}>{y}</option>)}
+   </select>
+  </label>
+ </div>;
 }
 
 export function MonthHeading({month,onChange}){

@@ -2,6 +2,7 @@ import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {TT_FINANCE_COMPONENT_KEYS,buildTTFinanceComponentTree} from '../../../../lib/tt-tp-finance-components.mjs';
 import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
+import {TT_INCOME_PERIOD_SQL} from '../../../../lib/tt-tp-income-period.mjs';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -9,7 +10,6 @@ export const maxDuration=60;
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 const limit=25;
 
-// Use the same original order date and eligibility as Marketplace Finance.
 // Sum every Income event, then paginate order numbers within the selected month.
 // Undated rows cannot be assigned to a month, including on the review tab.
 const monthSql=`
@@ -17,17 +17,14 @@ const monthSql=`
    SELECT v.upload_id,v.sheet_name,v.excel_row_number,v.order_no,
           v.resolved_channel AS channel_code,v.original_order_date AS order_created_date,
           v.master_or_verified_created_at::time AS order_created_time,
-          v.source_transaction_type,v.period_reporting_status,
+          v.source_transaction_type,v.order_period_status AS period_reporting_status,
           v.gross_amount AS gross,v.fee_amount AS fees,v.adjustment_amount AS adjustments,
           v.net_amount AS net,
-          CASE WHEN v.period_reporting_status <> 'ELIGIBLE_2026' THEN 'unmatched'
+          CASE WHEN v.order_period_status IN ('PENDING_MASTER_SYNC','NEEDS_REVIEW') THEN 'unmatched'
                WHEN v.record_kind='ORDER_ADJUSTMENT' THEN 'adjustments'
                ELSE 'orders' END AS kind
-   FROM erp.v_tt_tp_income_order_period_classification v
-   WHERE v.resolved_channel IN ('TIKTOK_ID','TOKOPEDIA')
-     AND NULLIF(BTRIM(v.order_no),'') IS NOT NULL
-     AND v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC','NEEDS_REVIEW')
-     AND v.original_order_date >= $1::date
+   FROM ${TT_INCOME_PERIOD_SQL} v
+   WHERE v.original_order_date >= $1::date
      AND v.original_order_date < $1::date + INTERVAL '1 month'
  ), by_order AS MATERIALIZED (
    SELECT channel_code,order_no,MIN(order_created_date) AS order_created_date,

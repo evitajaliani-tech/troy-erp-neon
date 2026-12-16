@@ -7,7 +7,7 @@
 .ttc-search{display:flex;gap:12px;align-items:end;flex-wrap:wrap;background:#fff;border:1px solid #e0e7ef;border-radius:13px;padding:18px;margin-bottom:21px;box-shadow:0 3px 10px #24385008}
 .ttc-search label{font-size:11px;color:#687b90;font-weight:750;display:flex;flex-direction:column;gap:7px;min-width:195px;flex:1}
 .ttc-search label:first-child{flex:2}
-.ttc-search input,.ttc-search select{height:40px;width:100%;border-radius:8px;border:1px solid #d8e3ec;font-size:13px;padding:0 12px;color:#283f59;background:#fff}
+.ttc-search input,.ttc-search select,.ttc-period select{height:40px;width:100%;min-width:0;box-sizing:border-box;border-radius:8px;border:1px solid #d8e3ec;font-size:13px;padding:0 12px;color:#283f59;background:#fff}
 .ttc-search button{height:40px;border-radius:8px;background:#294d72;border:1px solid #294d72;color:#fff;padding:0 22px;font-size:12px;font-weight:750;cursor:pointer}
 .ttc-search button:disabled{opacity:.6}
 .ttc-order-card,.ttc-section{background:#fff;border:1px solid #e1e8f1;border-radius:12px;padding:19px;margin-bottom:18px}
@@ -61,9 +61,10 @@
 @media(max-width:700px){.ttc-header{flex-direction:column}.ttc-search label,.ttc-search label:first-child{min-width:100%}.ttc-search button{width:100%}.ttc-totals{grid-template-columns:1fr}.ttc-detail-meta{grid-template-columns:1fr}.ttc-final strong{font-size:18px}.ttc-header h1{font-size:22px}.ttc-event-head{align-items:start}}
 .ttc-page [hidden]{display:none!important}
 .ttc-page .ttc-section-title{flex-wrap:wrap;gap:12px}
-.ttc-month .ttc-section-title label{font-size:12px;color:#536b86;font-weight:650}
-.ttc-month input,.ttc-month button:not(.ttc-order-link){padding:9px 12px;border:1px solid #d8e3ec;background:#fff;border-radius:8px;color:#294d72;font-size:12px}
-.ttc-month input{margin-left:6px}
+.ttc-period{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end;gap:12px;width:min(100%,280px)}
+.ttc-page .ttc-period label{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:12px;color:#536b86;font-weight:650}
+.ttc-period select{cursor:pointer}
+.ttc-month button:not(.ttc-order-link){padding:9px 12px;border:1px solid #d8e3ec;background:#fff;border-radius:8px;color:#294d72;font-size:12px}
 .ttc-month .ttc-tabs,.ttc-month .ttc-pager{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:16px 0}
 .ttc-month .ttc-tabs button[aria-pressed=true]{background:#294d72;color:white;border-color:#294d72}
 .ttc-month .ttc-pager{justify-content:flex-end;margin-bottom:0;font-size:12px}
@@ -81,7 +82,8 @@
 @media(max-width:600px){
  .ttc-page .ttc-section,.ttc-page .ttc-order-card,.ttc-page .ttc-event-head,.ttc-page .ttc-event-body{padding:12px}
  .ttc-page .ttc-order-top,.ttc-page .ttc-final,.ttc-page .ttc-group-sum{flex-wrap:wrap;gap:8px}
- .ttc-month input{margin:4px 0}
+ .ttc-period{width:100%;gap:8px}
+ .ttc-period select{padding:0 7px}
  .ttc-page .ttfc-row{gap:6px;flex-wrap:wrap}
 }
 .ttc-month-scroll .ttc-income-table :is(th,td):nth-child(4){text-align:left;white-space:normal;min-width:132px;max-width:210px;overflow-wrap:anywhere}

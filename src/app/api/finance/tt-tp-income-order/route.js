@@ -3,6 +3,7 @@ import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {groupIncomeFinanceEvents} from '../../../../lib/tt-tp-income-corrections.mjs';
 import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
+import {TT_INCOME_PERIOD_SQL} from '../../../../lib/tt-tp-income-period.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -23,21 +24,19 @@ export async function GET(request){
           r.source_transaction_id,r.related_order_no,r.source_transaction_type,r.record_kind,
           r.gross_amount,r.fee_amount,r.adjustment_amount,r.refund_amount,r.net_amount,r.raw_cells,
           u.file_name,u.upload_status,
-          v.original_order_date::text AS original_order_date,v.original_date_source,v.period_reporting_status,
+          v.original_order_date::text AS original_order_date,v.original_date_source,
+          v.order_period_status AS period_reporting_status,
           v.master_or_verified_created_at::time::text AS original_order_time,
-          v.include_in_order_month_2026,
           CASE WHEN ${TT_TP_SAMPLE_MASTER_SQL} THEN true ELSE false END AS is_sample_gratis
    FROM erp.tt_tp_finance_import_rows r
    JOIN erp.tt_tp_finance_uploads u ON u.upload_id=r.upload_id
-   JOIN erp.v_tt_tp_income_order_period_classification v
+   JOIN ${TT_INCOME_PERIOD_SQL} v
      ON v.upload_id=r.upload_id AND v.sheet_name=r.sheet_name
        AND v.excel_row_number=r.excel_row_number
    LEFT JOIN erp.marketplace_orders o ON o.channel_code=v.resolved_channel AND o.order_no=r.order_no
    LEFT JOIN erp.marketplace_order_amounts a ON a.channel_code=o.channel_code AND a.order_no=o.order_no
-   WHERE r.order_no=$1 AND v.order_no=$1 AND v.resolved_channel IN ('TIKTOK_ID','TOKOPEDIA')
+   WHERE r.order_no=$1 AND v.order_no=$1
      AND ($2::text='' OR v.resolved_channel=$2)
-     AND v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC','NEEDS_REVIEW')
-     AND v.original_order_date >= DATE '2026-01-01'
      AND ($3::date IS NULL OR (v.original_order_date >= $3::date
           AND v.original_order_date < $3::date + INTERVAL '1 month'))
    ORDER BY r.raw_cells->>'Waktu pembayaran pesanan',u.file_name,r.excel_row_number
