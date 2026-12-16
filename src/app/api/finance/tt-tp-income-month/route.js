@@ -1,6 +1,7 @@
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {TT_FINANCE_COMPONENT_KEYS,buildTTFinanceComponentTree} from '../../../../lib/tt-tp-finance-components.mjs';
+import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -9,7 +10,8 @@ const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Contro
 const limit=25;
 
 // Use the same original order date and eligibility as Marketplace Finance.
-// Keep each Income event, including corrections whose source type is still Pesanan.
+// Sum every Income event, then paginate order numbers within the selected month.
+// Undated rows cannot be assigned to a month, including on the review tab.
 const monthSql=`
  WITH scoped AS MATERIALIZED (
    SELECT v.upload_id,v.sheet_name,v.excel_row_number,v.order_no,
@@ -22,14 +24,19 @@ const monthSql=`
                ELSE 'orders' END AS kind
    FROM erp.v_tt_tp_income_order_period_classification v
    WHERE ($2::text='' OR v.resolved_channel=$2)
-     AND v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC',
-                                        'NEEDS_ORDER_DATE_VERIFICATION','NEEDS_REVIEW')
-     AND ((v.original_order_date >= $1::date AND v.original_order_date < $1::date + INTERVAL '1 month')
-          OR (v.original_order_date IS NULL AND v.period_reporting_status <> 'ELIGIBLE_2026'))
+     AND v.resolved_channel IN ('TIKTOK_ID','TOKOPEDIA')
+     AND NULLIF(BTRIM(v.order_no),'') IS NOT NULL
+     AND v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC','NEEDS_REVIEW')
+     AND v.original_order_date >= $1::date
+     AND v.original_order_date < $1::date + INTERVAL '1 month'
+ ), by_order AS MATERIALIZED (
+   SELECT channel_code,order_no,MIN(order_created_date) AS order_created_date,
+          STRING_AGG(DISTINCT source_transaction_type,', ' ORDER BY source_transaction_type) AS source_transaction_type,
+          MIN(period_reporting_status) AS period_reporting_status, COUNT(*)::int AS entry_count,
+          SUM(gross) AS gross,SUM(fees) AS fees,SUM(adjustments) AS adjustments,SUM(net) AS net
+   FROM scoped WHERE kind=$3 GROUP BY channel_code,order_no
  ), page AS (
-   SELECT * FROM scoped WHERE kind=$3
-   ORDER BY order_created_date DESC NULLS LAST,order_no DESC,channel_code,
-            upload_id,sheet_name,excel_row_number
+   SELECT * FROM by_order ORDER BY order_created_date DESC,order_no DESC,channel_code
    LIMIT $4 OFFSET $5
  )
  SELECT
@@ -46,12 +53,10 @@ const monthSql=`
       WHERE s.kind <> 'unmatched' AND kv.key=ANY($6::text[])
       GROUP BY kv.key
    ) c) AS components,
-   (SELECT COUNT(*)::int FROM scoped WHERE kind=$3) AS total,
-   (SELECT COUNT(DISTINCT (channel_code,order_no))::int FROM scoped
-       WHERE kind=$3 AND order_no IS NOT NULL) AS unique_orders,
+   (SELECT COUNT(*)::int FROM by_order) AS total,
+   (SELECT COALESCE(SUM(entry_count),0)::int FROM by_order) AS entries,
    (SELECT COALESCE(jsonb_agg(to_jsonb(p) || jsonb_build_object('status',o.source_status)
-      ORDER BY p.order_created_date DESC NULLS LAST,p.order_no DESC,p.channel_code,
-               p.upload_id,p.sheet_name,p.excel_row_number),'[]'::jsonb)
+      ORDER BY p.order_created_date DESC,p.order_no DESC,p.channel_code),'[]'::jsonb)
     FROM page p LEFT JOIN erp.marketplace_orders o USING(channel_code,order_no)) AS records
 `;
 
@@ -61,7 +66,7 @@ export async function GET(request){
  const p=new URL(request.url).searchParams;
  const month=p.get('month')||'',channel=p.get('channel')||'',kind=p.get('kind')||'orders';
  const offset=Number(p.get('offset')||'0');
- if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month<'2026-01'||month>'2100-12'||
+ if(!validOrderMonth(month)||
     !['','TIKTOK_ID','TOKOPEDIA'].includes(channel)||!['orders','adjustments','unmatched'].includes(kind)||
     !Number.isInteger(offset)||offset<0||offset>100000){
   return reply({error:'Bulan, channel, atau halaman transaksi tidak valid.'},400);

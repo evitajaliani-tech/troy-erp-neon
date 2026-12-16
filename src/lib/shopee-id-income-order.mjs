@@ -4,7 +4,8 @@ import {buildShopeeFinanceHierarchy} from './shopee-finance-hierarchy.mjs';
 // A Seller Fee row can supply the missing XTRA field, never a cash movement.
 export const shopeeIncomeOrderSql = `
  SELECT d.source_row_id::text AS id, d.record_type, d.order_created_date::text AS order_day,
-        d.released_date::text AS released, d.period_mapping_status AS mapping,
+        d.released_date::text AS released,
+        CASE WHEN m.order_no IS NULL THEN 'Belum cocok dengan master' ELSE d.period_mapping_status END AS mapping,
         d.net_cash_effect AS net, d.source_fields AS fields, u.file_name,
         r.source_sheet, r.excel_row_number,
         CASE WHEN d.record_type='ORDER' THEN
@@ -17,9 +18,12 @@ export const shopeeIncomeOrderSql = `
  FROM erp.v_shopee_id_finance_order_created_detail_v1 d
  JOIN erp.shopee_id_income_import_rows r ON r.row_id=d.source_row_id
  JOIN erp.shopee_id_income_uploads u ON u.upload_id=r.upload_id AND u.validation_status='VALIDATED'
+ LEFT JOIN erp.shopee_id_orders m ON m.order_no=d.order_no
+   AND date_trunc('month',m.ordered_at)=date_trunc('month',d.order_created_date::timestamp)
  WHERE d.order_no=$1 AND d.record_type IN ('ORDER','ADJUSTMENT')
-   AND (d.order_created_date >= DATE '2026-01-01' OR
-        (d.order_created_date IS NULL AND d.order_no !~ '^25(0[1-9]|1[0-2])[0-3][0-9]'))
+   AND d.order_created_date >= DATE '2026-01-01'
+   AND ($2::date IS NULL OR (d.order_created_date >= $2::date
+        AND d.order_created_date < $2::date + INTERVAL '1 month'))
  ORDER BY COALESCE(d.released_date,d.file_release_period),u.file_name,r.excel_row_number,r.row_id
  LIMIT 501`;
 

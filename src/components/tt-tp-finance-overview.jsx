@@ -111,7 +111,7 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
  useEffect(()=>{
   if(!expanded||!orderKey||orderCache[orderKey])return;
   const controller=new AbortController();setOrderLoading(true);setOrderError('');
-  const p=new URLSearchParams({orderNo:expanded,channel:channel==='TIKTOK_TOKOPEDIA'?'':channel});
+  const p=new URLSearchParams({orderNo:expanded,month:ym,channel:channel==='TIKTOK_TOKOPEDIA'?'':channel});
   fetch('/api/finance/tt-tp-income-order?'+p.toString(),{cache:'no-store',signal:controller.signal})
    .then(async res=>{const body=await res.json();if(!res.ok)throw Error(body.error||'Detail gagal dimuat.');return body;})
    .then(body=>setOrderCache(old=>({...old,[orderKey]:body})))

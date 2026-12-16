@@ -1,5 +1,6 @@
 import { getPool } from '../../../../lib/db.js';
 import { assertAdmin } from '../../../../lib/guards.js';
+import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,8 +15,8 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const month = searchParams.get('month');
   const kind = searchParams.get('kind') || 'summary';
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month || '')) {
-    return badRequest('Parameter month wajib YYYY-MM.');
+  if (!validOrderMonth(month)) {
+    return badRequest('Pilih bulan pesanan mulai Januari 2026.');
   }
   if (!['summary', 'orders', 'adjustments', 'unmatched'].includes(kind)) {
     return badRequest('Parameter kind tidak dikenal.');
@@ -41,47 +42,43 @@ export async function GET(request) {
       }, { headers: { 'Cache-Control': 'private, no-store' } });
     }
 
-    if (kind === 'unmatched') {
-      const { rows } = await pool.query(
-        `SELECT source_row_id, order_no, record_type, net_cash_effect,
-                period_mapping_status
-         FROM erp.v_shopee_id_finance_order_created_detail_v1
-         WHERE order_created_date IS NULL
-           AND period_mapping_status = 'PERLU_VERIFIKASI_TANGGAL_PESANAN'
-         ORDER BY source_row_id
-         LIMIT $1 OFFSET $2`,
-        [limit, offset]
-      );
-      return Response.json({
-        channel: 'SHOPEE_ID',
-        periodBasis: 'ORDER_CREATED_DATE',
-        records: rows,
-        notice: 'Baris tanpa tanggal pesanan tidak boleh dimasukkan ke bulan pencairan.'
-      }, { headers: { 'Cache-Control': 'private, no-store' } });
-    }
-
-    const recordType = kind === 'orders' ? 'ORDER' : 'ADJUSTMENT';
+    // The view resolves adjustments by their related order number. Its date
+    // is the original order date, even for a release in a later month.
+    // Verification flags a subset of the validated income, never extra cash.
     const { rows } = await pool.query(
-      `SELECT source_row_id, order_no, record_type, order_created_date,
-              file_release_period, net_cash_effect, gross_product, buyer_refund,
-              adjustment_net, fee_admin, fee_payment, fee_processing,
-              fee_platform_total, fee_service_total, period_mapping_status
-       FROM erp.v_shopee_id_finance_order_created_detail_v1
-       WHERE order_created_date >= $1::date
-         AND order_created_date < ($1::date + INTERVAL '1 month')
-         AND record_type = $2
-       ORDER BY order_created_date DESC, source_row_id DESC
-       LIMIT $3 OFFSET $4`,
-      [start, recordType, limit, offset]
+      `WITH monthly AS (
+         SELECT d.*, m.order_no IS NULL AS needs_review
+         FROM erp.v_shopee_id_finance_order_created_detail_v1 d
+         LEFT JOIN erp.shopee_id_orders m
+           ON m.order_no=d.order_no AND m.ordered_at >= $1::timestamp
+           AND m.ordered_at < $1::timestamp + INTERVAL '1 month'
+         WHERE d.order_created_date >= $1::date
+           AND d.order_created_date < $1::date + INTERVAL '1 month'
+           AND NULLIF(BTRIM(d.order_no),'') IS NOT NULL
+           AND d.record_type IN ('ORDER','ADJUSTMENT')
+       ), by_order AS MATERIALIZED (
+         SELECT order_no, MIN(order_created_date) AS order_created_date,
+                COUNT(*)::int AS entry_count, SUM(net_cash_effect) AS net_cash_effect,
+                SUM(buyer_refund) AS buyer_refund,SUM(fee_admin) AS fee_admin,
+                SUM(fee_service_total) AS fee_service_total,SUM(adjustment_net) AS adjustment_net,
+                CASE WHEN COUNT(DISTINCT record_type)>1 THEN 'BOTH' ELSE MIN(record_type) END AS record_type,
+                CASE WHEN BOOL_OR(needs_review) THEN 'Belum cocok dengan master' ELSE 'TERCOCOKKAN' END AS period_mapping_status
+         FROM monthly
+         WHERE CASE $2::text WHEN 'unmatched' THEN needs_review
+                            WHEN 'orders' THEN record_type='ORDER'
+                            ELSE record_type='ADJUSTMENT' END
+         GROUP BY order_no
+       )
+       SELECT COUNT(*)::int AS total, COALESCE(SUM(entry_count),0)::int AS entries,
+              (SELECT COALESCE(jsonb_agg(p ORDER BY p.order_created_date DESC,p.order_no DESC),'[]'::jsonb)
+               FROM (SELECT * FROM by_order ORDER BY order_created_date DESC,order_no DESC
+                     LIMIT $3 OFFSET $4) p) AS records
+       FROM by_order`,
+      [start, kind, limit, offset]
     );
     return Response.json({
-      channel: 'SHOPEE_ID',
-      periodBasis: 'ORDER_CREATED_DATE',
-      month,
-      kind,
-      limit,
-      offset,
-      records: rows
+      channel: 'SHOPEE_ID', periodBasis: 'ORDER_CREATED_DATE',
+      month, kind, limit, offset, ...rows[0]
     }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('TROY_FINANCE_ORDER_CREATED_READ_FAILED', { code: error?.code || 'UNKNOWN' });

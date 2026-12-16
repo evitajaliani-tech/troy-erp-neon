@@ -7,10 +7,14 @@ export function initialMonth(){
  return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;
 }
 
+export function OrderMonthInput({month,onChange}){
+ return <label>Bulan pesanan dibuat <input type="month" min="2026-01" value={month} onChange={e=>onChange(e.target.value)}/></label>;
+}
+
 export function MonthHeading({month,onChange}){
  return <div className="ttc-section-title">
   <h2>Telusuri pesanan per bulan</h2>
-  <label>Bulan pesanan dibuat <input type="month" min="2026-01" value={month} onChange={e=>onChange(e.target.value)}/></label>
+  <OrderMonthInput month={month} onChange={onChange}/>
  </div>;
 }
 
@@ -29,6 +33,10 @@ export function MonthTabs({kind,onChange}){
   {[['orders','Pesanan & Pencairan'],['adjustments','Penyesuaian'],['unmatched','Perlu Verifikasi']].map(([id,label])=>
    <button key={id} type="button" aria-pressed={kind===id} onClick={()=>onChange(id)}>{label}</button>)}
  </nav>;
+}
+
+export function OrderCounts({orders,entries}){
+ return <p className="ttc-muted">{Number(orders).toLocaleString('id-ID')} pesanan unik · {Number(entries).toLocaleString('id-ID')} baris Income</p>;
 }
 
 export function MonthPager({busy,offset,count,total,onChange}){
