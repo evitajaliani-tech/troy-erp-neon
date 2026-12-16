@@ -1,115 +1,158 @@
 'use client';
-import {useCallback,useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
-import TikTokFinanceComponentTree from './tt-tp-finance-component-tree.jsx';
+import MarketplaceChoice,{SHOPEE,TIKTOK} from './marketplace-choice.jsx';
+import FinanceComponentTree from './tt-tp-finance-component-tree.jsx';
+import ShopeeFinanceMonth from './shopee-finance-month.jsx';
+
 const money=value=>'Rp'+Math.abs(Number(value||0)).toLocaleString('id-ID',{maximumFractionDigits:2});
-const signed=value=>Number(value||0)<0?'-'+money(value):Number(value||0)>0?'+'+money(value):money(value);
+const signed=value=>Number(value)<0?'-'+money(value):Number(value)>0?'+'+money(value):money(value);
 const date=value=>{
  if(!value)return '—';
  const raw=String(value).slice(0,10).replaceAll('/','-');
- const parts=raw.split('-');
- if(parts.length!==3)return String(value);
- return parts[2]+'/'+parts[1]+'/'+parts[0];
+ return /^\d{4}-\d{2}-\d{2}$/.test(raw)?raw.split('-').reverse().join('/'):String(value);
 };
-const sum=(a,b)=>Number(a||0)+Number(b||0);
-function Components({title,items,description}){
- if(!items?.length)return null;
- return <details className="ttc-subgroup">
-  <summary>{title}<small>{items.length} komponen</small></summary>
-  {description&&<p className="ttc-muted">{description}</p>}
-  <div>{items.map(x=><div key={x.label} className="ttc-line"><span>{x.label}</span><span className={x.amount<0?'ttc-neg':'ttc-pos'}>{signed(x.amount)}</span></div>)}</div>
- </details>;
-}
-function EventDetail({event,index,prefix,defaultOpen=false}){
- return <details className="ttc-event" open={defaultOpen?true:undefined}>
+function EventDetail({event,index,prefix,shopee}){
+ const fields=shopee?[
+  ['Jenis transaksi',event.transactionType],
+  ['Tanggal pesanan',date(event.orderSourceDate)],
+  ['Posisi sumber',event.sheetName+' · baris '+event.excelRowNumber],
+  ['Tanggal dana dilepas',date(event.sourcePaymentDate)],
+  ...(event.adjustmentDate?[['Tanggal penyesuaian',date(event.adjustmentDate)]]:[]),
+  ...(event.reason?[['Alasan penyesuaian',event.reason]]:[])
+ ]:[
+  ['ID Pesanan/Penyesuaian',event.sourceTransactionId],
+  ['Jenis transaksi sumber',event.transactionType],
+  ['Posisi sumber',event.sheetName+' · baris '+event.excelRowNumber],
+  ['Tanggal pada baris Income',date(event.orderSourceDate)]
+ ];
+ return <details className="ttc-event" open={index===0?true:undefined}>
   <summary className="ttc-event-head">
    <span className="ttc-expand-icon" aria-hidden="true">▸</span>
-   <span className="ttc-event-name"><strong>{prefix} {index+1} · {event.label}</strong><small>{event.fileName||'Sumber Income'} · Waktu pembayaran sumber: {date(event.sourcePaymentDate)}</small></span>
+   <span className="ttc-event-name"><strong>{prefix} {index+1} · {event.label}</strong>
+    <small>{event.fileName||'Sumber Income'}{event.sourcePaymentDate&&' · '+date(event.sourcePaymentDate)}</small>
+   </span>
    <strong className="ttc-event-net">{signed(event.net)}</strong>
   </summary>
   <div className="ttc-event-body">
-   <div className="ttc-detail-meta">
-    <div><span>ID Pesanan/Penyesuaian</span><strong>{event.sourceTransactionId||'—'}</strong></div>
-    <div><span>Jenis transaksi sumber</span><strong>{event.transactionType||'—'}</strong></div>
-    <div><span>Posisi sumber</span><strong>{event.sheetName} · baris {event.excelRowNumber}</strong></div>
-    <div><span>Tanggal pada baris Income</span><strong>{date(event.orderSourceDate)}</strong></div>
-   </div>
-   <TikTokFinanceComponentTree tree={event.componentTree} heading="Detail Komponen Keuangan – Seller Center"/>
-   {!event.reconciled&&<p className="ttc-error">Nominal detail ini tidak seimbang dengan Total Pendapatan + Total Biaya + Penyesuaian.</p>}
+   <div className="ttc-detail-meta">{fields.map(([label,value])=><div key={label}><span>{label}</span><strong>{value||'—'}</strong></div>)}</div>
+   <FinanceComponentTree tree={event.componentTree} heading={shopee?'Komponen Keuangan Shopee ID':'Detail Komponen Keuangan – Seller Center'}
+      warning={shopee?'Selisih komponen terhadap neto sumber sebesar '+signed(event.gap)+'. Periksa file Penghasilan.':undefined}/>
+   {event.recovered&&<p className="ttc-notice">Rincian Gratis Ongkir XTRA dilengkapi dari Seller Fee.</p>}
+   {shopee&&event.compensation!==0&&<p className="ttc-notice">Kompensasi pada sumber {signed(event.compensation)}. Nilai ini sudah diperhitungkan dalam dana neto.</p>}
   </div>
  </details>;
 }
-export default function TikTokTokopediaFinanceCorrections(){
+
+function OrderResult({data,shopee}){
+ const correction=shopee?'Penyesuaian':'Koreksi';
+ const sections=[
+  ['Transaksi Utama','Transaksi',data.primary,data.primaryTotals.net],
+  [shopee?'Penyesuaian':'Kumpulan Koreksi',correction,data.corrections,data.correctionTotals.net]
+ ];
+ return <>
+  <section className="ttc-order-card">
+   <div className="ttc-order-top"><div><small>Nomor pesanan terkait</small><h2>{data.orderNo}</h2></div>
+    <span className="ttc-chip">{shopee?'Shopee ID':data.channels?.map(c=>c==='TIKTOK_ID'?'TikTok':'Tokopedia').join(' & ')||'—'}</span>
+   </div>
+   <div className="ttc-order-meta">
+    <span>Tanggal pesanan asli <b>{date(data.originalOrderDate)}</b></span>
+    <span>Jumlah transaksi <b>{data.eventCount}</b></span>
+    <span>{correction} <b>{data.correctionCount}</b></span>
+    <span>Status periode <b>{data.periodStatuses?.join(', ')||'—'}</b></span>
+   </div>
+   <div className="ttc-totals">
+    <div><small>Transaksi utama (net)</small><strong>{signed(data.primaryTotals.net)}</strong></div>
+    <div><small>{shopee?'Total penyesuaian (net)':'Total kumpulan koreksi (net)'}</small><strong>{signed(data.correctionTotals.net)}</strong></div>
+    <div><small>{shopee?'Total Penghasilan':'Total dana penyelesaian'}</small><strong>{signed(data.totals.net)}</strong></div>
+   </div>
+   {!shopee&&<p className="ttc-notice">Pratinjau dari file Income. Transaksi belum diposting ke Laba Rugi atau Buku Besar.</p>}
+  </section>
+  {!data.uniqueEvents&&<p role="alert" className="ttc-error">Ada posisi baris transaksi duplikat. Periksa sumber sebelum menggunakan total.</p>}
+  {!data.allReconciled&&<p role="alert" className="ttc-error">Ada transaksi dengan komponen nominal belum cocok.</p>}
+  {sections.map(([title,prefix,events,net])=><section className="ttc-section" key={title}>
+   <div className="ttc-section-title"><h2>{title}</h2><span>{events.length} transaksi</span></div>
+   {!events.length&&<p className="ttc-muted">Tidak ada {title.toLowerCase()} terkait pada file Income.</p>}
+   {events.map((event,index)=><EventDetail key={event.id} event={event} index={index} prefix={prefix} shopee={shopee}/>)}
+   <div className="ttc-group-sum"><span>Subtotal {title.toLowerCase()}</span><strong>{signed(net)}</strong></div>
+  </section>)}
+  <div className="ttc-final"><span>Total dana diterima seluruh transaksi</span><strong>{signed(data.totals.net)}</strong></div>
+ </>;
+}
+
+function Lookup({shopee,orderNo,channel}){
+ const [data,setData]=useState(null),[error,setError]=useState('');
+ useEffect(()=>{
+  const controller=new AbortController();
+  const endpoint=shopee?'shopee-id-order':'tt-tp-income-order';
+  const params=new URLSearchParams({orderNo});
+  if(!shopee&&channel)params.set('channel',channel);
+  fetch('/api/finance/'+endpoint+'?'+params,{signal:controller.signal,cache:'no-store'})
+   .then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Rincian gagal dimuat.');return body;})
+   .then(body=>{if(!controller.signal.aborted)setData(body);})
+   .catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+  return ()=>controller.abort();
+ },[shopee,orderNo,channel]);
+ if(error)return <p role="alert" className="ttc-error">{error}</p>;
+ if(!data)return <p role="status" className="ttc-muted">Memuat transaksi...</p>;
+ if(!data.eventCount)return <p role="status" className="ttc-section">Belum ada transaksi Income untuk pesanan {orderNo}. Periksa marketplace dan nomor pesanan.</p>;
+ return <OrderResult data={data} shopee={shopee}/>;
+}
+
+export default function FinanceOrderDetail(){
  const params=useSearchParams();
- const fromUrl=params.get('orderNo');
- const initialOrder=/^\d{16,22}$/.test(fromUrl||'')?fromUrl:'587106139595637862';
- const initialChannel=['TIKTOK_ID','TOKOPEDIA'].includes(params.get('channel'))?params.get('channel'):'';
- const [typed,setTyped]=useState(initialOrder);
- const [channel,setChannel]=useState(initialChannel);
- const [query,setQuery]=useState({orderNo:initialOrder,channel:initialChannel});
- const [data,setData]=useState(null);
- const [busy,setBusy]=useState(false);
- const [error,setError]=useState('');
- const fetchData=useCallback(async(controller)=>{
-  setBusy(true);setError('');
-  try{
-   const response=await fetch('/api/finance/tt-tp-income-order?orderNo='+encodeURIComponent(query.orderNo)+'&channel='+encodeURIComponent(query.channel),{signal:controller.signal,cache:'no-store'});
-   const json=await response.json();
-   if(!response.ok)throw Error(json.error||'Data rincian tidak tersedia.');
-   setData(json);
-  }catch(err){if(err.name!=='AbortError'){setError(err.message||'Rincian gagal dimuat.');setData(null);}}
-  finally{if(!controller.signal.aborted)setBusy(false);}
- },[query]);
- useEffect(()=>{const controller=new AbortController();fetchData(controller);return()=>controller.abort();},[fetchData]);
- function submit(e){e.preventDefault();const orderNo=typed.trim();if(!/^\d{16,22}$/.test(orderNo)){setError('Nomor pesanan harus terdiri dari 16–22 digit.');return;}setQuery({orderNo,channel});}
- return <div className="ttc-page">
+ const market=params.get('marketplace')===TIKTOK?TIKTOK:SHOPEE;
+ const shopee=market===SHOPEE;
+ const orderNo=params.get('orderNo')||'';
+ const channel=!shopee&&['TIKTOK_ID','TOKOPEDIA'].includes(params.get('channel'))?params.get('channel'):'';
+ const [typed,setTyped]=useState(orderNo),[source,setSource]=useState(channel);
+ const [error,setError]=useState(''),[retry,setRetry]=useState(0);
+ const [browsed,setBrowsed]=useState(shopee&&!orderNo);
+ const top=useRef(null);
+ useEffect(()=>{
+  setTyped(orderNo);setSource(channel);setError('');
+  if(shopee&&!orderNo)setBrowsed(true);
+ },[market,orderNo,channel,shopee]);
+ function navigate(next,no='',scope=''){
+  const p=new URLSearchParams({marketplace:next});
+  if(no)p.set('orderNo',no);
+  if(scope)p.set('channel',scope);
+  if(next===market&&no===orderNo&&scope===channel)setRetry(n=>n+1);
+  else window.history.pushState(null,'','/finance/rincian-keuangan?'+p);
+  setError('');setTyped(no);setSource(scope);
+ }
+ function submit(e){
+  e.preventDefault();
+  const id=typed.trim().toUpperCase();
+  if(shopee?!/^[A-Z0-9-]{8,50}$/.test(id):!/^\d{16,22}$/.test(id)){
+   setError(shopee?'Masukkan nomor pesanan Shopee ID yang valid.':'Nomor pesanan TikTok atau Tokopedia harus terdiri dari 16–22 digit.');return;
+  }
+  navigate(market,id,source);
+ }
+ return <div className="ttc-page" ref={top}>
   <header className="ttc-header">
-   <div><p className="ttc-kicker">FINANCE / MARKETPLACE FINANCE / TIKTOK & TOKOPEDIA</p>
-    <h1>Rincian Keuangan TikTok–Tokopedia</h1>
-    <p>Satu nomor pesanan dapat mempunyai transaksi utama dan beberapa koreksi dari bulan Income berbeda.</p></div>
-   <span className="ttc-source">Neon PostgreSQL · Data Income</span>
+   <div><h1>Rincian Keuangan {shopee?'Shopee ID':'TikTok–Tokopedia'}</h1>
+    <p>{shopee?'Cari pencairan dan penyesuaian satu pesanan di seluruh periode penghasilan.':'Cari transaksi utama dan koreksi satu pesanan di seluruh periode Income.'}</p>
+   </div>
   </header>
   <form className="ttc-search" onSubmit={submit}>
    <label>Nomor Pesanan
-    <input value={typed} onChange={e=>setTyped(e.target.value)} inputMode="numeric" placeholder="Cari 18 digit nomor pesanan" aria-label="Cari nomor pesanan"/>
+    <input value={typed} onChange={e=>setTyped(e.target.value)} inputMode={shopee?'text':'numeric'} maxLength={shopee?50:22}
+     placeholder={shopee?'Masukkan nomor pesanan Shopee':'Masukkan nomor pesanan TikTok atau Tokopedia'} aria-label="Cari nomor pesanan" required/>
    </label>
-   <label>Channel
-    <select value={channel} onChange={e=>setChannel(e.target.value)}>
-     <option value="">TikTok & Tokopedia</option>
-     <option value="TIKTOK_ID">TikTok</option>
-     <option value="TOKOPEDIA">Tokopedia</option>
+   <MarketplaceChoice value={market} onChange={next=>navigate(next)}/>
+   {!shopee&&<label>Channel dalam file
+    <select value={source} onChange={e=>setSource(e.target.value)}>
+     <option value="">Semua channel</option><option value="TIKTOK_ID">TikTok</option><option value="TOKOPEDIA">Tokopedia</option>
     </select>
-   </label>
-   <button type="submit" disabled={busy}>{busy?'Memeriksa...':'Cari Rincian'}</button>
+   </label>}
+   <button type="submit">Cari Rincian</button>
   </form>
   {error&&<p role="alert" className="ttc-error">{error}</p>}
-  {busy&&<p role="status" className="ttc-muted">Membaca transaksi Income dari Neon...</p>}
-  {data&&!busy&&<>
-   <section className="ttc-order-card">
-    <div className="ttc-order-top"><div><small>Nomor pesanan terkait</small><h2>{data.orderNo}</h2></div><span className="ttc-chip">{data.channels?.map(c=>c==='TIKTOK_ID'?'TikTok':'Tokopedia').join(' & ')||'—'}</span></div>
-    <div className="ttc-order-meta"><span>Tanggal pesanan asli <b>{date(data.originalOrderDate)}</b></span><span>Jumlah transaksi <b>{data.eventCount}</b></span><span>Koreksi <b>{data.correctionCount}</b></span><span>Status periode <b>{data.periodStatuses?.join(', ')||'—'}</b></span></div>
-    <div className="ttc-totals">
-     <div><small>Transaksi utama (net)</small><strong>{signed(data.primaryTotals.net)}</strong></div>
-     <div><small>Total kumpulan koreksi (net)</small><strong>{signed(data.correctionTotals.net)}</strong></div>
-     <div><small>Total dana penyelesaian</small><strong>{signed(data.totals.net)}</strong></div>
-    </div>
-    <p className="ttc-notice">Pratinjau rekonsiliasi dari file Income. Belum diposting ke Laba Rugi atau Buku Besar. Semua transaksi tetap dihitung satu kali per baris sumber.</p>
-   </section>
-   {!data.uniqueEvents&&<p role="alert" className="ttc-error">Ada posisi baris transaksi duplikat. Periksa sumber sebelum menggunakan total.</p>}
-   {!data.allReconciled&&<p role="alert" className="ttc-error">Ada transaksi dengan komponen nominal belum cocok.</p>}
-   <section className="ttc-section">
-    <div className="ttc-section-title"><h2>Transaksi Utama</h2><span>{data.primary?.length||0} transaksi</span></div>
-    {!data.primary?.length&&<p className="ttc-muted">Belum ada transaksi utama pada sumber Income.</p>}
-    {data.primary?.map((event,i)=><EventDetail key={event.id} event={event} index={i} prefix="Transaksi" defaultOpen={i===0}/>)}
-    <div className="ttc-group-sum"><span>Subtotal transaksi utama</span><strong>{signed(data.primaryTotals.net)}</strong></div>
-   </section>
-   <section className="ttc-section">
-    <div className="ttc-section-title"><h2>Kumpulan Koreksi</h2><span>{data.correctionCount||0} transaksi</span></div>
-    {!data.corrections?.length&&<p className="ttc-muted">Tidak ada koreksi tambahan pada file Income yang sudah diunggah.</p>}
-    {data.corrections?.map((event,i)=><EventDetail key={event.id} event={event} index={i} prefix="Koreksi" defaultOpen={i===0}/>)}
-    <div className="ttc-group-sum"><span>Subtotal seluruh koreksi</span><strong>{signed(data.correctionTotals.net)}</strong></div>
-   </section>
-   <div className="ttc-final"><span>Total dana diterima seluruh transaksi</span><strong>{signed(sum(data.primaryTotals.net,data.correctionTotals.net))}</strong></div>
-  </>}
+  {orderNo&&shopee&&<button type="button" className="ttc-order-link ttc-back" onClick={()=>navigate(SHOPEE)}>Lihat daftar per bulan</button>}
+  {orderNo&&<Lookup key={[market,orderNo,channel,retry].join(':')} orderNo={orderNo} channel={channel} shopee={shopee}/>}
+  {shopee&&browsed&&<div hidden={Boolean(orderNo)}><ShopeeFinanceMonth onSelect={no=>{
+   navigate(SHOPEE,no);top.current?.scrollIntoView({block:'start'});
+  }}/></div>}
  </div>;
 }

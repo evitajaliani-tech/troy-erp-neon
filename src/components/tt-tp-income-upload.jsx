@@ -19,7 +19,7 @@ async function requestApi(action,body){
  return json;
 }
 
-export default function TikTokTokopediaIncomeUpload(){
+export default function TikTokTokopediaIncomeUpload({onBusyChange}){
  const [sourceScope,setSourceScope]=useState('MIXED');
  const [preview,setPreview]=useState(null);
  const [history,setHistory]=useState([]);
@@ -28,6 +28,7 @@ export default function TikTokTokopediaIncomeUpload(){
  const [phase,setPhase]=useState('');
  const [error,setError]=useState('');
  const [completed,setCompleted]=useState(null);
+ useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  async function loadHistory(){
   try{const res=await fetch('/api/finance/tt-tp-income-import',{cache:'no-store'});
     if(!res.ok)throw Error('Riwayat belum tersedia.');
@@ -103,8 +104,7 @@ export default function TikTokTokopediaIncomeUpload(){
  }
  return <div className="iu-page ttf-page">
   <div className="iu-heading">
-   <div><p className="iu-eyebrow">FINANCE / MARKETPLACE FINANCE / TIKTOK & TOKOPEDIA</p>
-    <h1>Upload Pencairan TikTok & Tokopedia</h1>
+   <div><h2>Penghasilan TikTok &amp; Tokopedia</h2>
     <p>Impor sumber pencairan / settlement dari satu Seller Center TikTok–Tokopedia, tanpa mengubah data pesanan atau menghitung biaya dua kali.</p></div>
    <span className="iu-badge">Neon PostgreSQL · IDR</span>
   </div>
@@ -121,7 +121,7 @@ export default function TikTokTokopediaIncomeUpload(){
      <span>Pilih laporan pencairan (.xlsx, .xls atau .csv)</span>
      <input id="ttf-file" type="file" accept=".xlsx,.xls,.csv" disabled={busy} onChange={handleFile}/>
    </label>
-   <p className="iu-hint">Maksimal 60 MB dan 200.000 baris per file. Jika jumlahnya lebih besar, unggah file per periode/part. File OrderSKUList untuk pesanan diupload melalui <Link href="/sales/marketplace-orders/tiktok-tokopedia">Marketplace Orders TikTok Tokopedia</Link>.</p>
+   <p className="iu-hint">Maksimal 60 MB dan 200.000 baris per file. Jika jumlahnya lebih besar, unggah file per periode/part. Untuk file OrderSKUList, pilih Upload Master Pesanan.</p>
   </section>
   {error&&<div className="iu-error" role="alert">{error}</div>}
   {preview&&<section className="iu-card">
@@ -194,6 +194,6 @@ export default function TikTokTokopediaIncomeUpload(){
     </tr>):<tr><td colSpan={6}>Belum ada file pencairan yang diunggah.</td></tr>}</tbody>
    </table></div>
   </section>
-  <div className="ttf-footer-links"><Link href="/finance/marketplace-finance">Kembali ke Marketplace Finance</Link> · <Link href="/sales/marketplace-orders/tiktok-tokopedia">Upload Master Pesanan TikTok Tokopedia</Link></div>
+  <div className="ttf-footer-links"><Link href="/finance/marketplace-finance">Kembali ke Marketplace Finance</Link></div>
  </div>;
 }

@@ -41,7 +41,7 @@ async function api(action,body={}){
  if(!r.ok)throw Error(json.error||'Koneksi upload gagal');
  return json;
 }
-export default function ShopeeIncomeUpload(){
+export default function ShopeeIncomeUpload({onBusyChange}){
  const [preview,setPreview]=useState(null);
  const [busy,setBusy]=useState(false);
  const [progress,setProgress]=useState(0);
@@ -50,6 +50,7 @@ export default function ShopeeIncomeUpload(){
  const [done,setDone]=useState(null);
  const [history,setHistory]=useState([]);
  const [savedRules,setSavedRules]=useState([]);
+ useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  async function historyLoad(){
   try{const r=await fetch('/api/finance/shopee-income-import',{cache:'no-store'});
     if(r.ok){const d=await r.json();setHistory(d.uploads||[]);}
@@ -123,8 +124,7 @@ export default function ShopeeIncomeUpload(){
  }
  return <div className="iu-page">
   <div className="iu-heading">
-   <div><p className="iu-eyebrow">FINANCE / MARKETPLACE FINANCE / SHOPEE ID</p>
-    <h1>Upload Data Pencairan Shopee ID</h1>
+   <div><h2>Penghasilan Shopee ID</h2>
     <p>Impor laporan <b>Income.sudah dilepas</b> Shopee Indonesia. Data harus tervalidasi sebelum dipakai untuk laporan keuangan.</p>
    </div><span className="iu-badge">Validasi sebelum laporan</span>
   </div>

@@ -47,10 +47,10 @@ export default function ShopeeMappingManager(){
  const active=rules.filter(x=>x.status==='ACTIVE');const pending=reviews.filter(x=>x.review_status==='PENDING');
  const rows=showAll?active:active.slice(0,20);
  return <div style={{maxWidth:1160,margin:'0 auto',padding:'12px 6px 60px',color:'#18283e'}}>
-  <p style={{fontSize:12,letterSpacing:1.3,fontWeight:700,color:'#557289'}}>FINANCE / MARKETPLACE FINANCE / DYNAMIC MAPPING</p>
+  <p style={{fontSize:12,letterSpacing:1.3,fontWeight:700,color:'#557289'}}>FINANCE / MASTER MAPPING PENCAIRAN</p>
   <h1 style={{fontSize:29,margin:'12px 0'}}>Master Mapping Pencairan Shopee ID</h1>
   <p style={{color:'#536377',lineHeight:1.6}}>Mapping berversi yang mengikuti perubahan kolom Excel Shopee. Pratinjau tidak menyimpan pesanan ataupun mengubah transaksi yang sudah tervalidasi.</p>
-  <p><Link href="/finance/marketplace-finance/upload/shopee-id" style={{color:'#126e80'}}>Kembali ke Upload Pencairan Shopee ID</Link></p>
+  <p><Link href="/upload/master-pencairan?marketplace=shopee-id" style={{color:'#126e80'}}>Kembali ke Upload Pencairan Shopee ID</Link></p>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:12,margin:'20px 0'}}>
    {[['Aturan Aktif',fmt(active.length)],['Perlu Verifikasi',fmt(pending.length)],['Marketplace','Shopee Indonesia']].map(([k,v])=><div key={k} style={{border:'1px solid #dce3ed',borderRadius:12,padding:18,background:'#fff'}}><div style={{fontSize:12,color:'#63768a'}}>{k}</div><strong style={{fontSize:22}}>{v}</strong></div>)}
   </div>

@@ -18,11 +18,11 @@ function Node({node,level=0,open=false}){
    :<>{row}{node.note&&<p className="ttfc-note" style={{marginLeft:Math.min((level+1)*18+10,76)}}>{node.note}</p>}</>}
  </div>;
 }
-export default function TikTokFinanceComponentTree({tree,expandAll=false,heading=null}){
+export default function TikTokFinanceComponentTree({tree,expandAll=false,heading=null,warning}){
  if(!tree?.sections?.length)return null;
  return <div className="ttfc-tree">
   {heading&&<h3>{heading}</h3>}
   {tree.sections.map((n,i)=><Node key={n.key+':'+i} node={n} open={expandAll || i<2}/>)}
-  {!tree.reconciled&&<p className="ttfc-warning-note">Total Pendapatan + Total Biaya + Penyesuaian belum sama dengan Dana Diterima. Periksa sumber Income.</p>}
+  {!tree.reconciled&&<p className="ttfc-warning-note">{warning||'Total Pendapatan + Total Biaya + Penyesuaian belum sama dengan Dana Diterima. Periksa sumber Income.'}</p>}
  </div>;
 }

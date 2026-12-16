@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 const HDR=["Order ID","Order Status","Order Substatus","Cancelation/Return Type","Normal or Pre-order","SKU ID","Seller SKU","Product Name","Variation","Quantity","Sku Quantity of return","SKU Unit Original Price","SKU Subtotal Before Discount","SKU Platform Discount","SKU Seller Discount","SKU Subtotal After Discount","Shipping Fee After Discount","Original Shipping Fee","Shipping Fee Seller Discount","Shipping Fee Platform Discount","Distance Shipping Fee","Distance Fee","Order Refund Amount","Payment platform discount","Buyer Service Fee","Handling Fee","Shipping Insurance","Item Insurance","Order Amount","Created Time","Paid Time","RTS Time","Shipped Time","Delivered Time","Cancelled Time","Cancel By","Cancel Reason","Fulfillment Type","Warehouse Name","Tracking ID","Delivery Option","Shipping Provider Name","Buyer Message","Buyer Username","Recipient","Phone #","Zipcode","Country","Province","Regency and City","Districts","Villages","Detail Address","Additional address information","Payment Method","Weight(kg)","Product Category","Package ID","Purchase Channel","Seller Note","Checked Status","Checked Marked by","Tokopedia Invoice Number","Order Channel","Creator Handle"];
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const str=v=>v==null?'':String(v).trim();
@@ -50,8 +50,9 @@ async function send(body){
  if(!response.ok)throw Error(data.error||'Proses impor tidak berhasil.');
  return data;
 }
-export default function MarketUpload({onSaved}){
- const [open,setOpen]=useState(false),[files,setFiles]=useState([]),[progress,setProgress]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[batch,setBatch]=useState(null),[preview,setPreview]=useState(null),[confirmOverride,setConfirmOverride]=useState(false),[done,setDone]=useState(null);
+export default function MarketUpload({onSaved,initialOpen=false,onBusyChange}){
+ const [open,setOpen]=useState(initialOpen),[files,setFiles]=useState([]),[progress,setProgress]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState(''),[batch,setBatch]=useState(null),[preview,setPreview]=useState(null),[confirmOverride,setConfirmOverride]=useState(false),[done,setDone]=useState(null);
+ useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  function clear(){setProgress(0);setMessage('');setError('');setBatch(null);setPreview(null);setConfirmOverride(false);setDone(null);}
  async function upload(){
   clear();setBusy(true);

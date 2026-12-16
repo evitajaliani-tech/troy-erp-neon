@@ -63,7 +63,7 @@ function OrderDetails({data,loading,error,orderNo,channel}){
  if(!data)return null;
  return <div className="sf-tt-inline-detail">
   <div className="sf-tt-detail-title"><b>Detail Transaksi & Kumpulan Koreksi</b>
-    <Link href={'/finance/marketplace-finance/tiktok-tokopedia?orderNo='+encodeURIComponent(orderNo)+'&channel='+encodeURIComponent(channel)}>Lihat halaman lengkap</Link></div>
+    <Link href={'/finance/rincian-keuangan?marketplace=tiktok-tokopedia&orderNo='+encodeURIComponent(orderNo)+'&channel='+encodeURIComponent(channel)}>Lihat halaman lengkap</Link></div>
   <div className="sf-tt-detail-facts">
    <span>Transaksi utama <b>{rupiah(data.primaryTotals?.net)}</b></span>
    <span>Kumpulan koreksi <b>{rupiah(data.correctionTotals?.net)}</b></span>

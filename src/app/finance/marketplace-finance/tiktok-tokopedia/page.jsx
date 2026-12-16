@@ -1,13 +1,9 @@
-import AppShell from '../../../../components/erp-shell.jsx';
-import {Suspense} from 'react';
-import TikTokTokopediaFinanceCorrections from '../../../../components/tt-tp-finance-corrections.jsx';
-import '../../../../components/tt-tp-finance-corrections.css';
-import '../../../../components/tt-tp-finance-component-tree.css';
-export const metadata={title:'Rincian & Kumpulan Koreksi TikTok Tokopedia | TROY ERP'};
-export default function Page(){
- return <AppShell crumbs={[
-  {label:'Finance',href:'/finance'},
-  {label:'Marketplace Finance',href:'/finance/marketplace-finance'},
-  {label:'TikTok & Tokopedia – Kumpulan Koreksi'}
- ]}><Suspense fallback={<p>Memuat rincian TikTok–Tokopedia...</p>}><TikTokTokopediaFinanceCorrections/></Suspense></AppShell>;
+import {redirect} from 'next/navigation';
+
+export default async function Page({searchParams}){
+ const {orderNo,channel}=await searchParams;
+ const params=new URLSearchParams({marketplace:'tiktok-tokopedia'});
+ if(typeof orderNo==='string')params.set('orderNo',orderNo);
+ if(channel==='TIKTOK_ID'||channel==='TOKOPEDIA')params.set('channel',channel);
+ redirect('/finance/rincian-keuangan?'+params);
 }

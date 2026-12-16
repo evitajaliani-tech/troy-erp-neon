@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import ShopeeOrderBreakdown from './shopee-id-order-breakdown.jsx';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { buildShopeeFinanceHierarchy, buildShopeeFinanceParentCards } from '../lib/shopee-finance-hierarchy.mjs';
@@ -226,7 +227,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
        <thead><tr><th>Nomor Pesanan</th><th>Tanggal Pesanan</th><th>Pencairan</th><th>Jenis</th><th>Pendapatan Bruto</th><th>Biaya Platform</th><th>Promo XTRA</th><th>Ongkir XTRA</th><th>Refund</th><th>Dana Net</th><th>Detail</th></tr></thead>
        <tbody>{rows.length===0&&!detailLoading?<tr><td colSpan={11} className="sf-empty">Tidak ada transaksi untuk filter ini.</td></tr>:rows.map(r=><Fragment key={r.id}>
         <tr key={r.id}>
-         <td className="sf-order-no">{r.orderNo||'—'}</td>
+         <td className="sf-order-no">{r.orderNo?<Link href={'/finance/rincian-keuangan?marketplace=shopee-id&orderNo='+encodeURIComponent(r.orderNo)} title="Lihat rincian keuangan per pesanan" style={{textDecoration:'underline',textUnderlineOffset:3}}>{r.orderNo}</Link>:'—'}</td>
          <td>{tanggal(r.orderCreatedDate)}</td>
          <td>{tanggal(r.releasedDate)||'—'}</td>
          <td><span className="sf-type">{r.recordType==='ADJUSTMENT'?'Penyesuaian':'Pencairan'}</span></td>

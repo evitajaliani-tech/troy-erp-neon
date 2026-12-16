@@ -8,3 +8,14 @@
 .erp-finance-child-icon{width:18px;text-align:center;font-size:16px;color:#7e94ae}
 .erp-finance-child.is-active .erp-finance-child-icon{color:white}
 .erp-finance-parent:focus-visible,.erp-finance-child:focus-visible{outline:2px solid #a9c8ea;outline-offset:2px}
+.erp-nav .erp-finance-nav{margin-top:10px;padding-top:9px}
+.erp-nav .erp-finance-child{gap:7px;line-height:1.4;padding:8px 8px 8px 19px}
+.erp-nav .erp-finance-child-icon{width:14px;flex-shrink:0}
+.erp-nav .erp-finance-parent.is-parent-active{color:white}
+@media(max-width:740px){
+ .erp-side .erp-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .erp-nav .erp-finance-nav{margin:0;padding-top:5px;min-width:0}
+ .erp-nav .erp-finance-child{padding-left:5px;gap:4px}
+ .erp-nav .erp-nav-heading .erp-nav-item{min-width:0}
+ .erp-main-wrap .erp-breadcrumb{flex-wrap:wrap}
+}

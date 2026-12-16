@@ -1,5 +1,5 @@
 'use client';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {HEADERS} from '../lib/columns.js';
 const CHUNK=200;
 const fmt=v=>Number(v||0).toLocaleString('id-ID');
@@ -72,8 +72,8 @@ async function request(payload,url='/api/shopee/smart'){
  if(!res.ok)throw Error(data.error||'Smart Import gagal');
  return data;
 }
-export default function ShopeeUpload({available,onImported}){
- const [open,setOpen]=useState(false);
+export default function ShopeeUpload({available,onImported,initialOpen=false,onBusyChange}){
+ const [open,setOpen]=useState(initialOpen);
  const [files,setFiles]=useState([]);
  const [busy,setBusy]=useState(false);
  const [progress,setProgress]=useState(0);
@@ -86,6 +86,7 @@ export default function ShopeeUpload({available,onImported}){
  const [fileMeta,setFileMeta]=useState([]);
  const [approveConflicts,setApproveConflicts]=useState(false);
  const picker=useRef(null);
+ useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  function clear(){
   setProgress(0);setPhase('');setError('');setNotice('');setPreview(null);
   setDone(null);setJobId('');setFileMeta([]);setApproveConflicts(false);

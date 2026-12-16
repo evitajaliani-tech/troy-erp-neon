@@ -41,7 +41,7 @@ export default function OrderBreakdown({year,month,channel,refresh,mode}){
      {sample&&<><td className="sf-center">{r.finance_status}</td><td className={'sf-num'+(Number(r.shipping)<0?' sf-negative':'')}>{money(r.shipping)}</td></>}
      {!adjustment&&<td className={'sf-num'+(Number(r.gross)<0?' sf-negative':'')}>{money(r.gross)}</td>}
      <td className={'sf-num'+(Number(r.net)<0?' sf-negative':'')}>{money(r.net)}</td>
-     <td className="sf-center">{r.income_rows>0?<Link className="sf-detail-button" href={'/finance/marketplace-finance/tiktok-tokopedia?orderNo='+encodeURIComponent(r.order_no)+'&channel='+encodeURIComponent(r.channel_code)}>Lihat Income</Link>:'—'}</td>
+     <td className="sf-center">{r.income_rows>0?<Link className="sf-detail-button" href={'/finance/rincian-keuangan?marketplace=tiktok-tokopedia&orderNo='+encodeURIComponent(r.order_no)+'&channel='+encodeURIComponent(r.channel_code)}>Lihat Income</Link>:'—'}</td>
     </tr>)}</tbody>
    </table></div>
    <div className="sf-pagination"><span>{data.total?num(offset+1)+'–'+num(Math.min(offset+25,data.total)):'0'} dari {num(data.total)} pesanan</span><div><button type="button" disabled={!offset} onClick={()=>setOffset(v=>Math.max(0,v-25))}>Sebelumnya</button><button type="button" disabled={offset+25>=data.total} onClick={()=>setOffset(v=>v+25)}>Berikutnya</button></div></div>

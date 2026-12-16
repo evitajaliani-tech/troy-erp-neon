@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
+import FinanceNavigation from './finance-navigation.jsx';
 import {usePathname,useRouter} from 'next/navigation';
 import {createAuthClient} from '@neon/auth/next';
 const auth=createAuthClient();
@@ -56,6 +57,7 @@ export default function AppShell({children,crumbs=[]}){
      {expandedOrders&&<div className="erp-deepmenu"><Link href="/sales/marketplace-orders/shopee-id" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-id')?'is-active':'')}><span className="erp-nav-dot"/>Shopee ID</Link></div>}
     </div>}
    </div>
+   <FinanceNavigation/>
   </nav>
   <div className="erp-side-user"><span className="erp-avatar">{(user.name||user.email||'A').slice(0,1).toUpperCase()}</span><div className="erp-side-user-text"><b>{user.name||'Administrator'}</b><small title={user.email}>{user.email}</small></div><button type="button" onClick={signout} title="Keluar" className="erp-logout">↪</button></div>
  </aside>
