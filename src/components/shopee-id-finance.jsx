@@ -1,5 +1,6 @@
 'use client';
 
+import ShopeeOrderBreakdown from './shopee-id-order-breakdown.jsx';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { buildShopeeFinanceHierarchy, buildShopeeFinanceParentCards } from '../lib/shopee-finance-hierarchy.mjs';
 
@@ -24,12 +25,12 @@ const categoryItems=[
  ['unmatched','Perlu verifikasi tanggal']
 ];
 
-function Card({label,amount,sub,kind}) {
- return <article className={'sf-card '+(kind||'')}>
+function Card({label,amount,sub,kind,onClick}) {
+ return <button type="button" onClick={onClick} title={'Lihat komponen '+label} className={'sf-card '+(kind||'')}>
   <span>{label}</span>
   <strong>{rupiah(amount)}</strong>
   {sub&&<small>{sub}</small>}
- </article>;
+ </button>;
 }
 
 function ReceiptLine({line,depth=1}) {
@@ -45,7 +46,7 @@ function ReceiptLine({line,depth=1}) {
 function ReceiptGroup({group,onDetail,expanded,onToggle}) {
  const hasChildren=group.children.length>0;
  return <div className="sf-receipt-group">
-   <div className="sf-receipt-row sf-receipt-parent">
+   <div tabIndex={-1} id={'si-receipt-'+group.id} className="sf-receipt-row sf-receipt-parent">
      <div className="sf-receipt-heading">
        {hasChildren
          ? <button type="button" className="sf-receipt-fold" onClick={()=>onToggle(group.id)}
@@ -120,12 +121,28 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
  const counts=summary?.counts||{};
  const groups=useMemo(()=>buildShopeeFinanceHierarchy(c,{net:t.adjustment,positive:t.adjustmentPositive,negative:t.adjustmentNegative}),[summary]);
  const parentCards=useMemo(()=>buildShopeeFinanceParentCards(groups,t.net),[groups,t.net]);
+ const [target,setTarget]=useState(null);
+ function showComponent(id){
+  setHideComponents(false);
+  setCollapsedGroups(old=>({...old,[id]:false}));
+  setTarget({id});
+ }
+ useEffect(()=>{
+  if(!target)return;
+  const el=document.getElementById('si-receipt-'+target.id);
+  if(!el)return;
+  el.focus({preventScroll:true});
+  el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
+  el.classList.add('si-highlight');
+  const timer=setTimeout(()=>el.classList.remove('si-highlight'),2800);
+  return ()=>{clearTimeout(timer);el.classList.remove('si-highlight');};
+ },[target]);
  const openList=(type)=>{
   setDetailActive(true);setCategory(type);setOffset(0);
   if(typeof document!=='undefined')requestAnimationFrame(()=>document.getElementById('sf-transactions')?.scrollIntoView({behavior:'smooth',block:'start'}));
  };
 
- return <div className="sf-page">
+ return <div className="sf-page sf-shopee-id">
   <div className="sf-head">
    <div><p className="sf-eyebrow">SHOPEE INDONESIA · LAPORAN KHUSUS</p>
     <h2>Rincian Pencairan & Potongan Shopee ID</h2>
@@ -137,17 +154,13 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
   {!loading&&!error&&summary&&<>
    {counts.paidOrders===0&&<p className="sf-notice">Belum ada data pelepasan dana yang cocok dengan pesanan pada periode ini. Pesanan yang belum cair tidak dianggap bernilai nol.</p>}
    <div className="sf-summary sf-parent-summary" aria-label="Ringkasan 10 komponen induk pencairan Shopee ID">
-    {parentCards.map(item=><Card key={item.id} label={item.label} amount={item.amount}
+    {parentCards.map(item=><Card key={item.id} onClick={()=>showComponent(item.id)} label={item.label} amount={item.amount}
       sub={item.id==='total'?'Dana Diterima (Net)':''}
       kind={item.id==='total'?'sf-net':item.amount<0?'sf-cost':''}/>)}
    </div>
-   <div className="sf-stats">
-    <div><span>Pesanan di master</span><strong>{angka(counts.masterOrders)}</strong></div>
-    <div><span>Pesanan Selesai</span><strong>{angka(counts.masterCompleted)}</strong></div>
-    <div><span>Pesanan Batal</span><strong>{angka(counts.masterCanceled)}</strong></div>
-    <div><span>Pencairan ORDER</span><strong>{angka(counts.paidOrders)}</strong></div>
-    <div><span>Pesanan dengan Penyesuaian</span><strong>{angka(counts.adjustmentOrders)}</strong></div>
-   </div>
+   <ShopeeOrderBreakdown month={ym} counts={counts} onInspect={(type,order)=>{
+    setQuery(order);setAppliedQuery(order);setExpanded(null);openList(type);
+   }}/>
    {Math.abs(t.gap)>0.009&&<div className="sf-warning" role="alert">
     <b>Masih ada selisih biaya yang perlu diperiksa: {rupiah(t.gap)}</b>
     <p>Angka ini belum cocok dengan Dana Diterima Shopee. Dana net tetap mengikuti file asli; biaya yang belum terverifikasi tidak ditambahkan secara otomatis.</p>
@@ -176,7 +189,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
         {groups.map(g=><ReceiptGroup key={g.id} group={g} onDetail={openList}
           expanded={!collapsedGroups[g.id]}
           onToggle={id=>setCollapsedGroups(previous=>({...previous,[id]:!previous[id]}))}/>)}
-        <div className="sf-receipt-total">
+        <div tabIndex={-1} id="si-receipt-total" className="sf-receipt-total">
           <span>Total Penghasilan</span><strong>{rupiah(t.net)}</strong>
         </div>
       </div>
@@ -209,7 +222,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
      {detailError&&<p className="mf-error" role="alert">{detailError}</p>}
      {detailLoading&&<p className="sf-loading" role="status">Mengambil transaksi...</p>}
      <div className="sf-table-scroll">
-      <table className="sf-table">
+      <table className="sf-table si-transactions">
        <thead><tr><th>Nomor Pesanan</th><th>Tanggal Pesanan</th><th>Pencairan</th><th>Jenis</th><th>Pendapatan Bruto</th><th>Biaya Platform</th><th>Promo XTRA</th><th>Ongkir XTRA</th><th>Refund</th><th>Dana Net</th><th>Detail</th></tr></thead>
        <tbody>{rows.length===0&&!detailLoading?<tr><td colSpan={11} className="sf-empty">Tidak ada transaksi untuk filter ini.</td></tr>:rows.map(r=><Fragment key={r.id}>
         <tr key={r.id}>
@@ -263,3 +276,4 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
   </>}
  </div>;
 }
+

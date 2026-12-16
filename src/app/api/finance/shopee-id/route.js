@@ -1,3 +1,4 @@
+import { shopeeOrderBreakdownSql } from '../../../../lib/shopee-id-order-breakdown.mjs';
 import { getPool } from '../../../../lib/db.js';
 import { assertAdmin } from '../../../../lib/guards.js';
 import { normalizeShopeeXtra } from '../../../../lib/shopee-finance-hierarchy.mjs';
@@ -175,7 +176,7 @@ export async function GET(request) {
   const month = sp.get('month') || '';
   const kind = sp.get('kind') || 'summary';
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return send({ error: 'Bulan pesanan harus YYYY-MM.' },400);
-  if (!['summary','entries'].includes(kind)) return send({ error: 'Jenis permintaan tidak valid.' },400);
+  if (!['summary','entries','breakdown'].includes(kind)) return send({ error: 'Jenis permintaan tidak valid.' },400);
   const [yy,mm] = month.split('-').map(Number);
   if (yy < 2026 || yy > 2100) return send({ error: 'Tahun pesanan tidak valid.' },400);
   const start = month + '-01';
@@ -184,6 +185,19 @@ export async function GET(request) {
   const pool = getPool();
 
   try {
+    if (kind === 'breakdown') {
+      const mode = sp.get('mode');
+      const status = sp.get('status') || '';
+      const search = (sp.get('order') || '').trim();
+      const offset = Number(sp.get('offset') || 0);
+      if (!['master','completed','canceled','orders','adjustments'].includes(mode) ||
+          !/^[a-z0-9-]{0,60}$/i.test(search) || status.length > 120 ||
+          !Number.isInteger(offset) || offset < 0 || offset > 200000) {
+        return send({error:'Filter rincian pesanan tidak valid.'},400);
+      }
+      const {rows} = await pool.query(shopeeOrderBreakdownSql,[start,end,mode,status,search,offset]);
+      return send(rows[0]);
+    }
     if (kind === 'entries') {
       const category = sp.get('category') || 'all';
       if (!Object.prototype.hasOwnProperty.call(FILTERS,category)) return send({ error: 'Kategori tidak dikenal.' },400);
@@ -282,3 +296,4 @@ export async function GET(request) {
     return send({ error: 'Rincian Shopee ID belum dapat dimuat. Periksa koneksi atau data sumber.' },503);
   }
 }
+

@@ -133,6 +133,7 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
  }),[receipt]);
  const types=summary?.transactionTypes||[];
  const sampleData=summary?.samples||{};
+ const typeNet=types.reduce((sum,item)=>sum+Number(item.netAmount||0),0);
  const typeRows=types.reduce((total,item)=>total+Number(item.entryCount||0),0);
  const cards=[
   ['Total Pendapatan',t.gross,''],['Komisi platform',summary?.components?.['Biaya komisi platform'],'sf-cost'],
@@ -212,12 +213,16 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
    </section>
    <section className="sf-section sf-tt-types" aria-label="Jenis transaksi Income TikTok Tokopedia">
     <div className="sf-section-head"><div><h3>Jenis Transaksi — Sesuai File Income</h3>
-      <p>Nama mengikuti kolom Jenis transaksi pada file Income asli. Baris adalah jumlah transaksi, ID Pesanan Unik adalah pesanan terkait yang berbeda. Pilih jenis untuk membuka rincian nomor pesanan.</p></div></div>
-    <div className="sf-tt-type-table-wrap"><table className="sf-table sf-tt-type-table"><thead><tr><th>Jenis Transaksi</th><th>Baris Income</th><th>ID Pesanan Unik</th><th>Dana neto</th><th>Detail</th></tr></thead>
-     <tbody>{types.map(item=><tr key={item.transactionType}><td><strong>{item.transactionType}</strong></td><td className="sf-num">{angka(item.entryCount)}</td><td className="sf-num">{angka(item.uniqueOrders)}</td><td className={'sf-num'+negative(item.netAmount)}>{rupiah(item.netAmount)}</td>
+      <p>Satu pesanan bisa muncul dalam beberapa jenis transaksi. Jumlah ID unik per jenis tidak dapat dijumlahkan.</p></div></div>
+    <div className="sf-tt-type-table-wrap"><table className="sf-table sf-tt-type-table" aria-label="Jenis transaksi sesuai file Income">
+     <colgroup><col/><col style={{width:'14%'}}/><col style={{width:'17%'}}/><col style={{width:'21%'}}/><col style={{width:'17%'}}/></colgroup>
+     <thead><tr>{['Jenis Transaksi','Baris Income','ID Pesanan Unik','Dana neto','Detail'].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+     <tbody>{types.map(item=><tr key={item.transactionType}>
+      <td><strong>{item.transactionType}</strong></td><td>{angka(item.entryCount)}</td><td>{angka(item.uniqueOrders)}</td>
+      <td className={negative(item.netAmount)}>{rupiah(item.netAmount)}</td>
       <td><button type="button" className="sf-detail-button" onClick={()=>{setTransactionType(item.transactionType);setSample("ALL");openList("all");}}>Lihat pesanan</button></td></tr>)}
       {!types.length&&<tr><td colSpan={5} className="sf-empty">Belum ada jenis transaksi untuk periode ini.</td></tr>}</tbody>
-     <tfoot><tr><th>Jumlah baris seluruh jenis</th><th className="sf-num">{angka(typeRows)}</th><th colSpan={3}>ID Pesanan Unik setiap jenis tidak boleh dijumlahkan karena satu pesanan bisa memiliki beberapa jenis transaksi.</th></tr></tfoot>
+     {types.length>0&&<tfoot><tr><th scope="row">Jumlah baris seluruh jenis</th><td>{angka(typeRows)}</td><td>—</td><td className={negative(typeNet)}>{rupiah(typeNet)}</td><td>—</td></tr></tfoot>}
     </table></div>
    </section>
    <section className="sf-section sf-component-section">
@@ -295,4 +300,5 @@ export default function TikTokTokopediaFinanceOverview({year,month,channel,refre
   </Fragment>}
  </div>;
 }
+
 

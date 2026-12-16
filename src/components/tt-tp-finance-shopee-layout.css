@@ -35,8 +35,6 @@
 .sf-tt-type-table{min-width:730px}
 .sf-tt-type-table th,.sf-tt-type-table td{vertical-align:middle}
 .sf-tt-type-table tbody td:first-child strong{color:#28445f;font-size:11px}
-.sf-tt-type-table tfoot th{border-top:2px solid #d7e3ee;background:#f7fafd;font-size:10px;color:#56708a}
-.sf-tt-type-table tfoot th:last-child{font-weight:550;white-space:normal;text-align:left;line-height:1.6}
 .sf-tt-sample-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .sf-tt-sample-grid>div{border:1px solid #e0e8f1;background:#f6f9fc;border-radius:9px;padding:14px 12px;display:flex;flex-direction:column;gap:9px;min-width:0}
 .sf-tt-sample-grid span{font-size:10px;color:#71859b;font-weight:700;line-height:1.5}
@@ -96,8 +94,6 @@
 .sf-tt-page .sf-negative{color:#b42318!important}
 .sf-tt-page .sf-tt-order-breakdown-table{min-width:950px}
 .sf-tt-page .sf-tt-order-breakdown-table td:nth-child(5){white-space:normal;min-width:180px}
-.sf-tt-page .sf-tt-type-table :is(th,td):nth-child(2),.sf-tt-page .sf-tt-type-table :is(th,td):nth-child(3),.sf-tt-page .sf-tt-type-table :is(th,td):nth-child(5){text-align:center}
-.sf-tt-page .sf-tt-type-table :is(th,td):nth-child(4){text-align:right}
 .sf-tt-page .sf-tt-table tr:not(:has(.sf-details-cell)) :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(6),:nth-child(7),:nth-child(18)),
 .sf-tt-page .sf-completed-table tr:not(:has(.sf-details-cell)) :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4),:nth-child(11)){text-align:center}
 .sf-tt-page .sf-tt-table th:nth-child(n+8):nth-child(-n+17),.sf-tt-page .sf-completed-table th:nth-child(n+7):nth-child(-n+10){text-align:right}
@@ -105,3 +101,9 @@
 .sf-tt-page .sf-tt-highlight{animation:sf-tt-highlight 2.8s ease-out;outline:2px solid #d49b27;outline-offset:-2px}
 @keyframes sf-tt-highlight{0%,65%{background:#fff0c6}100%{background:transparent}}
 @media(max-width:700px){.sf-tt-page .sf-tt-accordion-panel{padding:10px}.sf-tt-page .sf-tt-accordion-toggle{padding:12px;gap:8px}}
+
+.sf-tt-page .sf-tt-type-table{width:100%;min-width:800px;table-layout:fixed}
+.sf-tt-page .sf-tt-type-table :is(th,td){text-align:center;font-variant-numeric:tabular-nums;line-height:1.5}
+.sf-tt-page .sf-tt-type-table :is(th,td):first-child:not([colspan]){text-align:left;white-space:normal;overflow-wrap:anywhere}
+.sf-tt-page .sf-tt-type-table :is(th,td):nth-child(4){text-align:right;white-space:nowrap}
+.sf-tt-page .sf-tt-type-table tfoot :is(th,td){position:static;background:#f5f8fc;border-top:2px solid #d7e3ee;font-weight:750;color:#28445f}
