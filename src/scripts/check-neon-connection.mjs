@@ -2,18 +2,14 @@
 // Run with: node --env-file=.env.local scripts/check-neon-connection.mjs
 // Do not print DATABASE_URL, usernames, passwords, or returned row data.
 import pg from 'pg';
+import {postgresOptions} from '../lib/postgres-options.mjs';
 
 const { Pool } = pg;
 if (!process.env.DATABASE_URL) {
   console.error('DATABASE_URL is missing.');
   process.exitCode = 1;
 } else {
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: true },
-    max: 1,
-    connectionTimeoutMillis: 12000
-  });
+  const pool = new Pool({...postgresOptions(process.env.DATABASE_URL), max: 1});
   try {
     const result = await pool.query(
       "SELECT to_regclass('erp.shopee_id_income_uploads') IS NOT NULL AS has_income_uploads, " +
