@@ -1,3 +1,4 @@
+import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-period.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
@@ -11,13 +12,12 @@ export async function GET(req){
  const year=Number(p.get('year')),month=Number(p.get('month')),offset=Number(p.get('offset')||0);
  const channel=p.get('channel')||'TIKTOK_TOKOPEDIA',mode=p.get('mode')||'master';
  const status=p.get('status')||'',search=(p.get('order')||'').trim();
- if(!Number.isInteger(year)||year<2026||year>2100||!Number.isInteger(month)||month<1||month>12||
+ const period=incomePeriod(year,month);
+ if(!period||
   !['TIKTOK_TOKOPEDIA','TIKTOK_ID','TOKOPEDIA'].includes(channel)||
   !['master','canceled','sample','adjustment'].includes(mode)||!Number.isInteger(offset)||offset<0||offset>100000||
   !/^\d{0,22}$/.test(search)||status.length>120)return reply({error:'Filter tidak valid.'},400);
- const start=year+'-'+String(month).padStart(2,'0')+'-01';
- const next=new Date(Date.UTC(year,month,1));
- const end=next.getUTCFullYear()+'-'+String(next.getUTCMonth()+1).padStart(2,'0')+'-01';
+ const {start,end}=period;
  // Preserve the exact overview predicates. Adjustment totals include only official adjustment rows.
  const sql=`
  WITH master AS MATERIALIZED (
@@ -37,12 +37,11 @@ export async function GET(req){
   SUM(CASE WHEN r.raw_cells->>'Ongkir' ~ '^-?[0-9]+([.][0-9]+)?$' THEN (r.raw_cells->>'Ongkir')::numeric ELSE 0 END)::numeric AS shipping,
   COALESCE(SUM(v.refund_amount),0)::numeric AS refund,
   COALESCE(SUM(v.adjustment_amount),0)::numeric AS adjustment
- FROM erp.v_tt_tp_income_order_period_classification v
+ FROM ${TT_INCOME_PERIOD_SQL} v
  LEFT JOIN erp.tt_tp_finance_import_rows r USING(upload_id,sheet_name,excel_row_number)
- WHERE v.period_reporting_status='ELIGIBLE_2026'
+ WHERE v.is_eligible
  AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
  AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
- AND NULLIF(BTRIM(v.order_no),'') IS NOT NULL
  AND ($4::text<>'adjustment' OR v.record_kind='ORDER_ADJUSTMENT')
  GROUP BY 1,2
  ), base AS MATERIALIZED (

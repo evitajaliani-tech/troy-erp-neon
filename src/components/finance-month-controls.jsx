@@ -1,25 +1,18 @@
 'use client';
-import {FIRST_ORDER_YEAR,LAST_ORDER_YEAR,validOrderMonth} from '../lib/finance-order-month.mjs';
+import {ORDER_MONTHS,initialMonth,orderYears,validOrderMonth} from '../lib/finance-order-month.mjs';
 
-const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+export {initialMonth};
 const rupiah=new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
 export const money=value=>rupiah.format(Number(value||0));
-export function initialMonth(){
- const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
- return parts.find(p=>p.type==='year').value+'-'+parts.find(p=>p.type==='month').value;
-}
-
 export function OrderMonthInput({month,onChange}){
  const [currentYear,currentMonth]=initialMonth().split('-');
  const [year,number]=validOrderMonth(month)?month.split('-'):['',''];
- // Offer next year in advance and keep links to later reporting periods selectable.
- const lastYear=Math.min(LAST_ORDER_YEAR,Math.max(Number(currentYear)+1,Number(year)));
- const years=Array.from({length:lastYear-FIRST_ORDER_YEAR+1},(_,i)=>lastYear-i);
+ const years=orderYears(currentYear,year);
  return <div className="ttc-period" role="group" aria-label="Periode pesanan dibuat">
   <label>Bulan pesanan dibuat
    <select value={number} onChange={e=>onChange((year||currentYear)+'-'+e.target.value)}>
     {!number&&<option value="" disabled>Pilih bulan</option>}
-    {months.map((name,i)=><option key={name} value={String(i+1).padStart(2,'0')}>{name}</option>)}
+    {ORDER_MONTHS.map((name,i)=><option key={name} value={String(i+1).padStart(2,'0')}>{name}</option>)}
    </select>
   </label>
   <label>Tahun

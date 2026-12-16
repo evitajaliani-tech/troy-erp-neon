@@ -1,3 +1,4 @@
+import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-period.mjs';
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {TT_FINANCE_COMPONENT_KEYS,buildTTFinanceComponentTree} from '../../../../lib/tt-tp-finance-components.mjs';
 import {getPool} from '../../../../lib/db.js';
@@ -13,12 +14,11 @@ export async function GET(req){
  const year=Number(sp.get('year')),month=Number(sp.get('month'));
  const channel=sp.get('channel')||'TIKTOK_TOKOPEDIA';
  const offset=Number(sp.get('offset')||'0');
- if(!Number.isInteger(year)||year<2026||year>2100||!Number.isInteger(month)||month<1||month>12
+ const period=incomePeriod(year,month);
+ if(!period
     ||!allowed.has(channel)||!Number.isInteger(offset)||offset<0||offset>100000)
    return send({error:'Periode, channel, atau halaman tidak valid.'},400);
- const start=year+'-'+String(month).padStart(2,'0')+'-01';
- const next=new Date(Date.UTC(year,month,1));
- const end=next.getUTCFullYear()+'-'+String(next.getUTCMonth()+1).padStart(2,'0')+'-01';
+ const {start,end}=period;
  // One Income Excel row = one financial event. Never group on source_transaction_id
  // alone: it repeats for the original order and later affiliate fee corrections.
  // Refund_info is diagnostic: it has already affected Total Pendapatan and must
@@ -27,7 +27,7 @@ export async function GET(req){
  WITH scoped AS MATERIALIZED (
   SELECT v.order_no,v.resolved_channel AS channel_code,v.original_order_date,
     v.record_kind,
-    v.period_reporting_status,
+    v.is_eligible,v.order_period_status,
     COALESCE(v.gross_amount,0) AS gross,
     COALESCE(v.fee_amount,0) AS fees,
     COALESCE(v.adjustment_amount,0) AS adjustments,
@@ -38,15 +38,15 @@ export async function GET(req){
        OR (COALESCE(v.gross_amount,0)=0 AND
          (COALESCE(v.fee_amount,0)<>0 OR COALESCE(v.adjustment_amount,0)<>0 OR COALESCE(v.refund_amount,0)<>0))
      THEN 1 ELSE 0 END AS is_correction
-  FROM erp.v_tt_tp_income_order_period_classification v
+  FROM ${TT_INCOME_PERIOD_SQL} v
   LEFT JOIN erp.marketplace_orders o ON o.channel_code=v.resolved_channel AND o.order_no=v.order_no
   LEFT JOIN erp.marketplace_order_amounts a ON a.channel_code=o.channel_code AND a.order_no=o.order_no
-  WHERE v.period_reporting_status IN ('ELIGIBLE_2026','PENDING_MASTER_SYNC')
+  WHERE (v.is_eligible OR v.order_period_status='PENDING_MASTER_SYNC')
     AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
     AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
  ),
  included AS (
-  SELECT * FROM scoped WHERE period_reporting_status='ELIGIBLE_2026'
+  SELECT * FROM scoped WHERE is_eligible
  ),
  by_order AS MATERIALIZED (
   SELECT order_no,channel_code,MIN(original_order_date) AS order_created_date,
@@ -79,7 +79,7 @@ export async function GET(req){
  ) t) AS totals,
  (SELECT row_to_json(p) FROM (
    SELECT COUNT(*)::int AS rows, COALESCE(SUM(net),0)::numeric AS net
-   FROM scoped WHERE period_reporting_status='PENDING_MASTER_SYNC'
+   FROM scoped WHERE order_period_status='PENDING_MASTER_SYNC'
  ) p) AS pending,
  (SELECT COALESCE(jsonb_agg(row_to_json(o)),'[]'::jsonb)
   FROM (
@@ -108,10 +108,10 @@ export async function GET(req){
      CASE WHEN c.value ~ '^-?[0-9]+([.][0-9]+)?$'
        THEN c.value::numeric ELSE 0 END
    ),0)::numeric AS amount
-   FROM erp.v_tt_tp_income_order_period_classification v
+   FROM ${TT_INCOME_PERIOD_SQL} v
    JOIN erp.tt_tp_finance_import_rows r USING(upload_id,sheet_name,excel_row_number)
    CROSS JOIN LATERAL jsonb_each_text(r.raw_cells) c(key,value)
-   WHERE v.period_reporting_status='ELIGIBLE_2026'
+   WHERE v.is_eligible
      AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
      AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)
      AND c.key=ANY($4::text[])
@@ -121,11 +121,10 @@ export async function GET(req){
    SELECT COALESCE(NULLIF(BTRIM(source_transaction_type),''),'Tidak diketahui') AS "transactionType",
     COUNT(*)::int AS "entryCount", COUNT(DISTINCT (resolved_channel,order_no))::int AS "uniqueOrders",
     COALESCE(SUM(net_amount),0)::numeric AS "netAmount"
-   FROM erp.v_tt_tp_income_order_period_classification
-   WHERE period_reporting_status='ELIGIBLE_2026'
+   FROM ${TT_INCOME_PERIOD_SQL} v
+   WHERE v.is_eligible
     AND original_order_date >= $1::date AND original_order_date < $2::date
     AND ($3::text='TIKTOK_TOKOPEDIA' OR resolved_channel=$3)
-    AND NULLIF(BTRIM(order_no),'') IS NOT NULL
    GROUP BY 1 ORDER BY "entryCount" DESC,"transactionType"
   `;
   const sampleSql=`
@@ -145,10 +144,10 @@ export async function GET(req){
       SUM(COALESCE(v.adjustment_amount,0))::numeric AS adjustment,
       SUM(CASE WHEN r.raw_cells->>'Ongkir' ~ '^-?[0-9]+([.][0-9]+)?$'
           THEN (r.raw_cells->>'Ongkir')::numeric ELSE 0 END)::numeric AS shipping
-    FROM erp.v_tt_tp_income_order_period_classification v
+    FROM ${TT_INCOME_PERIOD_SQL} v
     JOIN erp.tt_tp_finance_import_rows r USING(upload_id,sheet_name,excel_row_number)
     JOIN master m ON m.channel_code=v.resolved_channel AND m.order_no=v.order_no
-    WHERE v.period_reporting_status='ELIGIBLE_2026'
+    WHERE v.is_eligible
       AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
     GROUP BY v.resolved_channel,v.order_no
    )

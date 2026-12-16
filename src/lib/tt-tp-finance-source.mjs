@@ -1,7 +1,6 @@
 // TikTok + Tokopedia combined Seller Center: lossless source staging helpers.
 // This module intentionally performs no revenue/fee/net accounting classification.
 const key=value=>String(value??'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');
-const orderKeys=new Set(['orderid','orderno','ordernumber','nomorpesanan','idpesananpenyesuaian','idpesananterkait','relatedorderid','relatedorderno','associatedorderid','associatedorderno','linkedorderid']);
 const channelKeys=new Set(['purchasechannel','orderchannel','saleschannel','channel','marketplace','platform','sumberpesanan']);
 const sourceHeaderHints=/order|pesanan|transaction|transaksi|settlement|payout|penghasilan|pendapatan|amount|jumlah|nominal|net|income|revenue|refund|return|fee|biaya|komisi|tanggal|date|time|waktu|payment|pembayaran|wallet|saldo|adjustment|penyesuaian|sumber/i;
 

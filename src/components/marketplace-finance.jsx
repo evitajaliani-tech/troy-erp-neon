@@ -2,8 +2,8 @@
 import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
 import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
+import {initialMonth,orderYears,ORDER_MONTHS as MONTHS} from '../lib/finance-order-month.mjs';
 
-const MONTHS=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const OPTIONS=[
  ['ALL','Semua marketplace'],
  ['SHOPEE_ID','Shopee Indonesia'],
@@ -11,11 +11,6 @@ const OPTIONS=[
  ['SHOPEE_MY','Shopee Malaysia'],
  ['SHOPEE_SG','Shopee Singapore']
 ];
-const monthNow=()=>{
- const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
- return {year:Number(p.find(x=>x.type==='year').value),month:Number(p.find(x=>x.type==='month').value)};
-};
-const initial=monthNow();
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 function money(n,currency){
  if(n==null)return '—';
@@ -26,8 +21,9 @@ function Metric({label,value,sub}){
  return <article className="mf-metric"><span>{label}</span><strong>{value}</strong><small>{sub}</small></article>;
 }
 export default function MarketplaceFinance(){
- const [year,setYear]=useState(initial.year);
- const [month,setMonth]=useState(initial.month);
+ const [currentYear,currentMonth]=initialMonth().split('-').map(Number);
+ const [year,setYear]=useState(currentYear);
+ const [month,setMonth]=useState(currentMonth);
  const [channel,setChannel]=useState('TIKTOK_TOKOPEDIA');
  const [refresh,setRefresh]=useState(0);
  const [loading,setLoading]=useState(true);
@@ -53,7 +49,7 @@ export default function MarketplaceFinance(){
  const detailHint=channel==='ALL'
   ? 'Pilih marketplace agar mata uang tidak tercampur.'
   : hasFinance?'Dari data pelepasan dana marketplace yang telah diimpor.':'Menunggu data pencairan / settlement.';
- const years=Array.from({length:Math.max(1,initial.year-2026+1)},(_,i)=>initial.year-i);
+ const years=orderYears(currentYear,year);
  const values=[
   ['Pendapatan Bruto','gross'],
   ['Refund / Pengembalian / Penyesuaian','refunds'],

@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {orderYears,initialMonth,validOrderMonth} from '../lib/finance-order-month.mjs';
+import {incomePeriod} from '../lib/tt-tp-income-period.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
@@ -30,9 +32,39 @@ test('2025 adjustments are excluded from current unmatched alerts and results',(
   assert.ok(!shopeeApi.includes('DELETE FROM erp.shopee_id_income_import_rows'));
 });
 
-test('2025 is not offered in Marketplace Finance report year dropdown',()=>{
-  assert.ok(marketplaceUi.includes('initial.year-2026+1'));
-  assert.ok(!marketplaceUi.includes('initial.year-2025+1'));
+test('Finance and order details both offer the next year, starting at January 2026',()=>{
+  const detail=readFileSync(new URL('../components/finance-month-controls.jsx',import.meta.url),'utf8');
+  for(const ui of [marketplaceUi,detail])assert.match(ui,/orderYears\(currentYear,year\)/);
+  assert.deepEqual(orderYears(2026),[2027,2026]);
+  assert.deepEqual(orderYears(2027),[2028,2027,2026]);
+  assert.deepEqual(orderYears('2026','2029'),[2029,2028,2027,2026]);
+  assert.equal(orderYears(2100)[0],2100);
+  assert.equal(initialMonth(new Date('2026-12-31T16:59:59Z')),'2026-12');
+  assert.equal(initialMonth(new Date('2026-12-31T17:00:00Z')),'2027-01');
+});
+
+test('Seller Center reports and order details accept the same reporting months',()=>{
+  for(const year of [2025,2026,2027,2028,2100,2101]){
+    for(const month of [0,1,2,10,12,13]){
+      const iso=year+'-'+String(month).padStart(2,'0');
+      assert.equal(Boolean(incomePeriod(year,month)),validOrderMonth(iso));
+    }
+  }
+  assert.equal(incomePeriod(2026,2.5),null);
+  assert.equal(incomePeriod(NaN,1),null);
+  assert.deepEqual(incomePeriod(2026,12),{start:'2026-12-01',end:'2027-01-01'});
+  assert.deepEqual(incomePeriod(2027,1),{start:'2027-01-01',end:'2027-02-01'});
+  assert.deepEqual(incomePeriod(2028,2),{start:'2028-02-01',end:'2028-03-01'});
+});
+
+test('All six Seller Center reports use the shared decision for original order dates',()=>{
+  for(const route of ['income-overview','income-entries','order-breakdown','completed-breakdown','income-month','income-order']){
+    const code=readFileSync(new URL('../app/api/finance/tt-tp-'+route+'/route.js',import.meta.url),'utf8');
+    assert.ok(code.includes('TT_INCOME_PERIOD_SQL'),route);
+    assert.doesNotMatch(code,/ELIGIBLE_2026|EXCLUDE_AFTER_2026|v_tt_tp_income_order_period_classification/);
+    assert.match(code,/original_order_date/);
+    if(route!=='income-order')assert.match(code,/v\.is_eligible/);
+  }
 });
 
 test('unmatched review remains available if real 2026 cases occur',()=>{

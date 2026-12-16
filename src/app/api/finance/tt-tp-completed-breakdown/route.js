@@ -1,3 +1,4 @@
+import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-period.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
@@ -12,14 +13,13 @@ export async function GET(req){
  const year=Number(p.get('year')),month=Number(p.get('month')),offset=Number(p.get('offset')||0);
  const channel=p.get('channel')||'TIKTOK_TOKOPEDIA',category=p.get('category')||'ALL';
  const kind=p.get('kind')||'summary',prefix=(p.get('order')||'').trim();
- if(!Number.isInteger(year)||year<2026||year>2100||!Number.isInteger(month)||month<1||month>12
+ const period=incomePeriod(year,month);
+ if(!period
    ||!['TIKTOK_TOKOPEDIA','TIKTOK_ID','TOKOPEDIA'].includes(channel)
    ||!['ALL',...KEYS].includes(category)||!['summary','list'].includes(kind)
    ||!Number.isInteger(offset)||offset<0||offset>100000||!/^\d{0,22}$/.test(prefix))
   return reply({error:'Filter tidak valid.'},400);
- const start=year+'-'+String(month).padStart(2,'0')+'-01';
- const next=new Date(Date.UTC(year,month,1));
- const end=next.getUTCFullYear()+'-'+String(next.getUTCMonth()+1).padStart(2,'0')+'-01';
+ const {start,end}=period;
  // Disjoint order categories, never raw Income row counts. Master status Selesai only.
  // A return request without refund/returned quantity is not proven successful.
  const cte=`
@@ -46,9 +46,9 @@ export async function GET(req){
  COALESCE(SUM(v.adjustment_amount),0)::numeric AS adjustments,
  COALESCE(SUM(v.net_amount),0)::numeric AS net,
  STRING_AGG(DISTINCT v.source_transaction_type,', ' ORDER BY v.source_transaction_type) AS transaction_types
- FROM erp.v_tt_tp_income_order_period_classification v
+ FROM ${TT_INCOME_PERIOD_SQL} v
  JOIN completed m ON m.channel_code=v.resolved_channel AND m.order_no=v.order_no
- WHERE v.period_reporting_status='ELIGIBLE_2026'
+ WHERE v.is_eligible
   AND v.original_order_date >= $1::date AND v.original_order_date < $2::date
  GROUP BY 1,2
  ), returned AS MATERIALIZED (

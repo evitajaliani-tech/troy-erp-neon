@@ -60,7 +60,7 @@ function Trend({metric,data}){
   <span aria-hidden="true">{arrow}</span>{note}
  </span>;
 }
-function MetricCard({metric,data,downloading,onDownload,downloadError}){
+function MetricCard({metric,data}){
  const result=data.current[metric.key];
  const title=metric.key==='completed'
   ?'Hanya Order ID hasil akhir Selesai. Unit yang tidak diretur dalam pesanan Retur Sebagian tetap masuk Unit Selesai.'
@@ -73,19 +73,6 @@ function MetricCard({metric,data,downloading,onDownload,downloadError}){
    <span className="sh-return-orders" title={title}>{number(result.order_ids)} nomor pesanan</span>
    <Trend metric={metric.key} data={data}/>
   </div>
-  {metric.key==='in_process' && result.order_ids>0 ?<div className="sh-process-actions">
-   <button type="button" className="sh-process-download" disabled={downloading} onClick={onDownload}>
-    {downloading?'Menyiapkan file...':'↓ Download daftar dalam proses (Excel)'}
-   </button>
-   {downloadError?<small role="alert" className="sh-process-error">{downloadError}</small>:null}
-  </div>:null}
- </div>;
-}
-function ReviewNotice({data}){
- const review=data.current.needs_verification;
- if(!review||review.units===0)return null;
- return <div className="sh-return-review-note" role="status">
-  <strong>Perlu verifikasi retur:</strong> {number(review.units)} unit dari {number(review.order_ids)} nomor pesanan memiliki jumlah pengembalian tetapi status pengajuannya belum jelas. Unit tersebut belum dimasukkan ke Retur Full, Sebagian, maupun Dalam Proses. Status asli Shopee tetap dipertahankan.
  </div>;
 }
 export default function ShopeeOrderReturnSplit(){
@@ -93,7 +80,6 @@ export default function ShopeeOrderReturnSplit(){
  const [selection,setSelection]=useState(()=>({month:defaultPeriod(),reason:''}));
  const [refresh,setRefresh]=useState(0),[data,setData]=useState(null);
  const [loading,setLoading]=useState(true),[error,setError]=useState('');
- const [downloading,setDownloading]=useState(false),[downloadError,setDownloadError]=useState('');
  useEffect(()=>{
   const host=hostRef.current;if(!host)return;
   let active=true,scheduled=false,lastTotals='';
@@ -139,7 +125,7 @@ export default function ShopeeOrderReturnSplit(){
  },[]);
  useEffect(()=>{
   let active=true;const ctrl=new AbortController();
-  setLoading(true);setError('');setData(null);setDownloadError('');
+  setLoading(true);setError('');setData(null);
   const p=new URLSearchParams({month:selection.month,cancellation_reason:selection.reason});
   fetch('/api/shopee/return-summary?'+p,{cache:'no-store',signal:ctrl.signal})
    .then(async res=>{const body=await res.json();if(!res.ok)throw Error(body.error||'Tidak dapat memuat ringkasan retur');return body})
@@ -148,37 +134,11 @@ export default function ShopeeOrderReturnSplit(){
    .finally(()=>{if(active)setLoading(false)});
   return()=>{active=false;ctrl.abort()};
  },[selection,refresh]);
- async function downloadProcessing(){
-  if(downloading)return;
-  setDownloading(true);setDownloadError('');
-  try{
-   const p=new URLSearchParams({
-    month:selection.month,cancellation_reason:selection.reason,status:'in_process'
-   });
-   const response=await fetch('/api/shopee/return-review-export?'+p,{credentials:'same-origin',cache:'no-store'});
-   if(!response.ok){
-    let msg='Gagal mengunduh kasus dalam proses.';
-    try{const body=await response.json();if(body?.error)msg=body.error}catch{}
-    throw Error(msg);
-   }
-   const blob=await response.blob();
-   if(!blob.size)throw Error('File ekspor kosong.');
-   const url=URL.createObjectURL(blob);
-   const a=document.createElement('a');
-   a.href=url;a.download='Shopee_ID_Pengembalian_Dalam_Proses_'+selection.month+'.xlsx';
-   document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),5000);
-  }catch(e){setDownloadError(e?.message||'Gagal mengunduh daftar.')}
-  finally{setDownloading(false);}
- }
  const ready=Boolean(container?.isConnected&&data&&!loading&&!error);
  return <div ref={hostRef} className={'sh-return-dashboard-wrap'+(ready?' sh-return-ready':'')}>
   <ShopeeOrders/>
   {container?.isConnected&&ready?createPortal(
-   <>
-    {metrics.map(metric=><MetricCard key={metric.key} metric={metric} data={data} downloading={downloading} onDownload={downloadProcessing} downloadError={downloadError}/>)}
-    <ReviewNotice data={data}/>
-   </>,container
+   metrics.map(metric=><MetricCard key={metric.key} metric={metric} data={data}/>),container
   ):null}
   {error?<div className="sh-return-summary-error" role="alert">Ringkasan retur sedang tidak tersedia. Ringkasan Shopee asli tetap ditampilkan. {error}</div>:null}
  </div>;

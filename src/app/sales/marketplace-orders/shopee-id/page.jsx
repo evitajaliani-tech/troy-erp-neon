@@ -12,8 +12,6 @@ import '../../../../components/shopee-table-proportions.css';
 import '../../../../components/shopee-conflict-confirm.css';
 import '../../../../components/shopee-return-split.css';
 import '../../../../components/shopee-processing.css';
-import '../../../../components/shopee-hide-review-notice.css';
-import '../../../../components/shopee-no-download.css';
 export const metadata={title:'Shopee ID | TROY ERP',description:'Smart Import, Retur Full, Retur Sebagian, dan Pengembalian Dalam Proses Shopee Indonesia'};
 export default function ShopeeId(){
  return <AppShell crumbs={[{label:'Sales',href:'/sales'},{label:'Marketplace Orders',href:'/sales/marketplace-orders'},{label:'Shopee ID'}]}>

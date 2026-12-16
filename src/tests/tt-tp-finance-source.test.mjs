@@ -5,15 +5,15 @@ import {readFileSync} from 'node:fs';
 
 test('mixed seller center preserves TikTok and Tokopedia identities separately',()=>{
   const sheet=parseTTFinanceMatrix([
-    ['Order ID','Purchase Channel','Settlement Amount','Released Time'],
-    ['581940786739513053','Aplikasi TikTok',-120.5,'2026-02-09'],
-    ['581605065230616559','Tokopedia',240.4,'2026-03-05'],
-  ],'Transactions');
+    ['ID Pesanan/Penyesuaian','Jenis transaksi','Sumber pesanan','Jumlah penyelesaian pembayaran','Waktu pembayaran pesanan'],
+    ['581940786739513053','Pesanan','Aplikasi TikTok',-120.5,'2026-02-09'],
+    ['581605065230616559','Pesanan','Tokopedia',240.4,'2026-03-05'],
+  ],'Detail pesanan');
   assert.equal(sheet.rowCount,2);
   assert.equal(sheet.rows[0].orderNo,'581940786739513053');
   assert.equal(sheet.rows[0].sourceChannel,'TIKTOK_ID');
   assert.equal(sheet.rows[1].sourceChannel,'TOKOPEDIA');
-  assert.equal(sheet.rows[0].cells['Settlement Amount'],-120.5);
+  assert.equal(sheet.rows[0].cells['Jumlah penyelesaian pembayaran'],-120.5);
 });
 
 test('unknown payout headers and unrecognized channels are preserved, not guessed',()=>{
@@ -35,9 +35,9 @@ test('per-file TikTok-only scope labels unknown channel but refuses contradicted
 });
 
 test('long order identifiers must be exact text, never an unsafe Excel number',()=>{
-  assert.equal(getOrderId({'Order ID':'585441528312792522'}),'585441528312792522');
-  assert.throws(()=>getOrderId({'Order ID':585441528312792500}),/tidak presisi/);
-  assert.throws(()=>getOrderId({'Order ID':'5.854415283127925e+17'}),/notasi ilmiah/);
+  assert.equal(getOrderId({'Jenis transaksi':'Pesanan','ID Pesanan/Penyesuaian':'585441528312792522'}),'585441528312792522');
+  assert.throws(()=>getOrderId({'Jenis transaksi':'Pesanan','ID Pesanan/Penyesuaian':585441528312792500}),/tidak presisi/);
+  assert.throws(()=>getOrderId({'Jenis transaksi':'Pesanan','ID Pesanan/Penyesuaian':'5.854415283127925e+17'}),/notasi ilmiah/);
 });
 
 test('order SKU exports must use existing Sales importer, not payout importer',()=>{
@@ -47,13 +47,17 @@ test('order SKU exports must use existing Sales importer, not payout importer',(
   ],'OrderSKUList'),/OrderSKUList/);
 });
 
-test('first 2025 created orders may remain as raw source but are not posted to reports',()=>{
+test('unmapped columns and Shopee numbers remain raw without creating a TikTok order',()=>{
  const r=buildTTFinanceSourcePreview([{sheetName:'Settlement',matrix:[
    ['Order ID','Purchase Channel','Created Time','Net Settlement'],
    ['251111FF76UX3R','Tokopedia','2025-11-11',1000]
  ]}]);
  assert.equal(r.totals.rows,1);
- assert.equal(r.rows[0].orderNo,'251111FF76UX3R');
+ assert.equal(r.rows[0].cells['Order ID'],'251111FF76UX3R');
+ assert.equal(r.rows[0].orderNo,null);
+ assert.equal(r.rows[0].recordKind,'UNRESOLVED');
+ assert.equal(r.totals.identifiedOrders,0);
+ assert.equal(getOrderId({'Jenis transaksi':'Pesanan','ID Pesanan/Penyesuaian':'251111FF76UX3R'}),null);
 });
 
 test('header normalization, totals and preview are stable for multiple sheets',()=>{

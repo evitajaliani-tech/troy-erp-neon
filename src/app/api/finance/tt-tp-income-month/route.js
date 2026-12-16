@@ -20,7 +20,7 @@ const monthSql=`
           v.source_transaction_type,v.order_period_status AS period_reporting_status,
           v.gross_amount AS gross,v.fee_amount AS fees,v.adjustment_amount AS adjustments,
           v.net_amount AS net,
-          CASE WHEN v.order_period_status IN ('PENDING_MASTER_SYNC','NEEDS_REVIEW') THEN 'unmatched'
+          CASE WHEN NOT v.is_eligible THEN 'unmatched'
                WHEN v.record_kind='ORDER_ADJUSTMENT' THEN 'adjustments'
                ELSE 'orders' END AS kind
    FROM ${TT_INCOME_PERIOD_SQL} v

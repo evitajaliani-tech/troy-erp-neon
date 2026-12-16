@@ -22,13 +22,6 @@
 .sh-return-dashboard-wrap .sh-return-trend.down{color:#cf3546}
 .sh-return-dashboard-wrap .sh-return-trend.neutral{color:#8798ac}
 .sh-return-dashboard-wrap .sh-return-trend > span{font-weight:800;font-size:11px;line-height:1}
-.sh-return-dashboard-wrap .sh-return-review-note{
- grid-column:1/-1;
- background:#fffbf2;border:1px solid #f0e3c1;
- border-radius:9px;padding:12px 15px;color:#836237;
- font-size:11px;line-height:1.6;
-}
-.sh-return-dashboard-wrap .sh-return-review-note strong{font-weight:750}
 .sh-return-dashboard-wrap .sh-return-summary-error{
  border:1px solid #f1d6d0;background:#fff6f5;color:#a14439;
  font-size:12px;border-radius:9px;padding:12px 15px;

@@ -1,3 +1,4 @@
+import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-period.mjs';
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
@@ -35,14 +36,13 @@ export async function GET(request){
  const sample=params.get('sample')||'ALL';
  const orderNo=(params.get('order')||'').trim();
  const offset=Number(params.get('offset')||'0');
- if(!Number.isInteger(year)||year<2026||year>2100||!Number.isInteger(month)||month<1||month>12
+ const period=incomePeriod(year,month);
+ if(!period
     ||!channels.has(channel)||!categories.has(category)||transactionType.length>120||!['ALL','SAMPLE'].includes(sample)||!/^\d{0,22}$/.test(orderNo)
     ||!Number.isInteger(offset)||offset<0||offset>100000){
   return reply({error:'Filter transaksi tidak valid.'},400);
  }
- const start=year+'-'+String(month).padStart(2,'0')+'-01';
- const next=new Date(Date.UTC(year,month,1));
- const end=next.getUTCFullYear()+'-'+String(next.getUTCMonth()+1).padStart(2,'0')+'-01';
+ const {start,end}=period;
  const amountSelect=Object.entries(financialColumns)
   .map(([key,sql])=>sql+' AS '+key).join(',\n         ');
  const amountSums=Object.keys(financialColumns)
@@ -64,11 +64,11 @@ export async function GET(request){
  '              (COALESCE(v.fee_amount,0)<>0 OR COALESCE(v.adjustment_amount,0)<>0',
  '               OR COALESCE(v.refund_amount,0)<>0)) THEN 1 ELSE 0 END AS is_correction,',
  '        '+amountSelect,
- ' FROM erp.v_tt_tp_income_order_period_classification v',
+ ' FROM '+TT_INCOME_PERIOD_SQL+' v',
  ' JOIN erp.tt_tp_finance_import_rows r USING(upload_id,sheet_name,excel_row_number)',
  ' LEFT JOIN erp.marketplace_orders o ON o.channel_code=v.resolved_channel AND o.order_no=v.order_no',
  ' LEFT JOIN erp.marketplace_order_amounts a ON a.channel_code=o.channel_code AND a.order_no=o.order_no',
- " WHERE v.period_reporting_status='ELIGIBLE_2026'",
+ " WHERE v.is_eligible",
  '  AND v.original_order_date >= $1::date AND v.original_order_date < $2::date',
  "  AND ($3::text='TIKTOK_TOKOPEDIA' OR v.resolved_channel=$3)",
  "  AND ($7::text='' OR COALESCE(NULLIF(BTRIM(v.source_transaction_type),''),'Tidak diketahui')=$7)",

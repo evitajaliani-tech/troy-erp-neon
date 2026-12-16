@@ -39,7 +39,6 @@
 .sf-positive{color:#367964!important}
 .sf-link-button{border:0;background:transparent;color:#2c597c;font-size:11px;cursor:pointer;font-weight:800;padding:10px 0 0}
 .sf-link-button:hover,.sf-inline-button:hover{text-decoration:underline}
-.sf-reconcile{margin-top:17px}
 .sf-pill-ok,.sf-pill-warn{font-size:10px;white-space:nowrap;font-weight:750;border-radius:99px;padding:7px 11px}
 .sf-pill-ok{color:#2e7457;background:#eaf6ee}
 .sf-pill-warn{color:#a46c2c;background:#fff1d9}
