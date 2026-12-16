@@ -21,7 +21,10 @@ WITH events AS (
 ), base AS MATERIALIZED (
  SELECT COALESCE(m.order_no,i.order_no) AS order_no,
         CASE WHEN $3 IN ('orders','adjustments') THEN i.day ELSE m.ordered_at::date END AS day,
-        COALESCE(NULLIF(m.source_status,''),'Belum cocok Master') AS status,
+        -- Group return deadlines before counting, filtering and paging the orders.
+        CASE WHEN BTRIM(m.source_status) ~* '^pesanan diterima([[:space:]]*,|$)'
+             THEN 'Pesanan diterima'
+             ELSE COALESCE(NULLIF(m.source_status,''),'Belum cocok Master') END AS status,
         m.cancellation_reason,m.cancellation_return_status,
         COALESCE(i.entries,0) AS entries,COALESCE(i.adjustments,0) AS adjustments,i.reason,i.net
  FROM (SELECT * FROM erp.shopee_id_orders WHERE $3 IN ('orders','adjustments')
