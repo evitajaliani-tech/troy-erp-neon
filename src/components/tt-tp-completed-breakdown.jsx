@@ -16,8 +16,8 @@ const labels={
 const keys=Object.keys(labels);
 const channelName=c=>c==='TOKOPEDIA'?'Tokopedia':c==='TIKTOK_ID'?'TikTok':c;
 function Tag({children}){return <span className="sf-type">{children}</span>;}
-export default function CompletedIncomeBreakdown({year,month,channel,refresh=0}){
- const [open,setOpen]=useState(false);
+export default function CompletedIncomeBreakdown({year,month,channel,refresh=0,embedded=false}){
+ const [open,setOpen]=useState(embedded);
  const [data,setData]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [chosen,setChosen]=useState(null),[offset,setOffset]=useState(0),[order,setOrder]=useState(''),[applied,setApplied]=useState('');
  const [details,setDetails]=useState(null),[detailBusy,setDetailBusy]=useState(false),[detailError,setDetailError]=useState('');
@@ -48,12 +48,12 @@ export default function CompletedIncomeBreakdown({year,month,channel,refresh=0})
  const cats=data?.categories||{};
  const count=keys.reduce((n,k)=>n+Number(cats[k]?.orders||0),0);
  function choose(k){setOpen(true);setChosen(k);setOffset(0);setDetails(null);setApplied('');setOrder('');setExpanded(null);}
- return <section className="sf-section sf-completed-breakdown" aria-label="Rincian Pesanan Selesai TikTok Tokopedia">
+ return <section className={embedded?"sf-completed-breakdown":"sf-section sf-completed-breakdown"} aria-label="Rincian Pesanan Selesai TikTok Tokopedia">
    <div className="sf-section-head">
-    <div><h3>Rincian Pesanan Selesai</h3><p>Setiap nomor pesanan hanya dihitung satu kali dalam kategori utama. Koreksi dan penyesuaian tetap dapat muncul sebagai penanda tambahan.</p></div>
-    <button type="button" className="sf-secondary-button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} aria-controls="sf-completed-details">
+    <div>{!embedded&&<h3>Rincian Pesanan Selesai</h3>}<p>Setiap nomor pesanan hanya dihitung satu kali dalam kategori utama. Koreksi dan penyesuaian tetap dapat muncul sebagai penanda tambahan.</p></div>
+    {!embedded&&<button type="button" className="sf-secondary-button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} aria-controls="sf-completed-details">
      {open?'Tutup rincian':'Buka rincian'}
-    </button>
+    </button>}
    </div>
    {error&&<p className="mf-error" role="alert">{error}</p>}
    {busy&&<p className="sf-loading" role="status">Menghitung klasifikasi pesanan selesai...</p>}
@@ -90,8 +90,8 @@ export default function CompletedIncomeBreakdown({year,month,channel,refresh=0})
           <td className="sf-order-no">{item.order_no}</td><td>{date(item.order_created_date)}</td><td>{channelName(item.channel_code)}</td>
           <td>{number(item.income_rows)}</td><td>{item.transaction_types||'Tidak ada Income'}</td>
           <td>{item.has_pesanan_corrections&&<Tag>Ada Koreksi</Tag>} {item.has_adjustment&&<Tag>Ada Penyesuaian</Tag>} {item.is_sample&&<Tag>Sample</Tag>} {item.has_return_request&&<Tag>Pengajuan Retur</Tag>}</td>
-          <td className="sf-num">{money(item.gross)}</td><td className="sf-num">{money(item.fees)}</td>
-          <td className="sf-num">{money(item.adjustments)}</td><td className="sf-num">{money(item.net)}</td>
+          <td className={'sf-num'+(Number(item.gross)<0?' sf-negative':'')}>{money(item.gross)}</td><td className={'sf-num'+(Number(item.fees)<0?' sf-negative':'')}>{money(item.fees)}</td>
+          <td className={'sf-num'+(Number(item.adjustments)<0?' sf-negative':'')}>{money(item.adjustments)}</td><td className={'sf-num'+(Number(item.net)<0?' sf-negative':'')}>{money(item.net)}</td>
           <td><button type="button" className="sf-detail-button" aria-expanded={expanded===item.order_no} onClick={()=>setExpanded(v=>v===item.order_no?null:item.order_no)}>{expanded===item.order_no?'Tutup':'Buka'}</button></td>
          </tr>
          {expanded===item.order_no&&<tr><td colSpan={11} className="sf-details-cell">
@@ -107,3 +107,4 @@ export default function CompletedIncomeBreakdown({year,month,channel,refresh=0})
    </Fragment>}
  </section>;
 }
+
