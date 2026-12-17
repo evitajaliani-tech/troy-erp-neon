@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
 import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
 import {initialMonth,orderYears,ORDER_MONTHS as MONTHS} from '../lib/finance-order-month.mjs';
+import {groupFinanceByCurrency,hasIncome} from '../lib/marketplace-finance-summary.mjs';
 
 const OPTIONS=[
  ['ALL','Semua marketplace'],
@@ -14,11 +15,37 @@ const OPTIONS=[
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 function money(n,currency){
  if(n==null)return '—';
- try{return new Intl.NumberFormat('id-ID',{style:'currency',currency:currency||'IDR',maximumFractionDigits:2}).format(Number(n));}
+ try{return new Intl.NumberFormat('id-ID',{style:'currency',currency:currency||'IDR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n));}
  catch{return String(n);}
 }
-function Metric({label,value,sub}){
- return <article className="mf-metric"><span>{label}</span><strong>{value}</strong><small>{sub}</small></article>;
+function Metric({label,value,sub,net=false}){
+ return <article className={'mf-metric'+(net?' mf-net-metric':'')}><span>{label}</span><strong>{value}</strong><small>{sub}</small></article>;
+}
+const financeColumns=[
+ ['Pendapatan (Income)','gross'],['Refund / pengembalian','refunds'],
+ ['Biaya marketplace (neto)','fees'],['Penyesuaian (neto)','adjustment'],
+ ['Dana Diterima (Net)','net']
+];
+const currencyName=code=>({IDR:'Indonesia (IDR)',MYR:'Malaysia (MYR)',SGD:'Singapura (SGD)'})[code]||code;
+const sourceName=code=>({SHOPEE_INCOME:'Income Shopee',TT_TP_INCOME:'Income TikTok–Tokopedia',MARKETPLACE_SETTLEMENT:'Settlement marketplace'})[code]||'Income';
+const descriptions={
+ gross:'Subtotal produk Shopee + Total Pendapatan TikTok–Tokopedia sesuai Income.',
+ refunds:'Informasi refund dari sumber; bukan potongan ulang pada dana neto.',
+ fees:'Biaya marketplace sesuai sumber Income / Settlement.',
+ adjustment:'Penyesuaian terverifikasi pada bulan pesanan asal.',
+ net:'Jumlah dana neto aktual dari file Income / Settlement.'
+};
+function CurrencySummary({group,loading,error}){
+ const ready=group&&group.availableChannels>0;
+ return <section className="mf-currency-summary" aria-label={'Ringkasan '+currencyName(group.currency)}>
+  <div className="mf-section-title"><div><h2>{currencyName(group.currency)}</h2>
+   <p>{loading?'Memuat data pencairan…':error?'Ringkasan belum dapat ditampilkan.':ready?group.availableChannels+' dari '+group.channelCount+' channel memiliki data pencairan.':'Belum ada data pencairan pada periode ini.'}</p></div></div>
+  <div className="mf-metrics mf-all-metrics">
+   {financeColumns.map(([label,key])=><Metric key={key} label={label} net={key==='net'}
+    value={loading?'…':ready&&!error?money(group[key],group.currency):'—'}
+    sub={descriptions[key]}/>)}
+  </div>
+ </section>;
 }
 export default function MarketplaceFinance(){
  const [currentYear,currentMonth]=initialMonth().split('-').map(Number);
@@ -32,10 +59,10 @@ export default function MarketplaceFinance(){
  useEffect(()=>{
    if(channel==='SHOPEE_ID'||channel==='TIKTOK_TOKOPEDIA'){setLoading(false);setError('');setData(null);return;}
    const controller=new AbortController();
-   setLoading(true);setError('');
+   setLoading(true);setError('');setData(null);
    fetch('/api/finance/marketplace?year='+year+'&month='+month,{signal:controller.signal,cache:'no-store'})
     .then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Data gagal dimuat');return body;})
-    .then(body=>setData(body))
+    .then(body=>{if(!controller.signal.aborted)setData(body)})
     .catch(e=>{if(e.name!=='AbortError'){setError(e.message||'Data gagal dimuat.');setData(null);}})
     .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
    return ()=>controller.abort();
@@ -44,18 +71,12 @@ export default function MarketplaceFinance(){
  const shown=useMemo(()=>channel==='ALL'?channels:channels.filter(c=>c.code===channel),[channels,channel]);
  const totalOrders=shown.reduce((sum,c)=>sum+c.orders,0);
  const totalEntries=shown.reduce((sum,c)=>sum+c.settlementEntries,0);
- const chosen=channel==='ALL'?null:shown[0];
- const hasFinance=Boolean(chosen?.settlementEntries>0);
- const detailHint=channel==='ALL'
-  ? 'Pilih marketplace agar mata uang tidak tercampur.'
-  : hasFinance?'Dari data pelepasan dana marketplace yang telah diimpor.':'Menunggu data pencairan / settlement.';
+ const groups=useMemo(()=>groupFinanceByCurrency(shown),[shown]);
+ const visibleGroups=groups.filter(group=>group.currency==='IDR'||group.availableChannels>0||channel!=='ALL');
+ const emptyGroups=groups.filter(group=>!visibleGroups.includes(group));
+ const fallbackCurrency=channel==='SHOPEE_MY'?'MYR':channel==='SHOPEE_SG'?'SGD':'IDR';
+ const summaries=visibleGroups.length?visibleGroups:[{currency:fallbackCurrency,availableChannels:0,channelCount:0}];
  const years=orderYears(currentYear,year);
- const values=[
-  ['Pendapatan Bruto','gross'],
-  ['Refund / Pengembalian / Penyesuaian','refunds'],
-  ['Biaya Admin + Layanan','fees'],
-  ['Dana Diterima (net)','net']
- ];
  return <div className="mf-page">
    <div className="mf-heading">
      <div><p className="mf-kicker">FINANCE / MARKETPLACE</p><h1>Marketplace Finance</h1>
@@ -90,36 +111,39 @@ export default function MarketplaceFinance(){
      <div><span>Pesanan pada master</span><strong>{loading?'Memuat...':error?'—':fmt(totalOrders)}</strong></div>
      <div><span>Baris pencairan tercatat</span><strong>{loading?'Memuat...':error?'—':fmt(totalEntries)}</strong></div>
    </div>
-   <div className="mf-section-title"><div><h2>Ringkasan Keuangan</h2><p>{detailHint}</p></div></div>
-   <div className="mf-metrics">
-     {values.map(([label,key])=><Metric key={key} label={label}
-       value={loading?'…':hasFinance?money(chosen[key],chosen.currency):'—'}
-       sub={hasFinance?'Sumber: pelepasan dana / settlement':detailHint}/>)}
-   </div>
+   <div className="mf-section-title"><div><h2>Ringkasan Keuangan {channel==='ALL'?'Semua Marketplace':''}</h2>
+    <p>Penjumlahan berdasarkan mata uang asli. Dana diterima mengikuti nilai neto sumber, bukan master pesanan.</p></div></div>
+   {summaries.map(group=><CurrencySummary key={group.currency} group={group} loading={loading} error={error}/>)}
+   {!loading&&!error&&emptyGroups.length>0&&<p className="mf-missing-currency">{emptyGroups.map(group=>currencyName(group.currency)).join(' dan ')}: belum ada data pencairan untuk periode ini. Tidak dimasukkan ke total rupiah.</p>}
    <section className="mf-panel">
-     <div className="mf-panel-top"><div><h2>Kelengkapan Sumber Data</h2>
-      <p>Status master pesanan dan data pencairan untuk periode terpilih.</p></div></div>
+     <div className="mf-panel-top"><div><h2>Rincian Keuangan per Marketplace</h2>
+      <p>Setiap channel dihitung sekali sesuai file Income. TikTok dan Tokopedia berasal dari satu Seller Center.</p></div></div>
      <div className="mf-table-wrap">
-       <table className="mf-table">
-         <thead><tr><th>Marketplace</th><th>Mata uang</th><th>Pesanan</th><th>Baris pencairan</th><th>Status data pencairan</th></tr></thead>
+       <table className="mf-table mf-finance-table">
+         <thead><tr><th>Marketplace</th><th>Mata uang</th><th>Pesanan</th><th>Baris pencairan</th>
+          {financeColumns.map(([label,key])=><th className="mf-amount" key={key}>{label}</th>)}<th>Status data</th></tr></thead>
          <tbody>
-           {loading?<tr><td colSpan="5" className="mf-center">Mengambil data dari Neon...</td></tr>
-           :error?<tr><td colSpan="5" className="mf-center">Data belum dapat ditampilkan.</td></tr>
-           :shown.length===0?<tr><td colSpan="5" className="mf-center">Tidak ada marketplace tersedia.</td></tr>
-           :shown.map(item=><tr key={item.code}><td><b>{item.name}</b><small>{item.code}</small></td>
-             <td>{item.currency}</td><td>{fmt(item.orders)}</td><td>{fmt(item.settlementEntries)}</td>
-             <td><span className={'mf-status '+(item.settlementEntries?'mf-ready':'mf-waiting')}>
-               {item.settlementEntries?'Ada data pencairan':'Menunggu impor pencairan'}
-             </span></td></tr>)}
+           {loading?<tr><td colSpan={10} className="mf-center">Mengambil data dari Neon...</td></tr>
+           :error?<tr><td colSpan={10} className="mf-center">Data belum dapat ditampilkan.</td></tr>
+           :shown.length===0?<tr><td colSpan={10} className="mf-center">Tidak ada marketplace tersedia.</td></tr>
+           :shown.map(item=><tr key={item.code}><td><b>{item.name}</b><small>{sourceName(item.source)}</small></td>
+            <td>{item.currency}</td><td>{fmt(item.orders)}</td><td>{fmt(item.settlementEntries)}</td>
+            {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{hasIncome(item)?money(item[key],item.currency):'—'}</td>)}
+            <td><span className={'mf-status '+(hasIncome(item)?'mf-ready':'mf-waiting')}>{hasIncome(item)?'Ada data pencairan':'Menunggu impor pencairan'}</span></td></tr>)}
          </tbody>
+         {!loading&&!error&&groups.length>0&&<tfoot>{groups.map(group=><tr key={group.currency}>
+          <td>Total {group.currency}</td><td>{group.currency}</td><td>{fmt(group.orders)}</td><td>{fmt(group.settlementEntries)}</td>
+          {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{money(group[key],group.currency)}</td>)}
+          <td>{group.availableChannels}/{group.channelCount} channel</td>
+         </tr>)}</tfoot>}
        </table>
      </div>
      <div className="mf-panel-foot">Data pencairan dikelompokkan berdasarkan bulan pesanan dibuat, bukan bulan dana dilepas. Tanggal pencairan tetap menjadi atribut transaksi untuk rekonsiliasi.</div>
    </section>
    <section className="mf-next">
-     <h2>Struktur Marketplace Finance</h2>
-     <p>Halaman ini menjadi dasar untuk rincian pendapatan bruto, refund, biaya marketplace, dana diterima bersih, saldo belum cair, dan rekonsiliasi per nomor pesanan.</p>
-     <p>Nominal dari master pesanan tidak dianggap sebagai dana diterima sampai ada data settlement yang cocok. Pembatalan pesanan juga tetap terpisah dari refund.</p>
+     <h2>Dasar penghitungan</h2>
+     <p>Untuk Shopee ID, pendapatan mengikuti subtotal produk bruto. Untuk TikTok–Tokopedia, Total Pendapatan telah memperhitungkan diskon dan refund. Nominal refund bersifat informasi dan tidak dikurangkan lagi dari dana neto. Komponen voucher, ongkir, dan biaya mengikuti rincian masing-masing marketplace.</p>
+     <p>Transaksi yang belum cair atau belum cocok dengan syarat pelaporan tidak ditambahkan sebagai dana diterima. MYR dan SGD tidak dikonversi otomatis ke IDR.</p>
    </section>
    </>}
  </div>;

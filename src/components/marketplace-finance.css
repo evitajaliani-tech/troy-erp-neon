@@ -40,3 +40,18 @@
 .mf-error{margin-bottom:15px;color:var(--v-red);background:var(--v-red-bg);border:1px solid var(--v-red-edge);border-radius:9px;padding:10px 14px}
 @media(max-width:1140px){.mf-metrics,.mf-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.mf-heading{flex-direction:column}.mf-toolbar{align-items:stretch}.mf-toolbar label,.mf-toolbar select{width:100%;max-width:none!important}.mf-refresh{margin:0}.mf-metrics,.mf-facts{grid-template-columns:1fr}.mf-heading h1{font-size:24px}}
+
+/* Combined finance: currency-specific totals, with actual net highlighted. */
+.mf-all-metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.mf-all-metrics .mf-metric{min-width:0;min-height:145px;padding:16px 14px}
+.mf-all-metrics .mf-metric strong{font-size:clamp(17px,1.5vw,25px);word-break:normal}
+.mf-all-metrics .mf-net-metric{border-color:#566d36;background:linear-gradient(110deg,#1d261a,#293618)}
+.mf-all-metrics .mf-net-metric strong,.mf-finance-table .mf-net-cell{color:var(--v-lime);font-weight:750}
+.mf-currency-summary{min-width:0}
+.mf-missing-currency{font-size:12px;color:var(--v-muted);margin:0 0 22px;padding:12px 14px;background:var(--v-raised);border-radius:9px;border:1px solid var(--v-line)}
+.mf-finance-table{min-width:1240px}
+.mf-finance-table th,.mf-finance-table td{padding:12px 13px}
+.mf-finance-table .mf-amount{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mf-finance-table tfoot td{background:var(--v-raised);font-weight:750;border-top:1px solid var(--v-edge)}
+@media(max-width:1250px){.mf-all-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.mf-all-metrics .mf-metric strong{font-size:22px}}
+@media(max-width:740px){.mf-all-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mf-all-metrics .mf-metric strong{font-size:clamp(17px,4vw,23px)}.mf-all-metrics .mf-net-metric{grid-column:1/-1}.mf-all-metrics .mf-metric{min-height:132px;padding:12px}.mf-finance-table{min-width:1130px}}

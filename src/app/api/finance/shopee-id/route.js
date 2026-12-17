@@ -2,6 +2,7 @@ import { shopeeOrderBreakdownSql } from '../../../../lib/shopee-id-order-breakdo
 import { getPool } from '../../../../lib/db.js';
 import { assertAdmin } from '../../../../lib/guards.js';
 import { normalizeShopeeXtra } from '../../../../lib/shopee-finance-hierarchy.mjs';
+import {FIELD_NAMES,n,xtraField,sumSql,makeComponents,shopeeFeeTotal} from '../../../../lib/shopee-finance-summary-source.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,65 +10,6 @@ export const maxDuration = 60;
 
 const send = (body, status = 200) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'private, no-store' } });
-
-const FIELD_NAMES = {
-  productGross: 'productGross',
-  buyerRefund: 'buyerRefund',
-  voucherSeller: 'voucherSeller',
-  coinSeller: 'coinSeller',
-  shopeeProductDiscount: 'shopeeProductDiscount',
-  platformFee: 'platformFee',
-  platformAdmin: 'platformAdmin',
-  platformPayment: 'platformPayment',
-  platformProcessing: 'platformProcessing',
-  platformTransaction: 'platformTransaction',
-  serviceFee: 'serviceFee',
-  servicePromoXtra: 'servicePromoXtra',
-  promotionFee: 'promotionFee',
-  promoAMS: 'promoAMS',
-  promoCampaign: 'promoCampaign',
-  promoAutomaticBalance: 'promoAutomaticBalance',
-  otherFee: 'otherFee',
-  insurance: 'insurance',
-  fbsFee: 'fbsFee',
-  serviceShippingXtra: 'serviceShippingXtra',
-  shippingXtraFee: 'shippingXtraFee',
-  shippingXtraServiceF: 'shippingXtraServiceF',
-  shippingXtraServiceG: 'shippingXtraServiceG',
-  shippingXtraServiceH: 'shippingXtraServiceH',
-  shippingXtraRegularF: 'shippingXtraRegularF',
-  shippingXtraRegularG: 'shippingXtraRegularG',
-  shippingXtraRegularH: 'shippingXtraRegularH',
-  shippingBuyer: 'shippingBuyer',
-  shippingCourier: 'shippingCourier',
-  shippingShopeeSubsidy: 'shippingShopeeSubsidy',
-  shippingCourierDiscount: 'shippingCourierDiscount',
-  returnShipping: 'returnShipping',
-  returnShippingRefund: 'returnShippingRefund',
-  returnToSellerFee: 'returnToSellerFee',
-  incomeTax: 'incomeTax',
-  compensation: 'compensation',
-  buyerPaid: 'buyerPaid'
-};
-
-const n = value => Number(value || 0);
-const field = key => "COALESCE((r.fields->>'" + key + "')::numeric,0)";
-const xtraField = "COALESCE(NULLIF(" + field('shippingXtraFee') + ",0), (sf.fields->>'shippingXtraFee')::numeric,0)";
-const sumFields = Object.entries(FIELD_NAMES).map(([alias, key]) =>
-  'COALESCE(SUM(' + field(key) + '),0) AS "' + alias + '"'
-).join(',\n');
-const sumSql = [
-  'SELECT COUNT(*)::bigint AS "paidOrders", COALESCE(SUM(r.signed_amount),0) AS "netOrders",',
-  sumFields + ',',
-  'COALESCE(SUM(' + xtraField + '),0) AS "shippingXtraResolved",',
-  "COUNT(*) FILTER (WHERE r.fields->>'shippingXtraCategorizationStatus'='XTRA_TOTAL_VERIFIED_CATEGORY_DETAIL_PENDING')::bigint AS \"pendingXtraCategoryRows\",",
-  "COUNT(*) FILTER (WHERE " + field('shippingXtraFee') + ' = 0 AND ' +
-      "COALESCE((sf.fields->>'shippingXtraFee')::numeric,0) <> 0)::bigint AS \"xtraFeeRecoveredRows\"",
-  'FROM erp.shopee_id_income_import_rows r',
-  "JOIN erp.shopee_id_income_uploads u ON u.upload_id=r.upload_id AND u.validation_status='VALIDATED'",
-  "LEFT JOIN erp.shopee_id_income_import_rows sf ON sf.upload_id=r.upload_id AND sf.order_no=r.order_no AND sf.record_type='SELLER_FEE'",
-  "WHERE r.record_type='ORDER' AND r.order_created_date >= $1::date AND r.order_created_date < $2::date"
-].join('\n');
 
 const SELECT_DETAIL = [
   'SELECT d.source_row_id, d.order_no, d.record_type, d.order_created_date,',
@@ -94,13 +36,6 @@ const FILTERS = {
   // Historical adjustments are retained in Neon but excluded from 2026+ review.
   unmatched: "d.record_type='ADJUSTMENT' AND d.order_created_date IS NULL AND (d.order_no IS NULL OR d.order_no !~ '^25(0[1-9]|1[0-2])[0-3][0-9]')"
 };
-
-function makeComponents(row) {
-  const components = {};
-  for (const key of Object.keys(FIELD_NAMES)) components[key] = n(row?.[key]);
-  components.shippingXtraResolved = n(row?.shippingXtraResolved);
-  return components;
-}
 
 function calculateBridge(components, adjustment) {
   const c = components;
@@ -249,8 +184,7 @@ export async function GET(request) {
     const calculated = rows.reduce((sum,line)=>sum+line.amount,0);
     const gap = Math.round((net - calculated) * 100) / 100;
     const normalizedXtra = normalizeShopeeXtra(c);
-    const feeTotal =
-      c.platformFee + c.serviceFee + normalizedXtra.xtraTotal + c.promotionFee + normalizedXtra.otherTotal + c.incomeTax;
+    const feeTotal = shopeeFeeTotal(c);
 
     return send({
       channel: 'SHOPEE_ID',
