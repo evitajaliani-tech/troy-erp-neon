@@ -13,12 +13,12 @@
  min-width:760px;
  border-collapse:collapse;
  table-layout:fixed;
- font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ font-family:var(--v-sans);
 }
 .mp-merged .mp-import-shell .mp-compact-example-table th{
- background:#f7f9fc;
- border-bottom:1px solid #e3eaf2;
- color:#687e95;
+ background:var(--v-raised);
+ border-bottom:1px solid var(--v-line);
+ color:var(--v-muted);
  font-size:12px;
  font-weight:750;
  line-height:1.45;
@@ -27,13 +27,13 @@
  white-space:normal;
 }
 .mp-merged .mp-import-shell .mp-compact-example-table td{
- border-bottom:1px solid #edf1f6;
+ border-bottom:1px solid var(--v-line);
  padding:11px 12px!important;
  vertical-align:middle;
  font-size:12px;
  font-weight:400;
  line-height:1.5;
- color:#3f526b;
+ color:var(--v-soft);
  overflow-wrap:anywhere;
 }
 .mp-merged .mp-import-shell .mp-compact-example-table th:nth-child(1){width:13%}
@@ -45,18 +45,18 @@
  display:inline-block;
  padding:5px 8px;
  border-radius:7px;
- background:#eef0fc;
- color:#5a478e;
+ background:var(--v-raised);
+ color:var(--v-violet);
  font-size:11px;
  font-weight:700;
  white-space:nowrap;
 }
 .mp-merged .mp-import-shell .mp-compact-channel.is-tokopedia{
- background:#eaf7ed;
- color:#267746;
+ background:var(--v-green-bg);
+ color:var(--v-green);
 }
 .mp-merged .mp-import-shell .mp-compact-example-table .mp-compact-order{
- color:#2c4e72;
+ color:var(--v-soft);
  font-weight:750;
  font-variant-numeric:tabular-nums;
  white-space:nowrap;
@@ -64,7 +64,7 @@
 .mp-merged .mp-import-shell .mp-compact-outcome{
  font-size:11px;
  font-weight:750;
- color:#305a7c;
+ color:var(--v-soft);
 }
 .mp-merged .mp-import-shell .mp-compact-example-pager{
  display:flex;
@@ -72,7 +72,7 @@
  align-items:center;
  gap:12px;
  flex-wrap:wrap;
- color:#71849b;
+ color:var(--v-muted);
  font-size:12px;
  padding:14px 3px 3px;
 }
@@ -82,15 +82,15 @@
  gap:10px;
 }
 .mp-merged .mp-import-shell .mp-compact-example-pager-buttons button{
- background:#fff;
- color:#304e6e;
- border:1px solid #d7e0eb;
+ background:var(--v-panel);
+ color:var(--v-soft);
+ border:1px solid var(--v-line);
  border-radius:8px;
  padding:7px 12px;
- font:650 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ font:650 12px var(--v-sans);
  cursor:pointer;
 }
-.mp-merged .mp-import-shell .mp-compact-example-pager-buttons button:hover:not(:disabled){background:#f0f6fd}
+.mp-merged .mp-import-shell .mp-compact-example-pager-buttons button:hover:not(:disabled){background:var(--v-raised)}
 .mp-merged .mp-import-shell .mp-compact-example-pager-buttons button:disabled{opacity:.45;cursor:not-allowed}
-.mp-merged .mp-import-shell .mp-compact-example-pager-buttons button:focus-visible{outline:2px solid #6595c4;outline-offset:2px}
+.mp-merged .mp-import-shell .mp-compact-example-pager-buttons button:focus-visible{outline:2px solid var(--v-purple);outline-offset:2px}
 @media(max-width:760px){.mp-merged .mp-import-shell .mp-compact-example-preview{min-width:760px}}

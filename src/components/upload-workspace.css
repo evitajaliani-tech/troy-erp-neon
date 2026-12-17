@@ -1,13 +1,13 @@
-.upload-workspace{max-width:1250px;margin:auto;color:#20354a}
+.upload-workspace{max-width:1250px;margin:auto;color:var(--v-text)}
 .upload-workspace>[hidden]{display:none!important}
 .upload-heading,.upload-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px}
-.upload-heading h1{margin:0;color:#1e334d;font-size:26px;font-weight:800;letter-spacing:-.5px}
-.upload-toolbar{background:white;border-radius:12px;padding:16px 20px;border:1px solid #dfe7ef}
-.upload-toolbar .market-choice{display:flex;align-items:center;gap:14px;color:#415d79;font-weight:700;font-size:12px;flex-wrap:wrap}
-.upload-toolbar select{width:245px;max-width:100%;border:1px solid #d4e0ec;border-radius:8px;height:40px;padding:0 10px;color:#223d5a;background:white;font:inherit}
-.upload-toolbar a{color:#2d6598;font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.upload-heading h1{margin:0;color:var(--v-text);font-size:26px;font-weight:800;letter-spacing:-.5px}
+.upload-toolbar{background:var(--v-panel);border-radius:12px;padding:16px 20px;border:1px solid var(--v-line)}
+.upload-toolbar .market-choice{display:flex;align-items:center;gap:14px;color:var(--v-soft);font-weight:700;font-size:12px;flex-wrap:wrap}
+.upload-toolbar select{width:245px;max-width:100%;border:1px solid var(--v-line);border-radius:8px;height:40px;padding:0 10px;color:var(--v-text);background:var(--v-panel);font:inherit}
+.upload-toolbar a{color:var(--v-purple);font-size:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .upload-workspace .iu-heading{margin-bottom:12px}
-.upload-workspace .iu-heading h2{font-size:17px;color:#244264;margin:0}
+.upload-workspace .iu-heading h2{font-size:17px;color:var(--v-soft);margin:0}
 .upload-workspace .iu-heading p{font-size:12px;line-height:1.6;margin:5px 0}
 .upload-workspace .mp-input-row input[type=file],.upload-workspace .sh-smart-inputs input,.upload-workspace .iu-file input{min-width:0;max-width:100%}
 .upload-workspace .mp-section-heading,.upload-workspace .mp-input-row{flex-wrap:wrap}

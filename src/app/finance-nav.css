@@ -1,17 +1,17 @@
-.erp-finance-nav{border-top:1px solid #2b3a4e;margin-top:17px;padding-top:15px}
+.erp-finance-nav{border-top:1px solid var(--v-purple);margin-top:17px;padding-top:15px}
 .erp-finance-parent{appearance:none;text-align:left;border:0;background:transparent;font:inherit}
-.erp-finance-icon{display:inline-flex;width:18px;justify-content:center;color:#bdcadb;font-size:17px}
+.erp-finance-icon{display:inline-flex;width:18px;justify-content:center;color:var(--v-muted);font-size:17px}
 .erp-finance-text{flex:1}
-.erp-finance-chevron{font-size:20px;line-height:1;transition:transform .17s;transform:rotate(-90deg);margin-left:auto;color:#8193aa}
+.erp-finance-chevron{font-size:20px;line-height:1;transition:transform .17s;transform:rotate(-90deg);margin-left:auto;color:var(--v-muted)}
 .erp-finance-chevron.opened{transform:rotate(0deg)}
 .erp-finance-child{padding-left:25px;min-height:40px;font-size:12px}
-.erp-finance-child-icon{width:18px;text-align:center;font-size:16px;color:#7e94ae}
-.erp-finance-child.is-active .erp-finance-child-icon{color:white}
-.erp-finance-parent:focus-visible,.erp-finance-child:focus-visible{outline:2px solid #a9c8ea;outline-offset:2px}
+.erp-finance-child-icon{width:18px;text-align:center;font-size:16px;color:var(--v-muted)}
+.erp-finance-child.is-active .erp-finance-child-icon{color:var(--v-text)}
+.erp-finance-parent:focus-visible,.erp-finance-child:focus-visible{outline:2px solid var(--v-edge);outline-offset:2px}
 .erp-nav .erp-finance-nav{margin-top:10px;padding-top:9px}
 .erp-nav .erp-finance-child{gap:7px;line-height:1.4;padding:8px 8px 8px 19px}
 .erp-nav .erp-finance-child-icon{width:14px;flex-shrink:0}
-.erp-nav .erp-finance-parent.is-parent-active{color:white}
+.erp-nav .erp-finance-parent.is-parent-active{color:var(--v-text)}
 @media(max-width:740px){
  .erp-side .erp-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .erp-nav .erp-finance-nav{margin:0;padding-top:5px;min-width:0}

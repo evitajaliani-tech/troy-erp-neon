@@ -1,14 +1,14 @@
 
 .sh-cancellation-finance{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr);align-items:stretch;gap:16px;margin-top:22px}
 .sh-cancellation-finance .sh-order-totals{width:100%;max-width:none;margin:0;min-width:0}
-.sh-cancellation-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid #dce5ef;border-radius:11px;padding:17px 19px;box-shadow:0 3px 10px #142b4407}
-.sh-cancellation-card-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:11px;border-bottom:1px solid #edf1f5}
-.sh-cancellation-card-heading strong{color:#253f5c;font-size:13px}
-.sh-cancellation-status{font-size:11px;font-weight:700;padding:4px 9px;border-radius:14px;background:#fff0e9;color:#a35030;white-space:nowrap}
+.sh-cancellation-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:var(--v-panel);border:1px solid var(--v-line);border-radius:11px;padding:17px 19px;box-shadow:0 3px 10px #142b4407}
+.sh-cancellation-card-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:11px;border-bottom:1px solid var(--v-line)}
+.sh-cancellation-card-heading strong{color:var(--v-soft);font-size:13px}
+.sh-cancellation-status{font-size:11px;font-weight:700;padding:4px 9px;border-radius:14px;background:var(--v-amber-bg);color:var(--v-amber);white-space:nowrap}
 .sh-cancellation-card-body{flex:1;padding:16px 1px;overflow-wrap:anywhere}
-.sh-cancellation-reason-label{font-size:11px;color:#8794a5;margin-bottom:11px}
-.sh-cancellation-card-body.sh-has-reason p{font-size:14px;color:#283e59;line-height:1.7;font-weight:600;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.sh-cancellation-reason-label{font-size:11px;color:var(--v-muted);margin-bottom:11px}
+.sh-cancellation-card-body.sh-has-reason p{font-size:14px;color:var(--v-soft);line-height:1.7;font-weight:600;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .sh-cancellation-empty{min-height:115px;display:flex;gap:9px;align-items:center;justify-content:center;flex-direction:column;text-align:center}
-.sh-cancellation-empty-icon{width:32px;height:32px;border-radius:50%;background:#edf2f7;color:#8391a3;display:grid;place-items:center;font-size:18px}
-.sh-cancellation-empty p{font-size:12px;color:#8a9aab;line-height:1.5;margin:0}
+.sh-cancellation-empty-icon{width:32px;height:32px;border-radius:50%;background:var(--v-hover);color:var(--v-muted);display:grid;place-items:center;font-size:18px}
+.sh-cancellation-empty p{font-size:12px;color:var(--v-muted);line-height:1.5;margin:0}
 @media(max-width:850px){.sh-cancellation-finance{grid-template-columns:minmax(0,1fr)}}

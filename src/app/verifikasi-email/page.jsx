@@ -5,21 +5,21 @@ import {createAuthClient} from '@neon/auth/next';
 const authClient = createAuthClient();
 
 const css = {
- page:{minHeight:'100vh',padding:'26px 16px',background:'#eaf0f8',display:'flex',alignItems:'center',justifyContent:'center',color:'#172138'},
- card:{width:'min(470px,100%)',padding:'34px',borderRadius:'18px',background:'#fff',boxShadow:'0 20px 56px #14244016',border:'1px solid #e5eaf0'},
- back:{fontSize:'13px',textDecoration:'none',color:'#45658a',display:'inline-block',marginBottom:20},
- brand:{fontSize:26,letterSpacing:'1px',fontWeight:900,color:'#152442',marginBottom:22},
- tag:{display:'inline-block',fontSize:11,fontWeight:700,color:'#155e48',background:'#eaf8f2',padding:'7px 10px',borderRadius:30,marginBottom:12},
+ page:{minHeight:'100vh',padding:'26px 16px',background:'var(--v-hover)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--v-text)'},
+ card:{width:'min(470px,100%)',padding:'34px',borderRadius:'18px',background:'var(--v-panel)',boxShadow:'0 20px 56px #14244016',border:'1px solid var(--v-line)'},
+ back:{fontSize:'13px',textDecoration:'none',color:'var(--v-soft)',display:'inline-block',marginBottom:20},
+ brand:{fontSize:26,letterSpacing:'1px',fontWeight:900,color:'var(--v-text)',marginBottom:22},
+ tag:{display:'inline-block',fontSize:11,fontWeight:700,color:'var(--v-green)',background:'var(--v-green-bg)',padding:'7px 10px',borderRadius:30,marginBottom:12},
  title:{fontWeight:750,fontSize:26,letterSpacing:'-.6px',margin:'0 0 10px'},
- sub:{fontSize:14,color:'#64748b',lineHeight:1.65,margin:'0 0 26px'},
- label:{display:'block',fontSize:13,fontWeight:650,color:'#35455c',marginBottom:7},
- input:{display:'block',width:'100%',border:'1px solid #d6deea',borderRadius:9,padding:'13px 14px',fontSize:15,color:'#14233e',background:'#fff',marginBottom:19},
- otp:{display:'block',width:'100%',border:'1px solid #c5cfdf',borderRadius:9,padding:'13px 14px',fontSize:22,fontWeight:750,letterSpacing:9,textAlign:'center',color:'#14233e',background:'#fff',marginBottom:19,fontVariantNumeric:'tabular-nums'},
- btn:{width:'100%',background:'#172a4f',color:'#fff',padding:'14px 18px',border:0,borderRadius:9,fontWeight:700,marginTop:4,cursor:'pointer'},
- second:{padding:'9px 0',border:0,background:'none',color:'#325e9b',fontWeight:650,cursor:'pointer',textDecoration:'underline'},
- note:{fontSize:13,padding:'12px 14px',borderRadius:8,marginBottom:16,background:'#eef5ff',color:'#244d84',lineHeight:1.6},
- error:{fontSize:13,padding:'12px 14px',borderRadius:8,marginBottom:16,background:'#fff1ee',color:'#a33d2d',lineHeight:1.6},
- success:{fontSize:14,padding:'14px 16px',borderRadius:8,marginBottom:16,background:'#eaf8f0',color:'#146b42',lineHeight:1.6}
+ sub:{fontSize:14,color:'var(--v-muted)',lineHeight:1.65,margin:'0 0 26px'},
+ label:{display:'block',fontSize:13,fontWeight:650,color:'var(--v-soft)',marginBottom:7},
+ input:{display:'block',width:'100%',border:'1px solid var(--v-line)',borderRadius:9,padding:'13px 14px',fontSize:15,color:'var(--v-text)',background:'var(--v-panel)',marginBottom:19},
+ otp:{display:'block',width:'100%',border:'1px solid var(--v-edge)',borderRadius:9,padding:'13px 14px',fontSize:22,fontWeight:750,letterSpacing:9,textAlign:'center',color:'var(--v-text)',background:'var(--v-panel)',marginBottom:19,fontVariantNumeric:'tabular-nums'},
+ btn:{width:'100%',background:'var(--v-lime)',color:'var(--v-ink)',padding:'14px 18px',border:0,borderRadius:9,fontWeight:700,marginTop:4,cursor:'pointer'},
+ second:{padding:'9px 0',border:0,background:'none',color:'var(--v-purple)',fontWeight:650,cursor:'pointer',textDecoration:'underline'},
+ note:{fontSize:13,padding:'12px 14px',borderRadius:8,marginBottom:16,background:'var(--v-raised)',color:'var(--v-soft)',lineHeight:1.6},
+ error:{fontSize:13,padding:'12px 14px',borderRadius:8,marginBottom:16,background:'var(--v-red-bg)',color:'var(--v-red)',lineHeight:1.6},
+ success:{fontSize:14,padding:'14px 16px',borderRadius:8,marginBottom:16,background:'var(--v-green-bg)',color:'var(--v-green)',lineHeight:1.6}
 };
 
 export default function VerifyEmail(){
@@ -59,11 +59,11 @@ export default function VerifyEmail(){
    }catch(e){setError(e?.message||'Gagal mengirim ulang kode.');}
    finally{setSending(false);}
  }
- return <main style={css.page}>
- <section style={css.card}>
+ return <main className="volt-auth" style={css.page}>
+ <section className="volt-verify" style={css.card}>
    <Link href="/" style={css.back}>← Kembali ke login</Link>
-   <div style={css.brand}>TROY <span style={{fontSize:13,color:'#73849a'}}>ERP</span></div>
-   <span style={css.tag}>Keamanan Akun · Neon Auth</span>
+   <div className="volt-brand"><img src="/volt/troy.webp" alt="TROY"/> <span>ERP</span></div>
+   <span style={css.tag}>Keamanan Akun</span>
    <h1 style={css.title}>Verifikasi email</h1>
    <p style={css.sub}>Masukkan kode 6 digit yang dikirimkan ke email setelah pendaftaran. Email dari Neon Auth berisi <b>kode OTP</b>, bukan tautan verifikasi.</p>
    {verified
@@ -76,12 +76,12 @@ export default function VerifyEmail(){
       <input id="verification-email" type="email" autoComplete="email" required placeholder="nama@email.com" value={email} onChange={e=>setEmail(e.target.value)} style={css.input}/>
       <label htmlFor="verification-code" style={css.label}>Kode verifikasi dari email</label>
       <input id="verification-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required placeholder="000000" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} style={css.otp} aria-describedby="verify-hint"/>
-      <p id="verify-hint" style={{fontSize:12,color:'#7b8ba0',marginTop:-7,marginBottom:18}}>Kode hanya berlaku sementara. Jangan bagikan kode kepada siapa pun.</p>
+      <p id="verify-hint" style={{fontSize:12,color:'var(--v-muted)',marginTop:-7,marginBottom:18}}>Kode hanya berlaku sementara. Jangan bagikan kode kepada siapa pun.</p>
       {error&&<div role="alert" style={css.error}>{error}</div>}
       {note&&<div role="status" style={css.note}>{note}</div>}
       <button type="submit" disabled={busy||sending} style={{...css.btn,opacity:busy||sending?0.6:1}}>{busy?'Memverifikasi...':'Verifikasi & Aktifkan Akun'}</button>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:17,gap:12}}>
-        <span style={{fontSize:12,color:'#8291a5'}}>Belum menerima kode?</span>
+        <span style={{fontSize:12,color:'var(--v-muted)'}}>Belum menerima kode?</span>
         <button type="button" onClick={resend} disabled={busy||sending} style={{...css.second,opacity:sending?0.5:1}}>{sending?'Mengirim...':'Kirim ulang kode'}</button>
       </div>
      </form>}

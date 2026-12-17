@@ -154,7 +154,7 @@ export default function ShopeeIncomeUpload({onBusyChange}){
      </table>
    </div>}
    {preview.feeMappingReview?.some(x=>x.status==='NEEDS_MAPPING')&&
-      <p className="iu-hint"><Link href="/finance/marketplace-finance/mapping" style={{color:'#28628d',fontWeight:800}}>
+      <p className="iu-hint"><Link href="/finance/marketplace-finance/mapping" style={{color:'var(--v-purple)',fontWeight:800}}>
        Atur kategori kolom baru di Master Mapping Shopee ID
       </Link>. Setelah disimpan, pilih ulang file Excel untuk menerapkan aturan.</p>}
    {preview.unreconciledRows>0&&<div className="iu-error">

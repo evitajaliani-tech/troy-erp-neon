@@ -2,32 +2,32 @@
 .sh-voucher-detail{min-width:1100px;padding:21px 25px 24px}
 .sh-voucher-detail .sh-detail-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:17px}
 .sh-voucher-detail .sh-detail-title>div{display:flex;flex-direction:column;gap:4px}
-.sh-voucher-detail .sh-detail-title strong{font-size:13px;color:#2b3e58}
-.sh-voucher-detail .sh-detail-title small{font-size:11px;color:#8393a7}
-.sh-voucher-applied{background:#eaf8ee;color:#21794d;border-radius:20px;border:1px solid #d1ebda;padding:5px 10px;font-size:11px;font-weight:700}
+.sh-voucher-detail .sh-detail-title strong{font-size:13px;color:var(--v-soft)}
+.sh-voucher-detail .sh-detail-title small{font-size:11px;color:var(--v-muted)}
+.sh-voucher-applied{background:var(--v-green-bg);color:var(--v-green);border-radius:20px;border:1px solid var(--v-green-edge);padding:5px 10px;font-size:11px;font-weight:700}
 .sh-voucher-table{min-width:1150px;table-layout:auto}
 .sh-voucher-table th{padding:12px 10px!important;line-height:1.4;white-space:normal!important;vertical-align:middle}
 .sh-voucher-table td{padding:11px 10px!important;vertical-align:middle!important;font-variant-numeric:tabular-nums}
 .sh-voucher-table th.sh-center,.sh-voucher-table td.sh-center{text-align:center!important}
 .sh-voucher-table th.sh-number,.sh-voucher-table td.sh-number{text-align:right!important}
 .sh-voucher-table .sh-variation-cell{max-width:165px;min-width:95px;overflow-wrap:anywhere}
-.sh-voucher-table td.sh-sku{font-size:11px;color:#5c7697;white-space:normal;overflow-wrap:anywhere;max-width:130px}
+.sh-voucher-table td.sh-sku{font-size:11px;color:var(--v-muted);white-space:normal;overflow-wrap:anywhere;max-width:130px}
 .sh-voucher-table .sh-product-name{min-width:170px;max-width:285px}
-.sh-voucher-table tfoot td{border-top:2px solid #d7e2ef!important;border-bottom:0!important;background:#eaf1fa!important;color:#284564;font-weight:800}
+.sh-voucher-table tfoot td{border-top:2px solid var(--v-line)!important;border-bottom:0!important;background:var(--v-hover)!important;color:var(--v-soft);font-weight:800}
 .sh-voucher-table .sh-total-label{text-align:right!important;font-weight:800;font-size:11px;letter-spacing:.25px}
-.sh-voucher-detail .sh-negative{color:#b15249!important}
-.sh-voucher-detail .sh-net-price{font-weight:750;color:#1a6b51}
-.sh-order-totals{max-width:565px;margin:23px 0 0 auto;background:#fff;border:1px solid #dce5ef;border-radius:11px;padding:17px 19px;box-shadow:0 3px 10px #142b4407}
-.sh-order-totals-header{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-bottom:11px;border-bottom:1px solid #edf1f5;margin-bottom:7px}
-.sh-order-totals-header strong{color:#253f5c;font-size:13px}
-.sh-order-totals-header span{color:#889ab0;font-size:11px}
-.sh-total-line{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:8px 0;color:#607087;font-size:12px}
-.sh-total-line strong{font-size:13px;color:#304862;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sh-total-line.sh-after-voucher{padding-top:10px;border-top:1px dashed #d8e2ee;color:#2a486b;font-weight:750}
-.sh-grand-total{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:11px;border-radius:8px;background:#eaf2fd;padding:16px 13px;color:#183d68}
+.sh-voucher-detail .sh-negative{color:var(--v-red)!important}
+.sh-voucher-detail .sh-net-price{font-weight:750;color:var(--v-green)}
+.sh-order-totals{max-width:565px;margin:23px 0 0 auto;background:var(--v-panel);border:1px solid var(--v-line);border-radius:11px;padding:17px 19px;box-shadow:0 3px 10px #142b4407}
+.sh-order-totals-header{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-bottom:11px;border-bottom:1px solid var(--v-line);margin-bottom:7px}
+.sh-order-totals-header strong{color:var(--v-soft);font-size:13px}
+.sh-order-totals-header span{color:var(--v-muted);font-size:11px}
+.sh-total-line{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:8px 0;color:var(--v-muted);font-size:12px}
+.sh-total-line strong{font-size:13px;color:var(--v-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sh-total-line.sh-after-voucher{padding-top:10px;border-top:1px dashed var(--v-line);color:var(--v-soft);font-weight:750}
+.sh-grand-total{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:11px;border-radius:8px;background:var(--v-raised);padding:16px 13px;color:var(--v-soft)}
 .sh-grand-total div{display:flex;flex-direction:column;gap:4px}
 .sh-grand-total div>strong{font-size:13px}
-.sh-grand-total small{font-size:11px;color:#6b86a4}
+.sh-grand-total small{font-size:11px;color:var(--v-muted)}
 .sh-grand-total>strong{font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sh-voucher-disclaimer{max-width:960px;color:#657b95;font-size:11px;line-height:1.6;margin:16px 0 0;padding:10px 12px;background:#f1f6fc;border-radius:8px}
+.sh-voucher-disclaimer{max-width:960px;color:var(--v-muted);font-size:11px;line-height:1.6;margin:16px 0 0;padding:10px 12px;background:var(--v-raised);border-radius:8px}
 @media(max-width:640px){.sh-voucher-detail{padding:17px 13px}.sh-order-totals{max-width:none}.sh-grand-total{align-items:flex-start;flex-direction:column;gap:8px}.sh-order-totals-header{flex-direction:column;gap:3px}}

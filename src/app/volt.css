@@ -1,0 +1,213 @@
+@font-face{font-family:Inter;src:url('/volt/Inter_400Regular.woff') format('woff');font-weight:400 549;font-display:swap}
+@font-face{font-family:Inter;src:url('/volt/Inter_700Bold.woff') format('woff');font-weight:550 900;font-display:swap}
+@font-face{font-family:"Space Grotesk";src:url('/volt/SpaceGrotesk_700Bold.woff') format('woff');font-weight:700;font-display:swap}
+:root{
+ --v-sans:Inter,"Segoe UI",Arial,sans-serif;
+ --v-heading:"Space Grotesk",var(--v-sans);
+ --v-page:#0e0f11;--v-panel:#191b1e;--v-raised:#202226;--v-hover:#292c31;
+ --v-line:#303238;--v-edge:#494d55;--v-text:#f5f6f8;--v-soft:#d2d5db;--v-muted:#a9aeb8;
+ --v-lime:#bdf75b;--v-ink:#14190e;--v-tint:#27341f;--v-purple:#b4a4ff;
+ --v-red:#ff998e;--v-red-bg:#372324;--v-red-edge:#73413d;
+ --v-green:#9fe798;--v-green-bg:#213428;--v-green-edge:#3f694d;
+ --v-violet:#cbbfff;--v-violet-bg:#2b2642;--v-violet-edge:#574777;
+ --v-amber:#ffc277;--v-amber-bg:#362b1e;--v-amber-edge:#775935;
+ color-scheme:dark;accent-color:var(--v-lime);scrollbar-color:#45484f var(--v-page);
+}
+body{background:var(--v-page);color:var(--v-text);font-family:var(--v-sans)}
+::selection{background:#c1fa67;color:#111}
+button,input,select,textarea{font-family:inherit}
+input,select,textarea{color:var(--v-text);background:var(--v-raised)}
+option{background:var(--v-raised);color:var(--v-text)}
+input::placeholder,textarea::placeholder{color:#969da9}
+input::file-selector-button{background:var(--v-hover);border:1px solid var(--v-edge);border-radius:7px;padding:8px 12px;margin-right:10px;color:var(--v-text);cursor:pointer}
+:focus-visible{outline:2px solid var(--v-lime)!important;outline-offset:3px}
+button:not(:disabled):hover,input::file-selector-button:hover{filter:brightness(1.1)}
+.erp-main h1,.erp-main h2,.erp-login h1,.volt-verify h1{font-family:var(--v-heading);color:var(--v-text);font-weight:700}
+.erp-main :is(.sf-card strong,.dmb-status strong,.dmb-top-metrics strong,.sh-metric strong,.mp-metric strong,.mf-metric strong){font-family:var(--v-heading)}
+.erp-main :is(.sh-eyebrow,.mp-eyebrow,.erp-eyebrow,.dmb-eyebrow,.mf-eyebrow){color:var(--v-lime)}
+.erp-main table{font-variant-numeric:tabular-nums}
+.erp-main table thead th{background-color:var(--v-raised);color:var(--v-soft)}
+.erp-main tbody tr:hover>td{box-shadow:inset 0 0 0 100vmax #ffffff05}
+.erp-main :is(.sf-card.sf-net,.sf-bridge-final){background:linear-gradient(110deg,#1d261a,#293618);border-color:#566d36}
+.erp-main .sf-card.sf-net strong,.erp-main .sf-bridge-final strong{color:var(--v-lime)}
+.erp-main :is(.si-highlight,.sf-tt-highlight){outline:2px solid var(--v-lime);outline-offset:-2px;background:var(--v-tint)}
+.erp-main :is(.erp-btn-secondary,.mp-outline,.dmb-button,.sh-secondary):hover{border-color:var(--v-lime);color:var(--v-lime)}
+.erp-main .erp-dashboard-feature{background:var(--v-panel);border:1px solid var(--v-line)}
+.erp-main .erp-dashboard-feature .erp-btn-primary{color:var(--v-ink)}
+/* Workspace */
+.erp-side{width:244px;flex-basis:244px;padding:0 16px 19px;background:#131416;border-right:1px solid var(--v-line);scrollbar-color:var(--v-edge) transparent;scrollbar-width:thin;height:100dvh}
+.erp-side-header,.volt-brand,.volt-icon,.erp-topbar,.volt-search,.volt-upload summary,.volt-dialog>div,.volt-dialog a,.erp-chevron{display:flex;align-items:center}
+.erp-side-header{min-height:78px;justify-content:space-between;padding:0 5px 0 10px;margin-bottom:27px}
+.volt-brand{gap:15px;color:#fff;line-height:1}
+.volt-brand img{width:101px;height:auto;display:block}
+.volt-brand span{border-left:1px solid #54565b;padding:4px 0 4px 15px;font:700 16px var(--v-heading);letter-spacing:1px}
+.volt-icon,.erp-chevron{border:0;background:none;color:var(--v-muted);justify-content:center;padding:5px;cursor:pointer}
+.volt-icon:hover,.erp-logout:hover{color:var(--v-lime)}
+.erp-nav{padding-bottom:25px}
+.erp-menu-caption{font-weight:500;letter-spacing:1.8px;font-size:10px;margin-bottom:17px}
+.erp-nav .erp-nav-item{min-height:45px;font-size:14px;color:var(--v-soft);font-weight:500;gap:13px}
+.erp-nav :is(.erp-nav-child,.erp-nav-leaf){min-height:38px;font-size:12px;padding:8px;line-height:1.5;gap:8px}
+.erp-nav-heading,.erp-finance-parent{margin:5px 0}
+.erp-nav .erp-finance-nav{border:0;margin:0;padding:0}
+.erp-nav .erp-finance-child{margin:3px 0;padding-left:20px}
+.erp-nav .erp-nav-item:hover,.erp-nav .is-parent-active{background:var(--v-hover);color:var(--v-text)}
+.erp-side .erp-nav .erp-nav-item.is-active{background:var(--v-lime);color:var(--v-ink);font-weight:700}
+.erp-nav-icon,.erp-finance-icon,.erp-finance-chevron,.erp-finance-child-icon,.erp-finance-child.is-active .erp-finance-child-icon{display:flex;align-items:center;justify-content:center;color:inherit}
+.erp-nav-leaf.is-active .erp-nav-dot{background:currentColor}
+.erp-nav-dot{flex-shrink:0}
+.erp-nav .erp-chevron{height:100%;width:38px}
+.erp-nav .is-active+.erp-chevron{color:var(--v-ink)}
+.erp-chevron[aria-expanded=false] svg{transform:rotate(-90deg)}
+.erp-side-user{border-top-color:var(--v-line);padding:20px 7px 3px}
+.erp-avatar{background:#30352d;color:var(--v-lime);width:38px;height:38px;flex-basis:38px}
+.erp-side-user-text b{color:var(--v-text);font-size:13px}
+.erp-side-user-text small{font-size:11px}
+.erp-logout{display:flex}
+.erp-topbar{height:78px;background:transparent;margin:0 34px;padding:0;gap:16px}
+.volt-search{gap:12px;background:none;border:0;padding:5px 0;font-size:13px;color:var(--v-muted)}
+.volt-search kbd{font:11px var(--v-sans);margin-left:35px;padding:4px 7px;border:1px solid var(--v-line);border-radius:5px}
+.volt-dialog{width:min(450px,92vw);max-height:80dvh;background:var(--v-panel);border:1px solid var(--v-edge);border-radius:15px;color:var(--v-text);padding:17px}
+.volt-dialog::backdrop{background:#000a}
+.volt-dialog>div{gap:12px;margin-bottom:14px}
+.volt-dialog input{width:100%;border:1px solid var(--v-line);padding:13px;border-radius:9px}
+.volt-dialog a,.volt-upload a{padding:10px 12px;border-radius:7px;justify-content:space-between;display:flex}
+.volt-dialog a:hover,.volt-upload a:hover{background:var(--v-hover);color:var(--v-lime)}
+.volt-upload{margin-left:auto;position:relative;z-index:40;font-size:13px}
+.volt-upload summary{cursor:pointer;list-style:none;gap:10px;background:var(--v-lime);color:var(--v-ink);border-radius:9px;padding:10px 15px;font-weight:700}
+.volt-upload summary::-webkit-details-marker{display:none}
+.volt-upload>div{position:absolute;right:0;top:calc(100% + 8px);border:1px solid var(--v-edge);background:var(--v-panel);border-radius:12px;padding:8px;width:222px;box-shadow:0 12px 25px #0006}
+.erp-breadcrumb{padding:19px 34px 0}
+.erp-breadcrumb a:hover{color:var(--v-lime)}
+.erp-main{padding:30px 34px 38px}
+.mobile-toggle{display:none}
+@media(min-width:741px){.volt-collapsed .erp-side{display:none}}
+/* Sign-in, registration and verification */
+.loginpage,.volt-auth,.erp-loading{background:radial-gradient(ellipse at 50% 25%,#222c19,transparent 55%),var(--v-page)!important;min-height:100dvh;position:relative;isolation:isolate}
+.loginpage:before,.volt-auth:before{content:"";position:absolute;inset:0;background:url('/volt/wave.svg') center/100% 85% no-repeat;opacity:.35;z-index:-1;pointer-events:none}
+.erp-login,.volt-verify{box-shadow:0 24px 76px #0006;border:1px solid var(--v-line);border-radius:20px}
+.erp-login .volt-brand,.volt-verify .volt-brand{margin-bottom:22px}
+.erp-login .volt-brand img,.volt-verify .volt-brand img{width:121px}
+.erp-login input,.volt-verify input{background:#111315!important;border-color:#41444a!important;color:var(--v-text)}
+.erp-login input{min-width:0;padding:13px}
+.erp-login .erp-btn-primary{margin-top:5px;min-height:45px;font-size:14px}
+.erp-link-button,.volt-verify a:first-child{color:var(--v-lime)!important}
+.erp-verify-link{color:var(--v-muted);text-underline-offset:4px}
+.erp-loading{color:var(--v-lime)}
+/* Marketplace overview */
+.volt-home{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);container-type:inline-size}
+.v-flex,.v-filters,.v-footer,.v-market a,.v-kpis span,.v-kpis small,.v-legend,.v-legend span,.v-status-row span{display:flex;align-items:center;gap:10px}
+.v-flex{justify-content:space-between;flex-wrap:wrap}
+.v-intro{margin-bottom:7px;gap:16px}
+.v-intro h1{font-size:clamp(26px,2.8cqw,34px);letter-spacing:-1.2px;margin:0 0 5px}
+.v-intro p{font-size:13px;margin:0}
+.v-filters{flex-wrap:wrap}
+.v-filters select,.v-warn button{max-width:100%;border:1px solid var(--v-line);border-radius:9px;background:var(--v-panel);height:41px;padding:0 14px;font-size:13px}
+.v-filters select{padding-right:9px;cursor:pointer}
+.v-box{background:var(--v-panel);border-radius:16px;border:1px solid var(--v-line);min-width:0;padding:24px;overflow:hidden}
+.v-box h2{font-size:19px;letter-spacing:-.55px;margin:0}
+.v-kpis,.v-viz{display:grid;gap:18px;grid-template-columns:1.75fr 1fr 1fr}
+.v-kpis a{display:flex;flex-direction:column;justify-content:space-between;gap:15px;min-height:180px;container-type:inline-size}
+.v-kpis a:hover{border-color:var(--v-lime)}
+.v-kpis span{font-size:14px;color:var(--v-soft)}
+.v-kpis span>svg:last-child:not(:only-child){margin-left:auto;color:var(--v-muted)}
+.v-kpis i,.v-market i{width:34px;height:34px;flex-shrink:0;border-radius:9px;display:grid;place-items:center;font-style:normal;color:var(--v-lime);background:var(--v-hover)}
+.v-kpis a:last-child i{color:var(--v-purple)}
+.v-kpis strong{font:700 clamp(19px,10.6cqw,31px)/1.2 var(--v-heading);letter-spacing:-.05em;overflow-wrap:anywhere}
+.v-kpis small,.v-footer small{color:var(--v-muted);font-size:12px}
+.v-kpis small{min-height:25px;gap:7px}
+.v-kpis b{background:var(--v-tint);color:var(--v-lime);padding:4px 8px;border-radius:6px}
+.v-kpis .negative{background:var(--v-red-bg);color:var(--v-red)}
+.v-kpis .v-hero{position:relative;isolation:isolate;border-color:#36412e;background:radial-gradient(ellipse at 100% 50%,#31411b,transparent 60%),#1b1e19;padding:27px}
+.v-hero:before{content:"";position:absolute;inset:0 -12% 0 0;z-index:-1;background:url('/volt/wave.svg') center/100% 100% no-repeat;mask-image:linear-gradient(90deg,transparent 31%,#0001 52%,black 86%)}
+.v-hero strong{font-size:clamp(22px,8cqw,42px)}
+.v-hero span{color:#eaffd2;height:29px}
+.v-hero small,.v-market>.v-flex a,.v-rate b{color:var(--v-lime)}
+.v-viz{grid-template-columns:2.1fr 1fr}
+.v-graph,.v-status{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:318px}
+.v-graph .v-scroll{margin:auto 0}
+.v-graph svg{display:block;width:100%;min-width:435px}
+.v-graph text{font:12px var(--v-sans);fill:var(--v-muted)}
+.v-legend{font-size:12px;color:var(--v-muted);gap:19px;flex-wrap:wrap}
+.v-legend span,.v-status-row span{--point:var(--v-lime);gap:8px}
+.v-status-row:nth-child(3) span,.v-legend span+span{--point:var(--v-purple)}
+.v-status-row:nth-child(4) span{--point:var(--v-red)}
+.v-status-row span:before,.v-legend span:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--point)}
+.v-status a{display:flex}
+.v-rate,.v-status-row{font-size:13px}
+.v-status-row span{color:var(--v-soft)}
+.v-track{background:var(--v-line);border-radius:6px;margin-top:10px}
+.v-track div{height:7px;border-radius:6px;background:var(--v-lime)}
+.v-status-row:nth-child(3) .v-track div{background:var(--v-purple)}
+.v-status-row:nth-child(4) .v-track div{background:var(--v-red)}
+.v-rate{padding-top:17px;border-top:1px solid var(--v-line);color:var(--v-muted)}
+.v-market{padding:0}
+.v-market>.v-flex{padding:18px 24px}
+.v-market a{font-size:13px;font-weight:600}
+.v-market a:hover,.v-footer a:hover,.v-status a:hover{color:var(--v-lime);text-decoration:underline}
+.v-market i{height:31px;width:31px;background:#fa562a;color:#fff;font-size:18px}
+.v-market i.combined{background:#090a0b;font-size:22px;text-shadow:1px 1px #fa336a,-1px -1px #20e9df}
+.v-market table{border-spacing:0;width:100%;white-space:nowrap;text-align:right;font-size:13px}
+.v-market th{font-weight:500;font-size:12px}
+.v-market :is(td,th){padding:11px 19px}
+.v-market :is(td,th):first-child{text-align:left;padding-left:24px}
+.v-market :is(td,th):last-child{padding-right:24px}
+.v-market td{border-top:1px solid var(--v-line);padding-block:13px}
+.v-scroll{overflow-x:auto;min-width:0}
+.v-footer{font-size:12px;gap:16px;flex-wrap:wrap;color:var(--v-soft)}
+.v-footer small{margin-right:auto}
+.v-warn{color:var(--v-amber);font-size:13px}
+.v-empty{display:grid;place-items:center;color:var(--v-muted)}
+@container(max-width:980px){
+ .v-kpis{grid-template-columns:1.4fr 1fr .85fr}
+ .v-kpis a,.v-graph,.v-status{padding:18px}
+ .v-viz{grid-template-columns:minmax(0,1fr) minmax(230px,.58fr)}
+ .v-kpis strong{font-size:10.2cqw}
+ .v-hero strong{font-size:9cqw}
+ .v-kpis a:last-child strong{font-size:26px}
+ .v-kpis small{font-size:11px}
+}
+@container(max-width:800px){
+ .v-kpis{grid-template-columns:1fr 1fr}
+ .v-kpis .v-hero{grid-column:1/-1;min-height:155px}
+ .v-kpis strong,.v-kpis a:last-child strong{font-size:clamp(16px,10cqw,28px)}
+ .v-hero strong{font-size:clamp(24px,9cqw,40px)}
+ .v-viz{grid-template-columns:1fr}
+ .v-graph,.v-status{min-height:0}
+ .v-market>.v-flex{padding:14px 18px}
+}
+@container(max-width:530px){
+ .v-kpis,.v-viz{gap:12px}
+ .v-kpis{grid-template-columns:1fr}
+ .v-kpis a{min-height:132px;gap:11px}
+ .v-filters{display:grid;grid-template-columns:1.4fr 1fr;width:100%}
+ .v-filters select:first-child{grid-column:1/-1}
+ .v-intro,.v-filters select{width:100%}
+ .v-graph svg{min-width:0}
+ .v-graph text{font-size:20px}
+ .v-legend{font-size:11px;gap:10px}
+ .v-graph .v-scroll{overflow:visible}
+}
+@media(max-width:1050px){
+ .erp-side{flex-basis:218px;width:218px;padding-inline:11px}
+ .erp-main{padding:22px 18px 32px}
+ .erp-topbar{margin:0 18px}
+ .erp-breadcrumb{padding:16px 18px 0}
+ .erp-side-header .volt-brand img{width:84px}
+ .erp-nav .erp-nav-child,.erp-nav .erp-nav-leaf{font-size:11px}
+}
+@media(max-width:740px){
+ .desktop-toggle,.erp-side .erp-nav,.erp-side .erp-side-user{display:none}
+ .mobile-toggle,.volt-mobile-open .erp-side .erp-side-user{display:flex}
+ .volt-mobile-open .erp-side .erp-nav{display:block;padding-bottom:3px}
+ .erp-side{width:100%;height:auto;max-height:90dvh;border:0;padding:0 14px;overflow:auto}
+ .erp-side-header{min-height:62px;padding:0;margin:0}
+ .erp-side .erp-nav-item,.erp-nav .erp-nav-child,.erp-nav .erp-nav-leaf{font-size:13px;min-height:40px}
+ .erp-side-user{padding:12px 5px}
+ .erp-topbar{margin:0 14px;padding:0;height:62px}
+ .erp-main{padding:20px 14px}
+ .volt-search kbd{display:none}
+ .volt-upload summary{font-size:12px;gap:8px;padding:9px 12px}
+ .erp-breadcrumb{padding:13px 14px 0}
+ .loginpage{padding:14px}
+ .volt-verify{padding:24px!important}
+}

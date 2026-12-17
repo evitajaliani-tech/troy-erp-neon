@@ -4,8 +4,8 @@
 .mp-closer-shopee .mp-import-shell > .mp-card.mp-upload {
   box-sizing:border-box;
   display:block;
-  background:#fff!important;
-  border:1px solid #d7e2ee!important;
+  background:var(--v-panel)!important;
+  border:1px solid var(--v-line)!important;
   border-radius:12px!important;
   padding:0!important;
   overflow:hidden!important;
@@ -21,25 +21,25 @@
   margin:0!important;
   border:0!important;
   border-radius:0!important;
-  background:#fff!important;
+  background:var(--v-panel)!important;
   box-shadow:none!important;
 }
 .mp-closer-shopee .mp-import-shell .mp-upload > .mp-section-heading strong {
   font-weight:500!important;
-  color:#283a53!important;
+  color:var(--v-text)!important;
   font-size:18px!important;
   line-height:1.35!important;
   letter-spacing:0!important;
 }
 .mp-closer-shopee .mp-import-shell .mp-upload > .mp-section-heading p{
   font-size:12px;
-  color:#8392a5;
+  color:var(--v-muted);
 }
 .mp-closer-shopee .mp-import-shell .mp-upload .mp-upload-content {
   box-sizing:border-box;
-  background:#fff!important;
+  background:var(--v-panel)!important;
   border:0!important;
-  border-top:1px solid #e5ebf2!important;
+  border-top:1px solid var(--v-line)!important;
   border-radius:0!important;
   margin:0!important;
   padding:20px!important;
@@ -48,7 +48,7 @@
 .mp-closer-shopee .mp-orders-list > .mp-section-heading.mp-flat-heading h2 {
   font-weight:500!important;
   font-size:18px!important;
-  color:#283a53!important;
+  color:var(--v-text)!important;
   letter-spacing:0;
 }
 @media(max-width:760px) {
