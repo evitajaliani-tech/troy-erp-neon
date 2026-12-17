@@ -32,15 +32,14 @@ export async function GET(request){
  if(reason){args.push(reason);filters.push('o.cancellation_reason = $'+args.length);}
  const sql=[
   'WITH sku AS (',
-   'SELECT o.order_no,o.source_status,o.ordered_at,s.total_units,i.quantity,i.returned_quantity,',
+   'SELECT o.order_no,o.source_status,o.ordered_at,i.quantity,i.returned_quantity,',
    "LOWER(BTRIM(COALESCE(NULLIF(BTRIM(i.source_return_status),''),NULLIF(BTRIM(o.cancellation_return_status),''),''))) AS case_status",
    'FROM erp.shopee_id_orders o',
-   'JOIN erp.shopee_id_order_summary s ON s.order_no=o.order_no',
    'LEFT JOIN erp.shopee_id_order_items i ON i.order_no=o.order_no',
    'WHERE '+filters.join(' AND '),
   '), per_order AS (',
    "SELECT CASE WHEN ordered_at >= $3::timestamp THEN 'current' ELSE 'previous' END AS period,",
-   'order_no,source_status,MAX(COALESCE(total_units,0))::bigint AS units,',
+   'order_no,source_status,COALESCE(SUM(quantity),0)::bigint AS units,',
    "COALESCE(SUM(CASE WHEN returned_quantity>0 AND case_status IN ('permintaan disetujui','masalah diselesaikan') THEN LEAST(returned_quantity,COALESCE(quantity,0)) ELSE 0 END),0)::bigint AS approved_units,",
    "COALESCE(SUM(CASE WHEN returned_quantity>0 AND case_status IN ('pengembalian sedang diproses','pengembalian diproses','permintaan menunggu') THEN LEAST(returned_quantity,COALESCE(quantity,0)) ELSE 0 END),0)::bigint AS processing_units,",
    "COALESCE(SUM(CASE WHEN returned_quantity>0 AND case_status NOT IN ('permintaan disetujui','masalah diselesaikan','pengembalian sedang diproses','pengembalian diproses','permintaan menunggu','ditolak','permintaan ditolak','pengajuan ditolak','tidak disetujui','gagal') THEN returned_quantity ELSE 0 END),0)::bigint AS unverified_units",

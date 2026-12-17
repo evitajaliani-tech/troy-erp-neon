@@ -29,7 +29,7 @@ export default function ShopeeOrders(){
   useEffect(()=>{
     const controller=new AbortController(),requestId=++requestRef.current;
     setLoading(true);setError('');setExpanded(null);
-    const qs=new URLSearchParams({month,status,cancellation_reason:cancellationReason,search,page:String(page)});
+    const qs=new URLSearchParams({month,status,cancellation_reason:cancellationReason,search,page:String(page),compact:'1'});
     fetch('/api/shopee/orders?'+qs.toString(),{signal:controller.signal,cache:'no-store'})
       .then(async r=>{
         const body=await r.json().catch(()=>({error:'Respons server tidak valid'}));

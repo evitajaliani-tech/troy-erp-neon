@@ -17,6 +17,7 @@ export async function GET(request){
     return json({error:'Bulan tidak valid. Gunakan YYYY-MM.'},400);
   const page=Math.min(100000,Math.max(1,Number.parseInt(params.get('page')||'1',10)||1));
   const limit=15;
+  const compact=params.get('compact')==='1';
   const search=(params.get('search')||'').trim().slice(0,80);
   const status=(params.get('status')||'').trim().slice(0,80);
   const cancellationReason=(params.get('cancellation_reason')||'').trim().slice(0,500);
@@ -64,9 +65,9 @@ export async function GET(request){
       "COUNT(*) FILTER (WHERE LOWER(o.source_status) IN ('batal','cancelled'))::integer AS cancelled, "+
       "COALESCE(SUM(item_agg.units),0)::bigint AS total_units, "+
       "COALESCE(SUM(item_agg.returned_units),0)::bigint AS returned_units "+
-      "FROM erp.shopee_id_orders o LEFT JOIN "+
-      "(SELECT order_no,SUM(quantity) AS units,SUM(returned_quantity) AS returned_units "+
-      "FROM erp.shopee_id_order_items GROUP BY order_no) item_agg ON item_agg.order_no=o.order_no "+
+      "FROM erp.shopee_id_orders o LEFT JOIN LATERAL "+
+      "(SELECT SUM(quantity) AS units,SUM(returned_quantity) AS returned_units "+
+      "FROM erp.shopee_id_order_items WHERE order_no=o.order_no) item_agg ON true "+
       "WHERE o.ordered_at >= $1::timestamp AND o.ordered_at < $2::timestamp";
     const statusesSQL="SELECT DISTINCT source_status FROM erp.shopee_id_orders "+
       "WHERE ordered_at >= $1::timestamp AND ordered_at < $2::timestamp "+
@@ -78,7 +79,7 @@ export async function GET(request){
     const [counts,rows,summary,statuses,reasons]=await Promise.all([
       db.query(countSQL,args),
       db.query(listSQL,[...args,limit,(page-1)*limit]),
-      db.query(summarySQL,[from,to]),
+      compact?Promise.resolve({rows:[null]}):db.query(summarySQL,[from,to]),
       db.query(statusesSQL,[from,to]),
       db.query(reasonsSQL,[from,to])
     ]);

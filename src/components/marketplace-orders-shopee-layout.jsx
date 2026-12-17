@@ -121,7 +121,7 @@ export default function TikTokTokopediaPage(){
  useEffect(()=>{
   let alive=true;const controller=new AbortController();
   setLoading(true);setError('');setSelected(null);
-  const query=new URLSearchParams({channel,monthNumber:String(month),year:String(year),status,reason,search,page:String(page)});
+  const query=new URLSearchParams({channel,monthNumber:String(month),year:String(year),status,reason,search,page:String(page),compact:'1'});
   fetch('/api/marketplace/combined-polished?'+query,{cache:'no-store',signal:controller.signal})
    .then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Gagal memuat pesanan.');return body})
    .then(body=>{if(alive)setData(body)})

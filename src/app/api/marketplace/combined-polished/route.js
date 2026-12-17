@@ -35,6 +35,8 @@ export async function GET(request){
  const search=(sp.get('search')||'').trim().slice(0,100);
  const page=Math.max(1,Math.min(10000,parseInt(sp.get('page')||'1',10)||1));
  const pageSize=15;
+ // The page loads period KPI separately. Keep the summary for legacy clients only.
+ const compact=sp.get('compact')==='1';
  const scopeBase="o.channel_code IN ('TIKTOK_ID','TOKOPEDIA') AND o.source_order_created_at >= $1::timestamp AND o.source_order_created_at < $2::timestamp";
  const baseArgs=[first,next],scopedArgs=[first,next],scopeFilters=[scopeBase];
  if(channel!=='ALL'){scopedArgs.push(channel);scopeFilters.push('o.channel_code=$'+scopedArgs.length);}
@@ -92,7 +94,7 @@ export async function GET(request){
  try{
   const db=getPool();
   const [summary,channelStats,reasons,statuses,returnCount,total,rows]=await Promise.all([
-   db.query(summarySQL,scopedArgs),
+   compact?Promise.resolve({rows:[null]}):db.query(summarySQL,scopedArgs),
    db.query("SELECT o.channel_code,COUNT(*)::int AS orders FROM erp.marketplace_orders o WHERE "+scopeBase+" GROUP BY o.channel_code ORDER BY o.channel_code",baseArgs),
    db.query("SELECT o.cancellation_reason AS reason,COUNT(*)::int AS orders FROM erp.marketplace_orders o WHERE "+reasonWhere+" AND o.cancellation_reason IS NOT NULL GROUP BY o.cancellation_reason ORDER BY orders DESC,o.cancellation_reason",reasonArgs),
    db.query("SELECT o.source_status,COUNT(*)::int AS orders FROM erp.marketplace_orders o WHERE "+scopeWhere+" GROUP BY o.source_status ORDER BY orders DESC,o.source_status",scopedArgs),
