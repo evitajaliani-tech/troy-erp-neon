@@ -1,5 +1,6 @@
 import {startShopeeUpload} from '../../../../lib/shopee-upload-session.mjs';
 import {getPool} from '../../../../lib/db.js';
+import {refreshMarketplaceSummary} from '../../../../lib/marketplace-summary.mjs';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {HEADERS} from '../../../../lib/columns.js';
 export const runtime='nodejs';
@@ -153,7 +154,8 @@ export async function POST(request){
     }
     const fileId=await apply(client,j,preview,force&&preview.summary.conflict>0?admin.email:null);
     await client.query('COMMIT');
-    return send({saved:true,importFileId:fileId,summary:preview.summary,overriddenConflicts:force?preview.summary.conflict:0});
+    const reporting=await refreshMarketplaceSummary(pool,client);
+    return send({saved:true,importFileId:fileId,summary:preview.summary,overriddenConflicts:force?preview.summary.conflict:0,reportingUpdated:reporting.refreshed});
    }catch(e){try{await client.query('ROLLBACK')}catch{}throw e}
    finally{client.release()}
   }

@@ -1,4 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
+import {readMonthlyKpi} from '../../../../lib/marketplace-summary.mjs';
 import {assertAdmin} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -56,7 +57,8 @@ export async function GET(request){
  "FROM per_order GROUP BY period"
  ].join(' ');
  try{
-  const {rows}=await getPool().query(sql,args);
+  const db=getPool();
+  const rows=await readMonthlyKpi(db,{from:previousStart,to:end,current:currentStart,channels:channel==='ALL'?['TIKTOK_ID','TOKOPEDIA']:[channel],reason})??(await db.query(sql,args)).rows;
   const result={current:empty(),previous:empty()};
   for(const r of rows){
    const v=result[r.period];if(!v)continue;

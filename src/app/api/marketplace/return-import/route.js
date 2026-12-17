@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import {getPool} from '../../../../lib/db.js';
+import {refreshMarketplaceSummary} from '../../../../lib/marketplace-summary.mjs';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {parseReturnSheet,parseMalformedReturnXml,exportTimestamp,summarizeReturnRows} from '../../../../lib/tt-tp-return-parser.mjs';
 import {recordSQL,insertSQL} from '../../../../lib/tt-tp-return-storage.mjs';
@@ -28,6 +29,7 @@ export async function POST(request){
   const info={...summary,matchedOrders:match.rows[0].matched,unmatchedOrders:match.rows[0].orders-match.rows[0].matched,...conflicts.rows[0]};
   if(action==='preview')return send({preview:info});
   const result=await db.query(insertSQL,[payload,String(file.name).slice(0,255),exported]);
-  return send({saved:true,summary:info,written:result.rowCount});
+  const reporting=await refreshMarketplaceSummary(db);
+  return send({saved:true,summary:info,written:result.rowCount,reportingUpdated:reporting.refreshed});
  }catch(e){console.error('TT_TP_RETURN_IMPORT',e.code||'',e.message||'');return send({error:'Gagal menyimpan Master Return/Refund. Periksa konfigurasi database.'},500);}
 }

@@ -1,4 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
+import {readMonthlyDashboard} from '../../../../lib/marketplace-summary.mjs';
 import {assertAdmin} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -25,8 +26,8 @@ export async function GET(request){
  "GROUP BY 1,2,3,4 ORDER BY 1,2,3,4";
  try{
   const db=getPool();
-  const result=await db.query(sql,[start,end]);
-  return send({year,month,rows:result.rows,metadata:{
+  const rows=await readMonthlyDashboard(db,{from:start,to:end})??(await db.query(sql,[start,end])).rows;
+  return send({year,month,rows,metadata:{
    channels:['SHOPEE_ID','TIKTOK_ID','TOKOPEDIA'],
    currency:'IDR',periodBasis:'ORDER_CREATED_AT',ordersBasis:'UNIQUE_CHANNEL_ORDER_ID',
    outcomesBasis:'TT_TP_RETURN_REPORT_WITH_MASTER_FALLBACK_AND_SHOPEE_CASE_STATUS',

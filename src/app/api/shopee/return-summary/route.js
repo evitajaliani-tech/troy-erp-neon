@@ -1,4 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
+import {readMonthlyKpi} from '../../../../lib/marketplace-summary.mjs';
 import {assertAdmin} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -63,7 +64,9 @@ export async function GET(request){
    'FROM per_order GROUP BY period ORDER BY period'
  ].join(' ');
  try{
-  const {rows}=await getPool().query(sql,args);
+  const db=getPool();
+  const cached=await readMonthlyKpi(db,{from:previousStart,to:nextStart,current:currentStart,channels:['SHOPEE_ID'],reason});
+  const rows=cached?cached.map(r=>({...r,completed_units:r.completed,cancelled_units:r.cancelled,full_units:r.return_full,partial_units:r.return_partial,processing_units:r.in_process,processing_order_ids:r.pending_order_ids,invalid_order_ids:r.invalid_orders})):(await db.query(sql,args)).rows;
   const periods={current:empty(),previous:empty()};
   for(const row of rows){
    const v=periods[row.period];if(!v)continue;

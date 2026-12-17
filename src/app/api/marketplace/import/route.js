@@ -1,4 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
+import {refreshMarketplaceSummary} from '../../../../lib/marketplace-summary.mjs';
 import {assertAdmin} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -103,7 +104,7 @@ export async function POST(req){
  if(p.summary.conflict&&!override)throw Error('Ada konflik status. Periksa dan centang persetujuan.');
  if(override)await c.query("UPDATE mp_class SET action='changed' WHERE action='conflict'");
  await commit(c,b,admin.email,override);
- await c.query('COMMIT');return out({saved:true,summary:p.summary});
+ await c.query('COMMIT');const reporting=await refreshMarketplaceSummary(db,c);return out({saved:true,summary:p.summary,reportingUpdated:reporting.refreshed});
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e}finally{c.release()}
  }
  return out({error:'Aksi tidak dikenal'},400);
