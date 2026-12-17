@@ -60,19 +60,22 @@ function Summary({url,combined}){
  </>;
 }
 
-export function OrderHeader({month,year,channel,reason,revision,onReload,loading}){
+export function OrderHeader({month,year,channel,reason,revision,onReload,loading,periodControls}){
  const combined=Boolean(channel);
  const label=combined?'TikTok & Tokopedia':'Shopee ID';
  const url=combined?'/api/marketplace/kpi-comparison?'+new URLSearchParams({year,month,channel,reason}):
   '/api/shopee/return-summary?'+new URLSearchParams({month,cancellation_reason:reason});
  return <>
-  <header className="sh-header">
-   <div>
-    <div className="sh-breadcrumb">SALES / MARKETPLACE ORDERS / {label.toUpperCase()}</div>
+  <header className="sh-header order-page-header">
+   <div className="sh-breadcrumb">SALES / MARKETPLACE ORDERS / {label.toUpperCase()}</div>
+   <div className="order-header-row">
     <div className="sh-headerline"><h1>{combined?label:'Shopee Indonesia'}</h1><span className="sh-market-chip">{label}</span></div>
-    <p>Master pesanan berdasarkan bulan pesanan dibuat, termasuk harga sebelum dan sesudah diskon.</p>
+    <div className="order-header-actions">
+     {periodControls}
+     <button type="button" className="sh-button sh-outline" onClick={onReload} disabled={loading}><span aria-hidden="true">↻</span>Muat Ulang</button>
+    </div>
    </div>
-   <button type="button" className="sh-button sh-outline" onClick={onReload} disabled={loading}><span aria-hidden="true">↻</span>Muat Ulang</button>
+   <p>Master pesanan berdasarkan bulan pesanan dibuat, termasuk harga sebelum dan sesudah diskon.</p>
   </header>
   <Summary key={url+'#'+revision} url={url} combined={combined}/>
  </>;

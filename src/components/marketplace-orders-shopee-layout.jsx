@@ -138,7 +138,18 @@ export default function TikTokTokopediaPage(){
   window.history.replaceState(null,'',url.pathname+url.search);
  }
  return <div className="sh-orders-layout combined-orders">
-  <OrderHeader month={month} year={year} channel={channel} reason={reason} revision={version} loading={loading} onReload={reload}/>
+  <OrderHeader month={month} year={year} channel={channel} reason={reason} revision={version} loading={loading} onReload={reload} periodControls={
+      <div className="sh-month-filter" aria-label="Periode pesanan">
+     <label htmlFor="mp-month">Bulan</label>
+     <select id="mp-month" aria-label="Bulan Pesanan" value={month} onChange={e=>{setMonth(Number(e.target.value));setPage(1)}}>
+      {monthNames.map((name,index)=><option key={name} value={index+1}>{name}</option>)}
+     </select>
+     <label htmlFor="mp-year">Tahun</label>
+     <select id="mp-year" aria-label="Tahun Pesanan" value={year} onChange={e=>{setYear(Number(e.target.value));setPage(1)}}>
+      {yearList.map(y=><option key={y} value={y}>{y}</option>)}
+     </select>
+    </div>
+    }/>
   <div className="mp-merged mp-import-shell">
    <MarketUpload onSaved={()=>{setPage(1);reload()}}/>
   </div>
@@ -148,16 +159,6 @@ export default function TikTokTokopediaPage(){
     <div className="mp-list-intro">
      <h2>Daftar Pesanan TikTok Tokopedia</h2>
      <p>Data master pesanan dipisahkan berdasarkan marketplace. Total pembayaran tersedia pada detail.</p>
-    </div>
-    <div className="sh-month-filter" aria-label="Periode pesanan">
-     <label htmlFor="mp-month">Bulan</label>
-     <select id="mp-month" aria-label="Bulan Pesanan" value={month} onChange={e=>{setMonth(Number(e.target.value));setPage(1)}}>
-      {monthNames.map((name,index)=><option key={name} value={index+1}>{name}</option>)}
-     </select>
-     <label htmlFor="mp-year">Tahun</label>
-     <select id="mp-year" aria-label="Tahun Pesanan" value={year} onChange={e=>{setYear(Number(e.target.value));setPage(1)}}>
-      {yearList.map(y=><option key={y} value={y}>{y}</option>)}
-     </select>
     </div>
    </div>
    <div className="sh-controls">

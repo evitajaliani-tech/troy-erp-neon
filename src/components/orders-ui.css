@@ -80,3 +80,15 @@
  .sh-orders-layout .order-overview{grid-template-columns:1fr;gap:9px}
  .order-overview .sh-metric{min-height:155px}
 }
+
+/* Keep both marketplace titles, period selectors and reload in one responsive header. */
+.sh-orders-layout .order-page-header{display:block}
+.order-header-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px}
+.order-header-row .sh-headerline{min-width:0;max-width:100%}
+.order-header-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;max-width:100%;margin-left:auto}
+.sh-orders-layout .order-header-actions .sh-month-filter{display:flex;align-items:center;flex-wrap:wrap;gap:8px;width:auto;max-width:100%;flex-shrink:1}
+.sh-orders-layout .order-header-actions .sh-month-filter select{width:auto;flex:0 1 auto;min-height:37px}
+.order-header-actions .sh-button{min-height:37px;flex-shrink:0;padding-block:8px}
+@media(max-width:760px){
+ .order-header-actions{margin-left:0;justify-content:flex-start}
+}

@@ -52,12 +52,8 @@ export default function ShopeeOrders(){
   }));
   const ready=Boolean(data?.configured);
   return <div className="sh-orders-layout">
-    <OrderHeader month={month} reason={cancellationReason} revision={refresh} loading={loading} onReload={()=>setRefresh(v=>v+1)}/>
-    <ShopeeUpload available={ready} onImported={()=>{setRefresh(v=>v+1);setPage(1)}}/>
-    <section className="sh-orders-panel">
-      <div className="sh-panel-top">
-        <div><h2>Daftar Pesanan Shopee ID</h2><p>Harga pada tabel adalah jumlah seluruh produk dalam pesanan (harga satuan × Qty). Total Keseluruhan tersedia pada detail.</p></div>
-        <div className="sh-month-filter">
+    <OrderHeader month={month} reason={cancellationReason} revision={refresh} loading={loading} onReload={()=>setRefresh(v=>v+1)} periodControls={
+      <div className="sh-month-filter">
           <label htmlFor="sh-month">Bulan</label>
           <select id="sh-month" value={currMonth} onChange={e=>changePeriod(currYear+'-'+e.target.value)}>
             {months.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}
@@ -67,6 +63,11 @@ export default function ShopeeOrders(){
             {Array.from({length:8},(_,i)=>2024+i).map(y=><option key={y} value={y}>{y}</option>)}
           </select>
         </div>
+    }/>
+    <ShopeeUpload available={ready} onImported={()=>{setRefresh(v=>v+1);setPage(1)}}/>
+    <section className="sh-orders-panel">
+      <div className="sh-panel-top">
+        <div><h2>Daftar Pesanan Shopee ID</h2><p>Harga pada tabel adalah jumlah seluruh produk dalam pesanan (harga satuan × Qty). Total Keseluruhan tersedia pada detail.</p></div>
       </div>
       <div className="sh-controls">
         <form className="sh-search-form" onSubmit={applySearch}>
