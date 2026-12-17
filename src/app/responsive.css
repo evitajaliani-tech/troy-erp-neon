@@ -1,0 +1,130 @@
+/* Responsive shell and installable web app. Desktop keeps the existing table layout. */
+.erp-top-actions{display:flex;align-items:center;gap:10px;margin-left:auto;min-width:0}
+.erp-top-actions .volt-upload{margin-left:0}
+.mobile-brand,.mobile-drawer-backdrop,.erp-shell .mobile-nav-trigger,.erp-shell .mobile-drawer-close{display:none}
+.pwa-install-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 13px;border:1px solid var(--v-edge);border-radius:9px;background:var(--v-panel);color:var(--v-text);font-weight:650;font-size:13px;white-space:nowrap;cursor:pointer}
+.pwa-install-button:hover{border-color:var(--v-lime);color:var(--v-lime)}
+.pwa-install-login{width:100%;margin-top:5px}
+.pwa-dialog{box-sizing:border-box;width:min(470px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--v-edge);border-radius:17px;background:var(--v-panel);color:var(--v-text)}
+.pwa-dialog::backdrop{background:#000b}
+.pwa-dialog-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.pwa-dialog-header img{border-radius:12px;flex:none}
+.pwa-dialog-header>div{flex:1;min-width:0}
+.pwa-dialog-header h2{font:700 19px var(--v-heading);margin:0 0 4px}
+.pwa-dialog-header p{font-size:12px;margin:0}
+.pwa-close{align-self:flex-start;width:40px;height:40px;flex-shrink:0}
+.pwa-primary{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;margin-bottom:14px}
+.pwa-platforms{display:grid;gap:10px}
+.pwa-platform{border:1px solid var(--v-line);border-radius:11px;padding:13px 14px}
+.pwa-platform.is-device{border-color:#617c3f;background:var(--v-tint)}
+.pwa-platform h3{font-size:14px;margin:0 0 7px}
+.pwa-platform ol{margin:0;padding-left:21px;font-size:13px;color:var(--v-soft)}
+.pwa-platform li+li{margin-top:5px}
+.pwa-platform p,.pwa-note,.pwa-status{font-size:12px;line-height:1.5;margin:0}
+.pwa-note{margin-top:15px}
+.pwa-status{margin-bottom:12px;color:var(--v-amber)}
+.erp-main :is(.sf-page,.mf-page,.dmb,.sh-orders-layout,.upload-workspace,.iu-page,.ttc-page){min-width:0;max-width:100%}
+.erp-main :is(.sh-table-scroll,.sf-table-scroll,.mf-table-wrap,.dmb-scroll,.mp-scroll,.iu-table-wrap,.sf-tt-type-table-wrap,.ttc-month-scroll,.v-scroll,.erp-table-scroll){max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-inline:contain}
+@media(max-width:900px){
+ .erp-shell{display:block;min-height:100dvh}
+ .erp-shell .erp-side{display:flex;position:fixed;inset:0 auto 0 0;width:min(320px,88vw);height:100dvh;max-height:none;flex-basis:auto;padding:env(safe-area-inset-top,0px) 16px max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:100;visibility:hidden;transform:translateX(-105%);transition:transform .2s ease,visibility .2s;overflow-y:auto;overscroll-behavior:contain;background:#131416;border-right:1px solid var(--v-line)}
+ .erp-shell.volt-mobile-open .erp-side{visibility:visible;transform:translateX(0)}
+ .erp-shell .erp-side-header{min-height:70px;padding:0 4px;margin:0 0 12px}
+ .erp-shell .erp-side .erp-nav{display:block;flex:1;padding-bottom:18px}
+ .erp-shell .erp-side .erp-side-user{display:flex}
+ .erp-shell .erp-side .erp-nav-item{min-height:44px;font-size:13px}
+ .erp-shell .desktop-toggle{display:none}
+ .erp-shell .mobile-nav-trigger,.erp-shell .mobile-drawer-close{display:flex;min-width:44px;min-height:44px;flex:none}
+ .mobile-brand{display:flex;align-items:center;margin-right:auto;flex-shrink:0}
+ .mobile-brand .volt-brand{gap:8px}
+ .mobile-brand .volt-brand img{width:81px}
+ .mobile-brand .volt-brand span{font-size:12px;padding-left:8px}
+ .mobile-drawer-backdrop{display:block;position:fixed;inset:0;z-index:99;background:#000a;border:0;padding:0;cursor:default}
+ .erp-shell .erp-topbar{position:sticky;top:0;z-index:50;justify-content:flex-start;gap:9px;margin:0;padding:max(8px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px));height:auto;min-height:62px;background:#131416;border-bottom:1px solid var(--v-line)}
+ .erp-shell .erp-main-wrap{--workspace-gutter:clamp(14px,2.5vw,24px);padding-bottom:env(safe-area-inset-bottom,0px)}
+ .erp-shell .erp-top-actions{flex-shrink:0;gap:7px;margin-left:0}
+ .erp-shell .volt-search{min-height:44px}
+ .erp-shell .volt-search kbd{display:none}
+ .erp-shell .volt-upload summary{min-height:44px}
+ .erp-shell .erp-breadcrumb{line-height:1.5;overflow-wrap:anywhere}
+ .erp-shell .erp-breadcrumb>span{min-width:0}
+ .erp-shell .erp-main{padding-block:22px 30px}
+ .erp-shell .erp-pageheading{flex-wrap:wrap}
+ .erp-main :is(.sf-filters,.sf-head,.sf-section-head,.mf-toolbar,.dmb-filter,.dmb-header,.sh-smart-inputs,.mp-input-row,.iu-actions,.rr-inputs){flex-wrap:wrap;min-width:0;max-width:100%}
+ .erp-main :is(.sf-filters select,.sf-search input,.mf-toolbar select,.dmb-filter select,input[type=file]){max-width:100%;min-width:0}
+ .erp-main :is(.sf-search,.mf-toolbar,.dmb-filter,.sh-controls,.sh-status-filter){min-width:0;max-width:100%}
+ .erp-main :is(.sf-filters select,.mf-toolbar select,.dmb-filter select,.sh-button,.sh-details-button,.sh-pagination button){min-height:44px}
+}
+@media(max-width:640px){
+ .erp-shell .erp-topbar{gap:6px;padding-inline:max(8px,env(safe-area-inset-left,0px)) max(10px,env(safe-area-inset-right,0px))}
+ .erp-shell .erp-top-actions{gap:6px}
+ .erp-shell .volt-search{width:44px;min-width:44px;justify-content:center}
+ .erp-shell .volt-search-label,.erp-shell .volt-upload-label,.erp-shell .volt-upload summary svg:last-child{display:none}
+ .erp-shell .volt-upload summary{width:44px;min-width:44px;justify-content:center;padding:8px}
+ .erp-shell .pwa-install-top{min-height:44px;padding-inline:10px}
+ .erp-shell .volt-upload>div{width:min(240px,calc(100vw - 20px))}
+ .erp-shell .erp-main{padding-block:18px 25px}
+ .erp-shell .erp-main h1{font-size:clamp(22px,6vw,27px);overflow-wrap:anywhere}
+ .erp-shell .erp-main h2{overflow-wrap:anywhere}
+ .erp-shell .erp-main :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.erp-login input,.volt-verify input,.volt-dialog input{font-size:16px}
+ .erp-shell .erp-main :is(input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%}
+ .erp-shell .erp-main .order-header-row{gap:10px;align-items:flex-start}
+ .erp-shell .erp-main .order-header-actions{width:100%;margin-left:0;justify-content:flex-end;align-items:flex-end;gap:8px}
+ .erp-shell .erp-main .order-header-actions .sh-month-filter{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto auto;flex:1;min-width:0;width:auto;gap:4px 8px}
+ .erp-shell .erp-main .order-header-actions .sh-month-filter label:nth-child(1){grid-row:1;grid-column:1}
+ .erp-shell .erp-main .order-header-actions .sh-month-filter select:nth-child(2){grid-row:2;grid-column:1}
+ .erp-shell .erp-main .order-header-actions .sh-month-filter label:nth-child(3){grid-row:1;grid-column:2}
+ .erp-shell .erp-main .order-header-actions .sh-month-filter select:nth-child(4){grid-row:2;grid-column:2}
+ .erp-shell .erp-main .order-header-actions .sh-month-filter select{width:100%;max-width:none;min-width:0;min-height:44px;padding-inline:7px;font-size:14px}
+ .erp-shell .erp-main .order-header-actions .sh-button{min-height:44px;padding-inline:10px;white-space:nowrap}
+ .erp-shell .erp-main .sh-orders-layout .order-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .erp-shell .erp-main .order-overview .sh-metric{grid-column:auto!important;min-height:124px;padding:12px;gap:7px;min-width:0}
+ .erp-shell .erp-main .order-overview .sh-metric strong{font-size:clamp(19px,6vw,27px);overflow-wrap:anywhere;line-height:1.2}
+ .erp-shell .erp-main .order-overview .sh-metric :is(span,small){white-space:normal;overflow-wrap:anywhere}
+ .erp-shell .erp-main .sh-orders-panel{padding:12px;min-width:0}
+ .erp-shell .erp-main .sh-controls{gap:9px;align-items:stretch}
+ .erp-shell .erp-main .sh-search-form{min-width:0;width:100%;flex-basis:100%;max-width:100%}
+ .erp-shell .erp-main .sh-search-form input{min-width:0;height:44px}
+ .erp-shell .erp-main .sh-status-filter{display:flex;flex-direction:column;align-items:stretch;width:100%;max-width:none;gap:4px}
+ .erp-shell .erp-main .sh-status-filter select{width:100%;max-width:none!important;min-width:0;min-height:44px;font-size:14px}
+ .erp-shell .erp-main .order-channels{gap:6px}
+ .erp-shell .erp-main .order-channels button{min-height:44px;flex:1 1 auto;justify-content:center;padding:6px 7px;min-width:0}
+ .erp-shell .erp-main .order-channel-caption{flex-basis:100%;margin-left:0}
+ /* Compact order cards retain every column and use the same table and detail controls. */
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table{display:block;width:100%;min-width:0!important;max-width:100%;table-layout:auto!important}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody{display:grid;gap:10px;min-width:0}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr:not(.sh-detail-row){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px 4px;padding:9px;border:1px solid var(--v-line);border-radius:10px;background:var(--v-raised);min-width:0}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr:not(.sh-detail-row)>td{display:block;grid-column:span 3;width:auto!important;min-width:0!important;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;text-align:left!important;padding:5px 4px!important;border:0;box-shadow:none!important;line-height:1.45}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr:not(.sh-detail-row)>td[data-label]::before{content:attr(data-label);display:block;color:var(--v-muted);font-size:11px;font-weight:500;margin-bottom:3px}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr>td:is([data-label="No. Pesanan"],[data-label="Status"],[data-label="No. Resi"],[data-label="Detail"],[colspan]){grid-column:1/-1}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr>td:is([data-label="Baris"],[data-label="SKU"],[data-label="Qty"],[data-label="Retur"]){grid-column:span 2}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr>td[data-label="No. Pesanan"]{font-weight:700;color:var(--v-text);font-size:14px}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr>td[data-label="Detail"]::before{display:none}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table .sh-details-button{width:100%;min-height:44px}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr>td.sh-empty-cell{grid-column:1/-1;text-align:center!important;padding:20px 8px!important}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr.sh-detail-row{display:block;min-width:0;border:1px solid var(--v-edge);border-radius:10px;overflow:hidden}
+ .erp-shell .erp-main :is(.sh-orders-scroll,.combined-scroll)>table.sh-data-table>tbody>tr.sh-detail-row>td{display:block;width:100%;min-width:0;max-width:100%}
+ .erp-shell .erp-main :is(.sh-detail-content,.sh-voucher-detail,.combined-detail){min-width:0!important;width:100%;max-width:100%;padding:12px!important}
+ .erp-shell .erp-main :is(.sh-detail-title,.sh-total-line){flex-wrap:wrap;gap:7px}
+ .erp-shell .erp-main .sh-order-totals{width:100%;max-width:100%;min-width:0;padding:12px}
+ .erp-shell .erp-main .mp-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .erp-shell .erp-main .mp-detail-grid>*{min-width:0;overflow-wrap:anywhere}
+ .erp-shell .erp-main .sh-table-footer{flex-direction:column;align-items:stretch;gap:12px}
+ .erp-shell .erp-main .sh-pagination{justify-content:center;flex-wrap:wrap}
+ .erp-shell .erp-main .sh-pagination button{min-height:44px}
+ .erp-shell .erp-main .dmb-chart{max-width:100%;overflow-x:auto}
+ .erp-shell .erp-main .dmb-bar-wrap{min-width:44px}
+ .erp-shell .erp-main :is(.erp-panel,.v-box:not(.v-market)){padding:16px}
+ .erp-shell .erp-main .erp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .erp-shell .erp-main .erp-metric{padding:12px;min-width:0}
+ .erp-shell .erp-main .erp-metric strong{font-size:22px;overflow-wrap:anywhere}
+ .erp-shell .erp-main .erp-tabs{overflow-x:auto;max-width:100%}
+ .erp-shell .erp-main .erp-tabs button{white-space:nowrap}
+ .loginpage,.volt-auth{padding:max(14px,env(safe-area-inset-top,0px)) 14px max(14px,env(safe-area-inset-bottom,0px))}
+ .erp-login,.volt-verify{max-width:100%;min-width:0}
+ .pwa-dialog{padding:15px}
+}
+@media(max-width:420px){.mobile-brand .volt-brand span{display:none}.mobile-brand .volt-brand img{width:73px}}
+@media(max-width:350px){.erp-shell .pwa-install-top .pwa-install-label{display:none}.erp-shell .pwa-install-top{width:44px;padding:8px}.mobile-brand .volt-brand img{width:62px}.erp-shell .erp-main .order-header-actions .sh-button{font-size:11px;padding-inline:7px}.erp-shell .erp-main .order-overview .sh-metric{padding:9px}}
+@media(prefers-reduced-motion:reduce){.erp-shell .erp-side{transition:none}}

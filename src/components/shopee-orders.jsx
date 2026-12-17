@@ -89,7 +89,7 @@ export default function ShopeeOrders(){
       </div>
       {error&&<div className="sh-alert warning" role="alert"><b>Data belum dapat ditampilkan.</b> {error}</div>}
       <div className="sh-table-scroll sh-orders-scroll">
-        <table className="sh-data-table">
+        <table className="sh-data-table" role="table">
           <thead><tr>
             <th>Tanggal Pesanan</th><th>No. Pesanan</th><th>Status Shopee</th><th>No. Resi</th>
             <th className="sh-center">Baris</th><th className="sh-center">Qty</th><th className="sh-center">Retur</th>
@@ -101,16 +101,16 @@ export default function ShopeeOrders(){
             {loading?<tr><td colSpan={10} className="sh-empty-cell"><div className="sh-empty-title">Memuat daftar pesanan...</div></td></tr>:
             (data?.rows?.length?data.rows.flatMap(row=>[
               <tr key={row.order_no} className={expanded===row.order_no?'sh-row-active':''}>
-                <td className="sh-no-wrap">{row.ordered_at?row.ordered_at.slice(0,16):'—'}</td>
-                <td className="sh-order-id">{row.order_no}</td>
-                <td><Status value={row.source_status}/></td>
-                <td className="sh-tracking">{row.tracking_no||'—'}</td>
-                <td className="sh-center">{nfmt(row.line_count)}</td>
-                <td className="sh-center">{nfmt(row.units)}</td>
-                <td className="sh-center">{nfmt(row.returned_units)}</td>
-                <td className="sh-number">{rupiah(row.initial_total)}</td>
-                <td className="sh-number">{rupiah(row.discounted_total)}</td>
-                <td className="sh-center">
+                <td className="sh-no-wrap" data-label="Tanggal Pesanan">{row.ordered_at?row.ordered_at.slice(0,16):'—'}</td>
+                <td className="sh-order-id" data-label="No. Pesanan">{row.order_no}</td>
+                <td data-label="Status"><Status value={row.source_status}/></td>
+                <td className="sh-tracking" data-label="No. Resi">{row.tracking_no||'—'}</td>
+                <td className="sh-center" data-label="Baris">{nfmt(row.line_count)}</td>
+                <td className="sh-center" data-label="Qty">{nfmt(row.units)}</td>
+                <td className="sh-center" data-label="Retur">{nfmt(row.returned_units)}</td>
+                <td className="sh-number" data-label="Harga Awal">{rupiah(row.initial_total)}</td>
+                <td className="sh-number" data-label="Harga Setelah Diskon">{rupiah(row.discounted_total)}</td>
+                <td className="sh-center" data-label="Detail">
                   <button type="button" className="sh-details-button" aria-expanded={expanded===row.order_no} onClick={()=>setExpanded(x=>x===row.order_no?null:row.order_no)}>{expanded===row.order_no?'Tutup':'Lihat'}</button>
                 </td>
               </tr>,

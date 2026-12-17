@@ -2,6 +2,7 @@
 import {useEffect,useState,useRef} from 'react';
 import Link from 'next/link';
 import {Brand,Icon} from './volt-ui.jsx';
+import {InstallAppButton} from './pwa-install.jsx';
 import FinanceNavigation,{financeLinks,uploadLinks} from './finance-navigation.jsx';
 import {usePathname,useRouter} from 'next/navigation';
 import {createAuthClient} from '@neon/auth/next';
@@ -10,9 +11,31 @@ export default function AppShell({children,crumbs=[]}){
  const router=useRouter(), pathname=usePathname();
  const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
  const [collapsed,setCollapsed]=useState(false),[mobileOpen,setMobileOpen]=useState(false);
+ const drawerRef=useRef(null),menuTrigger=useRef(null),closeTrigger=useRef(null);
  const [expandedSales,setExpandedSales]=useState(pathname.startsWith('/sales')),[expandedOrders,setExpandedOrders]=useState(true);
  const [signup,setSignup]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[pending,setPending]=useState(false),[err,setErr]=useState('');
  useEffect(()=>{let alive=true;auth.getSession().then(result=>{if(alive)setUser(result?.data?.user||null)}).catch(()=>{}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[]);
+ useEffect(()=>{setMobileOpen(false)},[pathname]);
+ function closeMobile(restore=false){setMobileOpen(false);if(restore)requestAnimationFrame(()=>menuTrigger.current?.focus())}
+ useEffect(()=>{
+  if(!mobileOpen)return;
+  const media=window.matchMedia('(max-width: 900px)');
+  const previous=document.body.style.overflow;
+  document.body.style.overflow='hidden';
+  closeTrigger.current?.focus();
+  const resize=()=>{if(!media.matches)setMobileOpen(false)};
+  const key=e=>{
+   if(e.key==='Escape'){e.preventDefault();closeMobile(true)}
+   if(e.key==='Tab'&&drawerRef.current){
+    const items=Array.from(drawerRef.current.querySelectorAll('a[href],button:not([disabled])')).filter(el=>el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden');
+    const first=items[0],last=items[items.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
+   }
+  };
+  media.addEventListener?.('change',resize);window.addEventListener('keydown',key);
+  return ()=>{document.body.style.overflow=previous;media.removeEventListener?.('change',resize);window.removeEventListener('keydown',key)};
+ },[mobileOpen]);
  async function submit(e){
    e.preventDefault();setPending(true);setErr('');
    try{
@@ -37,14 +60,15 @@ export default function AppShell({children,crumbs=[]}){
   <button className="erp-btn erp-btn-primary" disabled={pending} type="submit">{pending?'Memproses...':signup?'Buat Akun':'Masuk'}</button>
   <button className="erp-link-button" type="button" onClick={()=>{setSignup(!signup);setErr('')}}>{signup?'Sudah punya akun? Masuk':'Belum punya akun? Daftar'}</button>
   <Link className="erp-verify-link" href="/verifikasi-email">Sudah menerima kode? Verifikasi email</Link>
+  <InstallAppButton variant="login"/>
  </form></main>;
  const inSales=pathname.startsWith('/sales'),inOrders=pathname.startsWith('/sales/marketplace-orders');
  return <div className={'erp-shell'+(collapsed?' volt-collapsed':'')+(mobileOpen?' volt-mobile-open':'')}>
- <aside className="erp-side">
-  <div className="erp-side-header"><Link href="/"><Brand/></Link>
+ <aside id="erp-mobile-menu" ref={drawerRef} className="erp-side" role={mobileOpen?'dialog':undefined} aria-modal={mobileOpen?true:undefined} aria-label="Menu TROY ERP">
+  <div className="erp-side-header"><Link href="/" onClick={()=>closeMobile()}><Brand/></Link>
    <button className="volt-icon desktop-toggle" aria-label="Sembunyikan menu" onClick={()=>setCollapsed(true)}><Icon name="menu"/></button>
-   <button className="volt-icon mobile-toggle" onClick={()=>setMobileOpen(v=>!v)} aria-expanded={mobileOpen} aria-label="Menu utama"><Icon name={mobileOpen?'x':'menu'}/></button></div>
-  <nav className="erp-nav" aria-label="Menu utama">
+   <button ref={closeTrigger} type="button" className="volt-icon mobile-toggle mobile-drawer-close" onClick={()=>closeMobile(true)} aria-label="Tutup menu utama"><Icon name="x"/></button></div>
+  <nav className="erp-nav" aria-label="Menu utama" onClick={e=>{if(e.target.closest?.('a[href]'))closeMobile()}}>
    <div className="erp-menu-caption">MENU UTAMA</div>
    <Link href="/" className={'erp-nav-item '+(pathname==='/'?'is-active':'')}><span className="erp-nav-icon"><Icon name="dashboard"/></span>Dashboard</Link>
    <div className={'erp-nav-group '+(inSales?'is-group-active':'')}>
@@ -65,13 +89,17 @@ export default function AppShell({children,crumbs=[]}){
   </nav>
   <div className="erp-side-user"><span className="erp-avatar">{(user.name||user.email||'A').slice(0,1).toUpperCase()}</span><div className="erp-side-user-text"><b>{user.name||'Administrator'}</b><small title={user.email}>{user.email}</small></div><button type="button" onClick={signout} title="Keluar" className="erp-logout" aria-label="Keluar"><Icon name="exit"/></button></div>
  </aside>
- <div className="erp-main-wrap">
+ {mobileOpen&&<button type="button" tabIndex={-1} className="mobile-drawer-backdrop" aria-label="Tutup menu" onClick={()=>closeMobile(true)}/>}
+ <div className="erp-main-wrap" inert={mobileOpen||undefined}>
   <header className="erp-topbar">
+   <button ref={menuTrigger} type="button" className="volt-icon mobile-toggle mobile-nav-trigger" aria-label="Buka menu utama" aria-controls="erp-mobile-menu" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(true)}><Icon name="menu" size={23}/></button>
+   <Link className="mobile-brand" href="/" aria-label="TROY ERP"><Brand/></Link>
    {collapsed&&<button className="volt-icon desktop-toggle" aria-label="Tampilkan menu" onClick={()=>setCollapsed(false)}><Icon name="menu"/></button>}
    <QuickMenu/>
-   <details className="volt-upload"><summary><Icon name="upload"/>Upload Data<Icon name="down" size={15}/></summary>
+   <div className="erp-top-actions"><InstallAppButton/>
+   <details className="volt-upload"><summary aria-label="Upload Data"><Icon name="upload"/><span className="volt-upload-label">Upload Data</span><Icon name="down" size={15}/></summary>
     <div>{uploadLinks.map(([href,label])=><Link href={href} key={href}>{label}</Link>)}</div>
-   </details>
+   </details></div>
   </header>
   {crumbs.length>0&&<div className="erp-breadcrumb"><Link href="/">TROY ERP</Link>{crumbs.map((item,i)=><span key={i}><span className="erp-path-separator">/</span>{item.href?<Link href={item.href}>{item.label}</Link>:<strong>{item.label}</strong>}</span>)}</div>}
   <main className="erp-main">{children}</main>
@@ -90,14 +118,14 @@ function QuickMenu(){
   function shortcut(e){
    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){
     e.preventDefault();
-    if(!dialog.current.open)dialog.current.showModal();
+    if(dialog.current&&!dialog.current.open&&!dialog.current.closest('[inert]'))dialog.current.showModal();
    }
   }
   window.addEventListener('keydown',shortcut);
   return ()=>window.removeEventListener('keydown',shortcut);
  },[]);
  return <>
-  <button className="volt-search" onClick={()=>dialog.current.showModal()}><Icon name="search"/>Cari menu<kbd>Ctrl K</kbd></button>
+  <button className="volt-search" aria-label="Cari menu" onClick={()=>dialog.current.showModal()}><Icon name="search"/><span className="volt-search-label">Cari menu</span><kbd>Ctrl K</kbd></button>
   <dialog ref={dialog} className="volt-dialog" aria-label="Cari menu" onClose={()=>setSearch('')}>
    <div><input type="search" aria-label="Nama menu" placeholder="Cari menu ERP…" autoFocus value={search} onChange={e=>setSearch(e.target.value)}/>
     <button className="volt-icon" aria-label="Tutup" onClick={()=>dialog.current.close()}><Icon name="x"/></button></div>

@@ -197,7 +197,7 @@ export default function TikTokTokopediaPage(){
 
    {error&&<div className="sh-alert warning" role="alert"><b>Data belum dapat ditampilkan.</b> {error}</div>}
    <div className="sh-table-scroll combined-scroll">
-    <table className="sh-data-table combined-table">
+    <table className="sh-data-table combined-table" role="table">
      <thead><tr>
       <th>Tanggal Pesanan</th><th>Marketplace</th><th>No. Pesanan</th><th>Status</th><th>No. Resi</th>
       <th className="sh-center">SKU</th><th className="sh-center">Qty</th><th className="sh-center">Retur</th>
@@ -211,17 +211,17 @@ export default function TikTokTokopediaPage(){
        const open=selected?.order_no===o.order_no&&selected?.channel_code===o.channel_code;
        return <Fragment key={o.channel_code+o.order_no}>
         <tr className={open?'sh-row-active':''}>
-         <td className="sh-no-wrap">{formatDate(o.source_order_created_at)}</td>
-         <td><span className={'mp-market-label '+(o.channel_code==='TOKOPEDIA'?'tokopedia':'')}>{channelName(o.channel_code)}</span></td>
-         <td className="sh-order-id">{o.order_no}</td>
-         <td className="combined-status"><StatusIndicator status={o.source_status} hasRefund={o.has_return_refund} returned={o.returned} pending={o.pending_units} review={o.review_units} rejected={o.has_rejected} qty={o.qty}/>{o.cancellation_reason&&<small>{o.cancellation_reason}</small>}</td>
-         <td className="sh-no-wrap">{o.tracking_id||'—'}</td>
-         <td className="sh-center">{number(o.lines)}</td>
-         <td className="sh-center">{number(o.qty)}</td>
-         <td className="sh-center">{number(o.returned)}</td>
-         <td className="sh-number">{rupiah(o.items_subtotal_after_discount)}</td>
-         <td className="sh-number">{rupiah(o.buyer_total_paid)}</td>
-         <td className="sh-center"><button type="button" className="sh-details-button" aria-expanded={open}
+         <td className="sh-no-wrap" data-label="Tanggal Pesanan">{formatDate(o.source_order_created_at)}</td>
+         <td data-label="Marketplace"><span className={'mp-market-label '+(o.channel_code==='TOKOPEDIA'?'tokopedia':'')}>{channelName(o.channel_code)}</span></td>
+         <td className="sh-order-id" data-label="No. Pesanan">{o.order_no}</td>
+         <td className="combined-status" data-label="Status"><StatusIndicator status={o.source_status} hasRefund={o.has_return_refund} returned={o.returned} pending={o.pending_units} review={o.review_units} rejected={o.has_rejected} qty={o.qty}/>{o.cancellation_reason&&<small>{o.cancellation_reason}</small>}</td>
+         <td className="sh-no-wrap" data-label="No. Resi">{o.tracking_id||'—'}</td>
+         <td className="sh-center" data-label="SKU">{number(o.lines)}</td>
+         <td className="sh-center" data-label="Qty">{number(o.qty)}</td>
+         <td className="sh-center" data-label="Retur">{number(o.returned)}</td>
+         <td className="sh-number" data-label="Subtotal Setelah Diskon">{rupiah(o.items_subtotal_after_discount)}</td>
+         <td className="sh-number" data-label="Total Pembayaran">{rupiah(o.buyer_total_paid)}</td>
+         <td className="sh-center" data-label="Detail"><button type="button" className="sh-details-button" aria-expanded={open}
           onClick={()=>setSelected(open?null:{channel_code:o.channel_code,order_no:o.order_no})}>{open?'Tutup':'Lihat'}</button></td>
         </tr>
         {open&&<tr className="sh-detail-row"><td colSpan={11}><OrderDetail order={selected} onClose={()=>setSelected(null)}/></td></tr>}
