@@ -10,7 +10,7 @@ const shared=[
  ['return_full','Unit Retur / Refund Full','Seluruh unit pada Order ID diretur'],
  ['return_partial','Unit Retur / Refund Sebagian','Sebagian unit pada Order ID diretur']
 ];
-const shopee=[...shared,['in_process','Pengembalian Dalam Proses','Unit pengajuan yang belum diputuskan']];
+const metricsList=[...shared,['in_process','Pengembalian Dalam Proses','Unit pengajuan yang belum diputuskan']];
 
 function Comparison({metric,data}){
  if(!data?.previousHasOrders)return <span>— Belum ada data bulan sebelumnya</span>;
@@ -27,7 +27,7 @@ function Comparison({metric,data}){
 
 function Summary({url,combined}){
  const [data,setData]=useState(null),[error,setError]=useState('');
- const metrics=combined?shared:shopee;
+ const metrics=metricsList;
  useEffect(()=>{
   const controller=new AbortController();
   fetch(url,{cache:'no-store',signal:controller.signal})
@@ -41,7 +41,7 @@ function Summary({url,combined}){
  },[url]);
  const loading=!data&&!error;
  return <>
-  <section className={'sh-overview order-overview'+(combined?' is-combined':'')} aria-busy={loading} aria-label="Ringkasan pesanan">
+  <section className="sh-overview order-overview" aria-busy={loading} aria-label="Ringkasan pesanan">
    {metrics.map(([key,title,hint])=>{
     const stat=data?.current?.[key];
     return <div className="sh-metric" key={key}>

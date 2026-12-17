@@ -6,7 +6,7 @@ export const maxDuration=60;
 const send=(x,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store'}});
 const allowed=new Set(['ALL','TIKTOK_ID','TOKOPEDIA']);
 const num=x=>Number(x||0);
-const empty=()=>({orders:{value:0,order_ids:0},units:{value:0,order_ids:0},completed:{value:0,order_ids:0},cancelled:{value:0,order_ids:0},return_full:{value:0,order_ids:0},return_partial:{value:0,order_ids:0},return_units:{value:0,order_ids:0}});
+const empty=()=>({orders:{value:0,order_ids:0},units:{value:0,order_ids:0},completed:{value:0,order_ids:0},cancelled:{value:0,order_ids:0},return_full:{value:0,order_ids:0},return_partial:{value:0,order_ids:0},return_units:{value:0,order_ids:0},in_process:{value:0,order_ids:0}});
 const mkdate=(y,m)=>y+'-'+String(m).padStart(2,'0')+'-01';
 export async function GET(request){
  const admin=await assertAdmin();if(admin.error)return admin.error;
@@ -34,17 +34,18 @@ export async function GET(request){
  "COALESCE(SUM(c.source_quantity),0)::bigint units,",
  "COALESCE(SUM(c.finished_units),0)::bigint completed,",
  "COALESCE(SUM(c.canceled_units),0)::bigint cancelled,",
- "COALESCE(SUM(c.returned_units),0)::bigint returns",
- "FROM orders x LEFT JOIN erp.v_marketplace_order_unit_classification c",
+ "COALESCE(SUM(c.returned_units),0)::bigint returns,COALESCE(SUM(c.pending_units),0)::bigint pending",
+ "FROM orders x LEFT JOIN erp.v_tt_tp_order_unit_effective c",
  "ON c.channel_code=x.channel_code AND c.order_no=x.order_no",
  "GROUP BY x.period,x.channel_code,x.order_no)",
  "SELECT period,COUNT(*)::bigint orders,",
  "COALESCE(SUM(units),0)::bigint units,COUNT(*) FILTER(WHERE units>0)::bigint unit_order_ids,",
  "COALESCE(SUM(completed),0)::bigint completed,",
- "COUNT(*) FILTER(WHERE completed>0 AND cancelled=0 AND returns=0)::bigint completed_order_ids,",
+ "COUNT(*) FILTER(WHERE completed>0 AND cancelled=0 AND returns=0 AND pending=0)::bigint completed_order_ids,",
  "COALESCE(SUM(cancelled),0)::bigint cancelled,",
  "COUNT(*) FILTER(WHERE cancelled>0 AND returns=0)::bigint cancelled_order_ids,",
  "COALESCE(SUM(returns),0)::bigint return_units,",
+ "COALESCE(SUM(pending),0)::bigint in_process,COUNT(*) FILTER(WHERE pending>0)::bigint pending_order_ids,",
  "COALESCE(SUM(returns) FILTER(WHERE returns=units AND units>0),0)::bigint return_full,",
  "COUNT(*) FILTER(WHERE returns=units AND units>0)::bigint full_order_ids,",
  "COALESCE(SUM(returns) FILTER(WHERE returns>0 AND returns<units),0)::bigint return_partial,",
@@ -67,6 +68,7 @@ export async function GET(request){
    v.return_full={value:num(r.return_full),order_ids:num(r.full_order_ids)};
    v.return_partial={value:num(r.return_partial),order_ids:num(r.partial_order_ids)};
    v.return_units={value:num(r.return_units),order_ids:num(r.full_order_ids)+num(r.partial_order_ids)};
+   v.in_process={value:num(r.in_process),order_ids:num(r.pending_order_ids)};
   }
   return send({year,month,channel,reason,currentPeriod:currentStart.slice(0,7),
    previousPeriod:previousStart.slice(0,7),previousHasOrders:result.previous.orders.value>0,

@@ -1,7 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {OrderHeader,OrdersFooter} from './orders-ui.jsx';
-import ShopeeUpload from './shopee-upload.jsx';
 import ShopeeOrderDetail from './shopee-order-detail.jsx';
 const nfmt=v=>Number(v||0).toLocaleString('id-ID');
 const rupiah=v=>v==null?'—':new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(Number(v));
@@ -64,7 +63,7 @@ export default function ShopeeOrders(){
           </select>
         </div>
     }/>
-    <ShopeeUpload available={ready} onImported={()=>{setRefresh(v=>v+1);setPage(1)}}/>
+
     <section className="sh-orders-panel">
       <div className="sh-panel-top">
         <div><h2>Daftar Pesanan Shopee ID</h2><p>Harga pada tabel adalah jumlah seluruh produk dalam pesanan (harga satuan × Qty). Total Keseluruhan tersedia pada detail.</p></div>
@@ -119,7 +118,7 @@ export default function ShopeeOrders(){
             ]):<tr><td colSpan={10} className="sh-empty-cell">
               <div className="sh-empty-icon">▤</div>
               <strong className="sh-empty-title">{error?'Belum dapat membaca Neon':search||status||cancellationReason?'Tidak ada pesanan sesuai filter':'Belum ada pesanan pada bulan ini'}</strong>
-              <p>{error?'Periksa koneksi database dan muat ulang.':search||status||cancellationReason?'Coba ubah kata kunci, status, atau alasan pembatalan.':'Gunakan panel Upload Master Excel di atas untuk mengisi data Shopee ID.'}</p>
+              <p>{error?'Periksa koneksi database dan muat ulang.':search||status||cancellationReason?'Coba ubah kata kunci, status, atau alasan pembatalan.':'Gunakan menu Upload → Upload Master Pesanan untuk mengisi data Shopee ID.'}</p>
             </td></tr>)}
           </tbody>
         </table>

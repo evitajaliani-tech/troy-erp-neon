@@ -1,0 +1,8 @@
+export const columns=['return_order_id','order_no','sku_id','seller_sku','product_name','sku_name','order_status','order_substatus','return_type','requested_at','return_reason','return_quantity','return_unit_price','return_tracking_id','return_status','return_substatus','refund_at','dispute_status','appeal_status','compensation_status','compensation_amount','order_amount'];
+// No buyer names, addresses, usernames or notes are persisted.
+const ints=new Set(['return_quantity']),numbers=new Set(['return_unit_price','compensation_amount','order_amount']),dates=new Set(['requested_at','refund_at']);
+const record=columns.map(c=>c+' '+(ints.has(c)?'integer':numbers.has(c)?'numeric':dates.has(c)?'timestamp':'text')).join(',');
+export const recordSQL='jsonb_to_recordset($1::jsonb) AS x('+record+')';
+export const insertSQL='INSERT INTO erp.tt_tp_return_cases('+columns.join(',')+',source_filename,source_exported_at) SELECT '+columns.map(c=>'x.'+c).join(',')+',$2,$3::timestamp FROM '+recordSQL+
+ ' ON CONFLICT(return_order_id,sku_id) DO UPDATE SET '+columns.filter(c=>!['return_order_id','sku_id'].includes(c)).map(c=>c+'=EXCLUDED.'+c).join(',')+
+ ',source_filename=EXCLUDED.source_filename,source_exported_at=EXCLUDED.source_exported_at,imported_at=now() WHERE erp.tt_tp_return_cases.source_exported_at<=EXCLUDED.source_exported_at AND (erp.tt_tp_return_cases.source_exported_at<EXCLUDED.source_exported_at OR ROW('+columns.filter(c=>!['return_order_id','sku_id'].includes(c)).map(c=>'erp.tt_tp_return_cases.'+c).join(',')+') IS DISTINCT FROM ROW('+columns.filter(c=>!['return_order_id','sku_id'].includes(c)).map(c=>'EXCLUDED.'+c).join(',')+'))';

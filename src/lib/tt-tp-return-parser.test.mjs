@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseMalformedReturnXml,parseReturnSheet,summarizeReturnRows,exportTimestamp} from './tt-tp-return-parser.mjs';
+const headers=['Return Order ID','Order ID','SKU ID','Return Quantity','Return Status','Return Sub Status','Time Requested','Return Type','Return Logistics Tracking ID','Return unit price'];
+const vals=['4043318348102009966','587455122065556590','1720000000000000001','1','In Process','Awaiting customer shipment','17/12/2026 12:00:00','Return and refund','','Rp108.500'];
+const xml=(rows)=>'<worksheet><dimension ref="A1"/><sheetData>'+rows.flatMap((r,i)=>r.map((v,j)=>'<row r="'+(i+1)+'"><c r="'+String.fromCharCode(65+j)+(i+1)+'" t="str"><v>'+v+'</v></c></row>')).join('')+'</sheetData></worksheet>';
+test('malformed Excel coordinates retain 19-digit IDs and pending status',()=>{const rows=parseMalformedReturnXml(xml([headers,vals]));assert.equal(rows[0].return_order_id,vals[0]);assert.equal(rows[0].return_unit_price,'108500');assert.equal(rows[0].return_status,'In Process');assert.equal(rows[0].requested_at,'2026-12-17 12:00:00');assert.equal(summarizeReturnRows(rows).cases,1)});
+test('duplicate case + SKU is rejected',()=>assert.throws(()=>parseMalformedReturnXml(xml([headers,vals,vals])),/duplikat/));
+test('unknown return status stays unknown',()=>{const next=[...vals];next[4]='';assert.equal(parseMalformedReturnXml(xml([headers,next]))[0].return_status,null)});
+test('unsafe numeric identifier rejected',()=>{const sheet={};headers.forEach((v,i)=>sheet[String.fromCharCode(65+i)+'1']={t:'s',v});vals.forEach((v,i)=>sheet[String.fromCharCode(65+i)+'2']={t:'s',v});sheet.A2={t:'n',v:Number(vals[0])};assert.throws(()=>parseReturnSheet(sheet),/teks/)});
+test('export timestamp validates date',()=>{assert.equal(exportTimestamp('2026-12-17T15:53'),'2026-12-17 15:53:00');assert.throws(()=>exportTimestamp('2026-02-30T12:00'))});

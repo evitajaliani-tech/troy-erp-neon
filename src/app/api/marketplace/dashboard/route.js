@@ -17,8 +17,11 @@ export async function GET(request){
  "COUNT(*)::int AS orders, COALESCE(SUM(total_units),0)::bigint AS units,COALESCE(SUM(success_return_units),0)::bigint AS returned_units,"+
  "COALESCE(SUM(product_value),0)::numeric(20,2) AS product_value,"+
  "COALESCE(SUM(product_value) FILTER(WHERE dashboard_status='SELESAI'),0)::numeric(20,2) AS completed_value,"+
- "COUNT(*) FILTER(WHERE has_return_application)::int AS requests "+
- "FROM erp.v_marketplace_dashboard_classified_v1 WHERE created_at >= $1::timestamp AND created_at < $2::timestamp "+
+ "COUNT(*) FILTER(WHERE has_return_application)::int AS requests, "+
+ "COUNT(*) FILTER(WHERE success_return_units=total_units AND total_units>0)::int AS return_full, "+
+ "COUNT(*) FILTER(WHERE success_return_units>0 AND success_return_units<total_units)::int AS return_partial, "+
+ "COUNT(*) FILTER(WHERE has_pending_case)::int AS pending_orders "+
+ "FROM erp.v_marketplace_dashboard_classified_v2 WHERE created_at >= $1::timestamp AND created_at < $2::timestamp "+
  "GROUP BY 1,2,3,4 ORDER BY 1,2,3,4";
  try{
   const db=getPool();
@@ -26,7 +29,7 @@ export async function GET(request){
   return send({year,month,rows:result.rows,metadata:{
    channels:['SHOPEE_ID','TIKTOK_ID','TOKOPEDIA'],
    currency:'IDR',periodBasis:'ORDER_CREATED_AT',ordersBasis:'UNIQUE_CHANNEL_ORDER_ID',
-   outcomesBasis:'RETURN_QTY_TIKTOK_TOKOPEDIA_AND_SHOPEE_CASE_STATUS',
+   outcomesBasis:'TT_TP_RETURN_REPORT_WITH_MASTER_FALLBACK_AND_SHOPEE_CASE_STATUS',
    hasSettlementData:false,
    note:'Berhasil adalah klasifikasi master/case, bukan verifikasi pencairan refund.'
   }});

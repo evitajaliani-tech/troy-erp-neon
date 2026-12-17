@@ -1,7 +1,6 @@
 'use client';
 import {OrderHeader,OrdersFooter} from './orders-ui.jsx';
 import {Fragment,useEffect,useState} from 'react';
-import MarketUpload from './market-upload.jsx';
 
 const number=value=>Number(value||0).toLocaleString('id-ID');
 const rupiah=value=>value==null?'—':'Rp'+Number(value).toLocaleString('id-ID',{maximumFractionDigits:0});
@@ -31,12 +30,16 @@ function currentPeriod(){
   month:Number(tokens.find(t=>t.type==='month').value)
  };
 }
-function StatusIndicator({status,hasRefund}){
+function StatusIndicator({status,hasRefund,returned,pending,review,rejected,qty}){
  const lower=String(status||'').toLowerCase();
  const state=lower.includes('batal')?'red':lower.includes('selesai')?'green':lower.includes('refund')?'orange':'slate';
  return <div className="mp-compact-status">
   <span className={'sh-status sh-status-'+state}>{status||'—'}</span>
-  {hasRefund?<span className="sh-status sh-status-orange">Return / Refund</span>:null}
+  {returned>0&&<span className="sh-status sh-status-orange">{returned>=qty?'Retur Full':'Retur Sebagian'}</span>}
+  {pending>0&&<span className="sh-status sh-status-orange">Pengembalian Dalam Proses</span>}
+  {review>0&&<span className="sh-status sh-status-slate">Status pengajuan belum jelas</span>}
+  {rejected&&<span className="sh-status sh-status-red">Pengajuan Gagal</span>}
+  {hasRefund&&!returned&&!pending&&!review&&!rejected&&<span className="sh-status sh-status-slate">Return / Refund</span>}
  </div>;
 }
 function OrderDetail({order,onClose}){
@@ -80,6 +83,7 @@ function OrderDetail({order,onClose}){
       <td className="mp-amount">{rupiah(item.sku_subtotal_after_discount)}</td>
      </tr>)}</tbody>
     </table></div>
+    {(data.returns||[]).length>0&&<><h3>Riwayat Pengajuan Return / Refund</h3><div className="mp-scroll"><table className="mp-table"><thead><tr><th>ID Pengajuan</th><th>Seller SKU</th><th>Jenis</th><th>Status Pengajuan</th><th>Sub Status</th><th>Qty Diajukan</th><th>Waktu Pengajuan</th><th>Alasan</th><th>Resi Kembali</th><th>Waktu Refund</th><th>Sengketa</th><th>Banding</th><th>Kompensasi</th></tr></thead><tbody>{data.returns.map(r=><tr key={r.return_order_id+'-'+r.sku_id}><td>{r.return_order_id}</td><td>{r.seller_sku||'—'}</td><td>{r.return_type||'—'}</td><td>{({'Completed':'Disetujui','Refund rejected':'Ditolak / Dibatalkan','In Process':'Dalam Proses','To Process':'Dalam Proses'})[r.return_status]||r.return_status||'Belum jelas'}</td><td>{r.return_substatus||'—'}</td><td className="sh-center">{number(r.return_quantity)}</td><td>{r.requested_at||'—'}</td><td>{r.return_reason||'—'}</td><td>{r.return_tracking_id||'—'}</td><td>{r.refund_at||'—'}</td><td>{r.dispute_status||'—'}</td><td>{r.appeal_status||'—'}</td><td>{r.compensation_status||'—'}{r.compensation_amount!=null?' · '+rupiah(r.compensation_amount):''}</td></tr>)}</tbody></table></div></>}
     <h3>Rincian Total Pesanan</h3>
     {amount?<div className="mp-breakdown">
       {paymentItems.map(([label,key,negative])=><div key={key} className={key==='buyer_total_paid'?'mp-total':''}>
@@ -150,9 +154,6 @@ export default function TikTokTokopediaPage(){
      </select>
     </div>
     }/>
-  <div className="mp-merged mp-import-shell">
-   <MarketUpload onSaved={()=>{setPage(1);reload()}}/>
-  </div>
 
   <section className="sh-orders-panel">
    <div className="sh-panel-top">
@@ -213,7 +214,7 @@ export default function TikTokTokopediaPage(){
          <td className="sh-no-wrap">{formatDate(o.source_order_created_at)}</td>
          <td><span className={'mp-market-label '+(o.channel_code==='TOKOPEDIA'?'tokopedia':'')}>{channelName(o.channel_code)}</span></td>
          <td className="sh-order-id">{o.order_no}</td>
-         <td className="combined-status"><StatusIndicator status={o.source_status} hasRefund={o.has_return_refund}/>{o.cancellation_reason&&<small>{o.cancellation_reason}</small>}</td>
+         <td className="combined-status"><StatusIndicator status={o.source_status} hasRefund={o.has_return_refund} returned={o.returned} pending={o.pending_units} review={o.review_units} rejected={o.has_rejected} qty={o.qty}/>{o.cancellation_reason&&<small>{o.cancellation_reason}</small>}</td>
          <td className="sh-no-wrap">{o.tracking_id||'—'}</td>
          <td className="sh-center">{number(o.lines)}</td>
          <td className="sh-center">{number(o.qty)}</td>
@@ -230,7 +231,7 @@ export default function TikTokTokopediaPage(){
     </table>
    </div>
    <OrdersFooter loading={loading} ready={Boolean(data)&&!error} page={page} pages={pages} total={results} setPage={setPage}/>
-   <p className="mp-help">Unit Retur hanya menghitung SKU berjenis Return/Refund. Pengajuan tersebut dapat tetap memiliki status pesanan Selesai.</p>
+   <p className="mp-help">Unit Retur mengikuti status pengajuan dari Master Return/Refund untuk SKU yang cocok. Pengajuan dalam proses tidak dihitung sebagai retur berhasil. Status asli marketplace tetap ditampilkan.</p>
   </section>
  </div>;
 }

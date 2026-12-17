@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState} from 'react';
 const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const CHANNELS=[['ALL','Semua Marketplace'],['SHOPEE_ID','Shopee ID'],['TIKTOK_ID','TikTok'],['TOKOPEDIA','Tokopedia']];
 const STATES=[['BELUM_BAYAR','Belum Bayar'],['PERLU_DIKIRIM','Perlu Dikirim'],['SEDANG_DIKIRIM','Sedang Dikirim'],['TELAH_DIKIRIM','Telah Dikirim'],['PESANAN_DITERIMA','Pesanan Diterima'],['SELESAI','Selesai'],['RETURN_REFUND','Return / Refund'],['BATAL','Batal']];
-const CASES=[['requests','Pengajuan Return / Refund'],['BERHASIL','Pengajuan Berhasil'],['DALAM_PROSES','Dalam Proses'],['PERLU_VERIFIKASI','Perlu Verifikasi']];
+const CASES=[['requests','Pengajuan Return / Refund'],['return_full','Retur / Refund Full'],['return_partial','Retur / Refund Sebagian'],['pending_orders','Dalam Proses'],['PERLU_VERIFIKASI','Perlu Verifikasi']];
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const rp=n=>'Rp'+Math.round(Number(n||0)).toLocaleString('id-ID');
 const ym=(y,m)=>y+'-'+String(m).padStart(2,'0');
@@ -29,7 +29,7 @@ export default function Dashboard(){
  const current=rows.filter(r=>r.period===period);
  const summary=stats(current);
  const groupCounts=Object.fromEntries(STATES.map(([key])=>[key,current.filter(r=>r.dashboard_status===key).reduce((s,r)=>s+Number(r.orders),0)]));
- const caseCounts=Object.fromEntries(CASES.map(([key])=>[key,current.reduce((s,r)=>s+Number(key==='requests'?r.requests||0:r.case_outcome===key?r.orders:0),0)]));
+ const caseCounts=Object.fromEntries(CASES.map(([key])=>[key,current.reduce((s,r)=>s+Number(['requests','return_full','return_partial','pending_orders'].includes(key)?r[key]||0:r.case_outcome===key?r.orders:0),0)]));
  const months=Array.from({length:6},(_,i)=>{const d=new Date(Date.UTC(year,month-6+i,1));return ym(d.getUTCFullYear(),d.getUTCMonth()+1)});
  const chart=months.map(period=>({period,...stats(rows.filter(r=>r.period===period))}));
  const compared=CHANNELS.slice(1).filter(([id])=>channel==='ALL'||id===channel).map(([id,name])=>{const r=current.filter(row=>row.channel_code===id),s=stats(r);return {id,name,...s,finished:r.filter(a=>a.dashboard_status==='SELESAI').reduce((n,a)=>n+Number(a.orders),0),returnedOrders:r.filter(a=>a.dashboard_status==='RETURN_REFUND').reduce((n,a)=>n+Number(a.orders),0)}});
@@ -39,7 +39,7 @@ export default function Dashboard(){
  <section className="dmb-filter"><label>Marketplace<select value={channel} onChange={e=>setChannel(e.target.value)}>{CHANNELS.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Bulan<select value={month} onChange={e=>setMonth(Number(e.target.value))}>{monthNames.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label><label>Tahun<select value={year} onChange={e=>setYear(Number(e.target.value))}>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label><span>{monthNames[month-1]} {year}</span></section>
  {error?<div className="dmb-error" role="alert">{error}</div>:null}
  <section className="dmb-status-grid">{STATES.map(([key,label])=><article key={key} className={'dmb-status dmb-status-'+key.toLowerCase()}><span>{label}</span><strong>{loading&&!data?'—':fmt(groupCounts[key])}</strong><small>Pesanan unik</small></article>)}</section>
- <section className="dmb-panel"><div className="dmb-panel-header"><h2>Pengajuan Return / Refund</h2><p>Pengajuan dan hasilnya dipisahkan dari status pengiriman</p></div><div className="dmb-case-grid">{CASES.map(([key,label])=><div key={key}><span>{label}</span><strong>{loading&&!data?'—':fmt(caseCounts[key])}</strong></div>)}</div><p className="dmb-help">TikTok/Tokopedia: Return/Refund dengan <code>Sku Quantity of return = 0</code> masuk pengajuan gagal, tidak termasuk Unit Retur. Jika beberapa SKU satu pesanan berbeda hasilnya, pesanan diprioritaskan sebagai berhasil dan unitnya dihitung per SKU. Shopee: status pengajuan dalam proses atau tidak jelas tidak otomatis dinyatakan berhasil.</p></section>
+ <section className="dmb-panel"><div className="dmb-panel-header"><h2>Pengajuan Return / Refund</h2><p>Pengajuan dan hasilnya dipisahkan dari status pengiriman</p></div><div className="dmb-case-grid">{CASES.map(([key,label])=><div key={key}><span>{label}</span><strong>{loading&&!data?'—':fmt(caseCounts[key])}</strong></div>)}</div><p className="dmb-help">Pengajuan TikTok–Tokopedia mengikuti Master Return/Refund pada SKU yang cocok, dengan data Master Pesanan sebagai cadangan untuk pengajuan yang belum memiliki laporan. Pengajuan yang berhasil dan masih dalam proses dapat muncul bersamaan pada satu pesanan. Status pengiriman tetap dipertahankan.</p></section>
  <section className="dmb-top-metrics">
  <article><span>Jumlah Pesanan</span><strong>{fmt(summary.orders)}</strong></article>
  <article><span>Total Unit Pesanan</span><strong>{fmt(summary.units)}</strong></article>

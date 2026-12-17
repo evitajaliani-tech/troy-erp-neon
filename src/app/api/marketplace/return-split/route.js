@@ -26,12 +26,12 @@ export async function GET(request){
   'COALESCE(SUM(success_return_units) FILTER(WHERE success_return_units=total_units AND total_units>0 AND case_outcome=\'BERHASIL\'),0)::bigint AS full_units,',
   'COUNT(*) FILTER(WHERE success_return_units>0 AND success_return_units<total_units AND case_outcome=\'BERHASIL\')::bigint AS partial_orders,',
   'COALESCE(SUM(success_return_units) FILTER(WHERE success_return_units>0 AND success_return_units<total_units AND case_outcome=\'BERHASIL\'),0)::bigint AS partial_units,',
-  "COUNT(*) FILTER(WHERE case_outcome='DALAM_PROSES')::bigint AS processing_orders,",
+  "COUNT(*) FILTER(WHERE has_pending_case)::bigint AS processing_orders,",
   "COUNT(*) FILTER(WHERE case_outcome='PERLU_VERIFIKASI')::bigint AS review_orders,",
   "COUNT(*) FILTER(WHERE case_outcome='GAGAL' AND dashboard_status='SELESAI')::bigint AS unsuccessful_returned_to_completed,",
   "COUNT(*) FILTER(WHERE case_outcome='GAGAL' AND dashboard_status<>'SELESAI')::bigint AS unsuccessful_not_completed,",
   "COUNT(*) FILTER(WHERE case_outcome='BERHASIL' AND (success_return_units<=0 OR success_return_units>total_units))::bigint AS invalid_success_orders",
-  'FROM erp.v_marketplace_dashboard_classified_v1 WHERE '+conditions.join(' AND ')
+  'FROM erp.v_marketplace_dashboard_classified_v2 WHERE '+conditions.join(' AND ')
  ].join(' ');
  try{
   const {rows}=await getPool().query(sql,params);
