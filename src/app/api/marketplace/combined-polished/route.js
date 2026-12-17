@@ -7,8 +7,10 @@ export const maxDuration=60;
 
 const answer=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const validChannels=new Set(['ALL','TIKTOK_ID','TOKOPEDIA']);
-const returnExists=alias=>"EXISTS (SELECT 1 FROM erp.v_tt_tp_order_return_summary rc WHERE rc.channel_code="+alias+".channel_code AND rc.order_no="+alias+".order_no AND rc.has_case)";
-const pendingExists=alias=>"EXISTS (SELECT 1 FROM erp.v_tt_tp_order_return_summary rc WHERE rc.channel_code="+alias+".channel_code AND rc.order_no="+alias+".order_no AND rc.pending_units>0)";
+// Push predicates into indexed master items and the report lookup. Correlating
+// the aggregate/window view once per order forced repeated large scans.
+const returnExists=a=>"(EXISTS (SELECT 1 FROM erp.tt_tp_return_cases rr JOIN erp.marketplace_order_items ri ON ri.order_no=rr.order_no AND ri.platform_sku_id=rr.sku_id WHERE rr.order_no="+a+".order_no AND ri.channel_code="+a+".channel_code) OR EXISTS (SELECT 1 FROM erp.v_marketplace_order_unit_classification rc WHERE rc.channel_code="+a+".channel_code AND rc.order_no="+a+".order_no AND lower(btrim(coalesce(rc.source_case_type,'')))='return/refund'))";
+const pendingExists=a=>"EXISTS (SELECT 1 FROM erp.tt_tp_return_cases rr JOIN erp.marketplace_order_items ri ON ri.order_no=rr.order_no AND ri.platform_sku_id=rr.sku_id WHERE rr.order_no="+a+".order_no AND ri.channel_code="+a+".channel_code AND lower(btrim(coalesce(rr.return_status,''))) IN ('in process','to process') AND ri.quantity>COALESCE((SELECT SUM(q.return_quantity) FROM erp.tt_tp_return_cases q WHERE q.order_no=rr.order_no AND q.sku_id=rr.sku_id AND lower(btrim(coalesce(q.return_status,'')))='completed'),0))";
 
 function jakartaPeriod(){
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
