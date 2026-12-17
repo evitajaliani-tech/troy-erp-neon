@@ -1,11 +1,6 @@
 
 /* Shopee ID: more usable horizontal space without affecting other ERP pages */
-.erp-main-wrap:has(.sh-orders-layout) .erp-main{
-  width:100%;
-  max-width:1920px;
-  margin:0 auto;
-  padding:26px clamp(14px,1.85vw,32px) 38px;
-}
+.erp-main-wrap:has(.sh-orders-layout) .erp-main{padding-block:26px 38px}
 .erp-main-wrap:has(.sh-orders-layout){
   min-width:0;
 }
@@ -64,13 +59,11 @@
   min-width:136px;
 }
 @media (max-width:1150px){
-  .erp-main-wrap:has(.sh-orders-layout) .erp-main{
-    padding:20px 14px 28px;
-  }
+  .erp-main-wrap:has(.sh-orders-layout) .erp-main{padding-block:20px 28px}
   .sh-orders-panel{padding:18px 12px;}
   .sh-orders-scroll .sh-data-table{min-width:1220px;}
 }
 @media (max-width:740px){
-  .erp-main-wrap:has(.sh-orders-layout) .erp-main{padding:16px 12px 25px;}
+  .erp-main-wrap:has(.sh-orders-layout) .erp-main{padding-block:16px 25px}
   .sh-orders-scroll .sh-data-table{min-width:1220px;}
 }

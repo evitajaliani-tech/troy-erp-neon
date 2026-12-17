@@ -1,4 +1,4 @@
-.mf-page{max-width:1360px;margin:0 auto;padding-bottom:48px}
+.mf-page{width:100%;min-width:0;margin:0 auto;padding-bottom:48px}
 .mf-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:25px}
 .mf-heading h1{font-size:28px;color:var(--v-text);letter-spacing:-.7px;margin:4px 0 6px}
 .mf-heading p{margin:0;color:var(--v-muted)}

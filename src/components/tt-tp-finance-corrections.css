@@ -1,4 +1,4 @@
-.ttc-page{max-width:1280px;margin:0 auto 56px;color:var(--v-text)}
+.ttc-page{width:100%;min-width:0;margin:0 auto 56px;color:var(--v-text)}
 .ttc-header{display:flex;align-items:start;justify-content:space-between;gap:16px;margin:6px 0 24px}
 .ttc-header h1{font-size:26px;font-weight:800;letter-spacing:-.5px;margin:5px 0 7px;color:var(--v-text)}
 .ttc-header p{font-size:12px;line-height:1.7;color:var(--v-muted);margin:0}

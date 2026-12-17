@@ -1,5 +1,5 @@
 
-.iu-page{max-width:1250px;margin:0 auto;padding-bottom:44px}
+.iu-page{width:100%;min-width:0;margin:0 auto;padding-bottom:44px}
 .iu-heading{display:flex;justify-content:space-between;gap:20px;margin-bottom:24px;align-items:flex-start}
 .iu-heading h1{font-size:26px;color:var(--v-text);margin:6px 0}
 .iu-heading p{color:var(--v-muted);max-width:750px}

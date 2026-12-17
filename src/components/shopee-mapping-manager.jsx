@@ -46,7 +46,7 @@ export default function ShopeeMappingManager(){
  }
  const active=rules.filter(x=>x.status==='ACTIVE');const pending=reviews.filter(x=>x.review_status==='PENDING');
  const rows=showAll?active:active.slice(0,20);
- return <div style={{maxWidth:1160,margin:'0 auto',padding:'12px 6px 60px',color:'var(--v-text)'}}>
+ return <div style={{width:'100%',minWidth:0,padding:'12px 0 60px',color:'var(--v-text)'}}>
   <p style={{fontSize:12,letterSpacing:1.3,fontWeight:700,color:'var(--v-soft)'}}>FINANCE / MASTER MAPPING PENCAIRAN</p>
   <h1 style={{fontSize:29,margin:'12px 0'}}>Master Mapping Pencairan Shopee ID</h1>
   <p style={{color:'var(--v-soft)',lineHeight:1.6}}>Mapping berversi yang mengikuti perubahan kolom Excel Shopee. Pratinjau tidak menyimpan pesanan ataupun mengubah transaksi yang sudah tervalidasi.</p>

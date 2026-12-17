@@ -1,4 +1,4 @@
-.upload-workspace{max-width:1250px;margin:auto;color:var(--v-text)}
+.upload-workspace{width:100%;min-width:0;margin:auto;color:var(--v-text)}
 .upload-workspace>[hidden]{display:none!important}
 .upload-heading,.upload-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px}
 .upload-heading h1{margin:0;color:var(--v-text);font-size:26px;font-weight:800;letter-spacing:-.5px}

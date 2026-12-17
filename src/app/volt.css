@@ -34,7 +34,8 @@ button:not(:disabled):hover,input::file-selector-button:hover{filter:brightness(
 .erp-main :is(.erp-btn-secondary,.mp-outline,.dmb-button,.sh-secondary):hover{border-color:var(--v-lime);color:var(--v-lime)}
 .erp-main .erp-dashboard-feature{background:var(--v-panel);border:1px solid var(--v-line)}
 .erp-main .erp-dashboard-feature .erp-btn-primary{color:var(--v-ink)}
-/* Workspace */
+/* One horizontal inset for the header, breadcrumb and all workspace pages. */
+.erp-main-wrap{--workspace-gutter:34px}
 .erp-side{width:244px;flex-basis:244px;padding:0 16px 19px;background:#131416;border-right:1px solid var(--v-line);scrollbar-color:var(--v-edge) transparent;scrollbar-width:thin;height:100dvh}
 .erp-side-header,.volt-brand,.volt-icon,.erp-topbar,.volt-search,.volt-upload summary,.volt-dialog>div,.volt-dialog a,.erp-chevron{display:flex;align-items:center}
 .erp-side-header{min-height:78px;justify-content:space-between;padding:0 5px 0 10px;margin-bottom:27px}
@@ -63,7 +64,7 @@ button:not(:disabled):hover,input::file-selector-button:hover{filter:brightness(
 .erp-side-user-text b{color:var(--v-text);font-size:13px}
 .erp-side-user-text small{font-size:11px}
 .erp-logout{display:flex}
-.erp-topbar{height:78px;background:transparent;margin:0 34px;padding:0;gap:16px}
+.erp-topbar{height:78px;background:transparent;margin:0 var(--workspace-gutter);padding:0;gap:16px}
 .volt-search{gap:12px;background:none;border:0;padding:5px 0;font-size:13px;color:var(--v-muted)}
 .volt-search kbd{font:11px var(--v-sans);margin-left:35px;padding:4px 7px;border:1px solid var(--v-line);border-radius:5px}
 .volt-dialog{width:min(450px,92vw);max-height:80dvh;background:var(--v-panel);border:1px solid var(--v-edge);border-radius:15px;color:var(--v-text);padding:17px}
@@ -76,9 +77,9 @@ button:not(:disabled):hover,input::file-selector-button:hover{filter:brightness(
 .volt-upload summary{cursor:pointer;list-style:none;gap:10px;background:var(--v-lime);color:var(--v-ink);border-radius:9px;padding:10px 15px;font-weight:700}
 .volt-upload summary::-webkit-details-marker{display:none}
 .volt-upload>div{position:absolute;right:0;top:calc(100% + 8px);border:1px solid var(--v-edge);background:var(--v-panel);border-radius:12px;padding:8px;width:222px;box-shadow:0 12px 25px #0006}
-.erp-breadcrumb{padding:19px 34px 0}
+.erp-breadcrumb{padding:19px var(--workspace-gutter) 0}
 .erp-breadcrumb a:hover{color:var(--v-lime)}
-.erp-main{padding:30px 34px 38px}
+.erp-main{padding:30px var(--workspace-gutter) 38px}
 .mobile-toggle{display:none}
 @media(min-width:741px){.volt-collapsed .erp-side{display:none}}
 /* Sign-in, registration and verification */
@@ -189,9 +190,9 @@ button:not(:disabled):hover,input::file-selector-button:hover{filter:brightness(
 }
 @media(max-width:1050px){
  .erp-side{flex-basis:218px;width:218px;padding-inline:11px}
- .erp-main{padding:22px 18px 32px}
- .erp-topbar{margin:0 18px}
- .erp-breadcrumb{padding:16px 18px 0}
+ .erp-main{padding-block:22px 32px}
+ .erp-main-wrap{--workspace-gutter:18px}
+ .erp-breadcrumb{padding-top:16px}
  .erp-side-header .volt-brand img{width:84px}
  .erp-nav .erp-nav-child,.erp-nav .erp-nav-leaf{font-size:11px}
 }
@@ -203,11 +204,12 @@ button:not(:disabled):hover,input::file-selector-button:hover{filter:brightness(
  .erp-side-header{min-height:62px;padding:0;margin:0}
  .erp-side .erp-nav-item,.erp-nav .erp-nav-child,.erp-nav .erp-nav-leaf{font-size:13px;min-height:40px}
  .erp-side-user{padding:12px 5px}
- .erp-topbar{margin:0 14px;padding:0;height:62px}
- .erp-main{padding:20px 14px}
+ .erp-main-wrap{--workspace-gutter:14px}
+ .erp-topbar{height:62px}
+ .erp-main{padding-block:20px}
  .volt-search kbd{display:none}
  .volt-upload summary{font-size:12px;gap:8px;padding:9px 12px}
- .erp-breadcrumb{padding:13px 14px 0}
+ .erp-breadcrumb{padding-top:13px}
  .loginpage{padding:14px}
  .volt-verify{padding:24px!important}
 }
