@@ -1,0 +1,82 @@
+/* Reserve the final card grid even before the comparison response arrives. */
+.sh-orders-layout .order-overview{
+ display:grid;
+ grid-template-columns:repeat(6,minmax(0,1fr));
+ gap:12px;
+}
+.order-overview .sh-metric{grid-column:span 2;min-width:0;min-height:172px}
+.order-overview.is-combined .sh-metric:nth-child(n+4){grid-column:span 3}
+.order-overview .sh-metric strong{font-variant-numeric:tabular-nums}
+.order-overview .sh-metric small{margin-bottom:5px}
+.order-comparison{
+ display:flex;flex-direction:column;align-items:flex-start;gap:5px;
+ border-top:1px solid var(--v-line);margin-top:auto;padding-top:9px;
+ color:var(--v-muted);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.4;
+}
+.order-comparison span:last-child{font-size:10px}
+.order-comparison .up{color:var(--v-green)}
+.order-comparison .down{color:var(--v-red)}
+.sh-orders-layout .sh-panel-top,.sh-orders-layout .sh-table-footer,.sh-orders-layout .sh-pagination{flex-wrap:wrap}
+.sh-orders-layout .sh-search-form input{min-width:0}
+.sh-orders-layout .sh-month-filter{flex-shrink:0;max-width:100%}
+.sh-orders-layout .sh-orders-panel{min-width:0}
+.sh-orders-layout .sh-status-filter{min-width:0;max-width:100%}
+.sh-orders-layout .sh-status-filter select{overflow:hidden;text-overflow:ellipsis}
+.order-channels{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+ padding:14px 0;margin-bottom:4px;border-top:1px solid var(--v-line);
+}
+.order-channels button{
+ display:inline-flex;align-items:center;gap:8px;padding:7px 12px;background:var(--v-panel);
+ border:1px solid var(--v-line);border-radius:8px;font-size:12px;font-weight:650;color:var(--v-soft);
+}
+.order-channels button:hover{border-color:var(--v-edge)}
+.order-channels button[aria-pressed=true]{background:var(--v-lime);color:var(--v-ink);border-color:var(--v-lime)}
+.order-channels b{border-radius:5px;background:var(--v-hover);font-size:11px;padding:2px 6px}
+.order-channels button[aria-pressed=true] b{background:#1015101a}
+.order-channel-caption{margin-left:auto;color:var(--v-muted);font-size:11px}
+.combined-scroll{width:100%}
+.combined-scroll>.combined-table{table-layout:fixed;min-width:1420px}
+.combined-table>thead>tr>th,.combined-table>tbody>tr>td{padding-inline:6px}
+.combined-table>thead th:nth-child(1){width:12%}
+.combined-table>thead th:nth-child(2){width:8%}
+.combined-table>thead th:nth-child(3){width:12%}
+.combined-table>thead th:nth-child(4){width:14%}
+.combined-table>thead th:nth-child(5){width:16%}
+.combined-table>thead th:nth-child(6),.combined-table>thead th:nth-child(7),.combined-table>thead th:nth-child(8){width:4%}
+.combined-table>thead th:nth-child(9){width:12%}
+.combined-table>thead th:nth-child(10){width:9%}
+.combined-table>thead th:nth-child(11){width:5%}
+.combined-table .sh-number{font-size:11px}
+.combined-table .sh-details-button{padding:6px 9px}
+.combined-table .mp-compact-status{display:flex;align-items:flex-start;gap:4px;flex-direction:column}
+.combined-table .combined-status .sh-status{max-width:100%;white-space:normal;overflow-wrap:anywhere;display:inline-block}
+.combined-status small{display:block;margin-top:4px;color:var(--v-amber);overflow-wrap:anywhere}
+.combined-table .sh-detail-row>td{padding:0}
+.combined-detail{padding:20px 22px;background:var(--v-page)}
+.combined-detail h3{margin:20px 0 12px;font-size:14px}
+.combined-detail .mp-modal-top strong{font-size:14px}
+.combined-detail .mp-merged-items :is(th,td):nth-child(n+3):nth-child(-n+6){text-align:center}
+.combined-detail .mp-merged-items :is(th,td):nth-child(n+7){text-align:right}
+.combined-detail .mp-detail-cancel-reason{margin-top:14px;display:flex;gap:14px;color:var(--v-amber)}
+.combined-orders .mp-help{font-size:11px;margin:14px 0 0}
+@media(max-width:1000px){
+ .sh-orders-layout .order-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .order-overview .sh-metric,.order-overview.is-combined .sh-metric:nth-child(n+4){grid-column:span 1}
+ .order-overview.is-combined .sh-metric:last-child{grid-column:1/-1}
+}
+@media(max-width:760px){
+ .sh-orders-layout .sh-header,.sh-orders-layout .sh-smart-top,.combined-orders .mp-upload .mp-section-heading{align-items:flex-start;flex-wrap:wrap;gap:12px}
+ .sh-orders-layout .sh-search-form{flex-basis:100%;max-width:100%}
+ .sh-orders-layout .sh-controls .sh-status-filter{width:100%;align-items:stretch;flex-direction:column;gap:5px}
+ .sh-orders-layout .sh-controls .sh-status-filter select{min-width:0;max-width:100%;width:100%}
+ .order-channel-caption{width:100%;margin-left:0}
+ .sh-orders-layout .sh-pagination{gap:7px}
+ .sh-orders-layout .sh-pagination button{padding-inline:7px}
+ .sh-orders-layout .sh-month-filter{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;width:100%;gap:5px}
+ .sh-orders-layout .sh-month-filter select{padding-inline:5px;min-width:0;width:100%}
+}
+@media(max-width:560px){
+ .sh-orders-layout .order-overview{grid-template-columns:1fr;gap:9px}
+ .order-overview .sh-metric{min-height:155px}
+}

@@ -1,111 +1,235 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
-import {createPortal} from 'react-dom';
-import OriginalOrders from './marketplace-orders-shopee-layout-original.jsx';
-import './marketplace-return-split-cards.css';
-const cards=[
- {key:'units',name:'Total Unit Pesanan',hint:'Kuantitas bruto seluruh status'},
- {key:'completed',name:'Status Selesai',hint:'Unit yang selesai, dihitung per SKU'},
- {key:'cancelled',name:'Pesanan Batal',hint:'Unit yang dibatalkan'},
- {key:'return_full',name:'Unit Retur / Refund Full',hint:'Seluruh unit pesanan diretur'},
- {key:'return_partial',name:'Unit Retur / Refund Sebagian',hint:'Sebagian unit pesanan diretur'}
+import {OrderHeader,OrdersFooter} from './orders-ui.jsx';
+import {Fragment,useEffect,useState} from 'react';
+import MarketUpload from './market-upload.jsx';
+
+const number=value=>Number(value||0).toLocaleString('id-ID');
+const rupiah=value=>value==null?'—':'Rp'+Number(value).toLocaleString('id-ID',{maximumFractionDigits:0});
+const formatDate=value=>value?new Date(value).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const channelName=c=>c==='TIKTOK_ID'?'TikTok':'Tokopedia';
+const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const paymentItems=[
+ ['Subtotal sebelum diskon','items_subtotal_before_discount'],
+ ['Diskon produk penjual','seller_product_discount',true],
+ ['Diskon produk platform','platform_product_discount',true],
+ ['Subtotal setelah diskon','items_subtotal_after_discount'],
+ ['Ongkir sebelum diskon','original_shipping_fee'],
+ ['Diskon ongkir penjual','shipping_seller_discount',true],
+ ['Diskon ongkir platform','shipping_platform_discount',true],
+ ['Ongkir setelah diskon','shipping_after_discount'],
+ ['Biaya penanganan','buyer_handling_fee'],
+ ['Biaya layanan aplikasi','buyer_service_fee'],
+ ['Asuransi pengiriman','buyer_shipping_insurance'],
+ ['Asuransi produk','buyer_item_insurance'],
+ ['Total pembayaran pembeli','buyer_total_paid']
 ];
-const fmt=x=>Number(x||0).toLocaleString('id-ID');
-const months=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-function jakarta(){
- const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
- return {month:Number(p.find(x=>x.type==='month').value),year:Number(p.find(x=>x.type==='year').value)};
-}
-function currentFilters(root){
- const d=jakarta();
- const pressed=root.querySelector('.mp-channel-filters button[aria-pressed="true"]');
- const txt=(pressed?.textContent||'Semua').toLowerCase();
+
+function currentPeriod(){
+ const tokens=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',month:'2-digit',year:'numeric'}).formatToParts(new Date());
  return {
-  month:Number(root.querySelector('#mp-month')?.value||d.month),
-  year:Number(root.querySelector('#mp-year')?.value||d.year),
-  channel:txt.includes('tokopedia')?'TOKOPEDIA':txt.includes('tiktok')?'TIKTOK_ID':'ALL',
-  reason:root.querySelector('select[aria-label="Alasan Pembatalan"]')?.value||''
+  year:Number(tokens.find(t=>t.type==='year').value),
+  month:Number(tokens.find(t=>t.type==='month').value)
  };
 }
-const equal=(a,b)=>a?.month===b?.month&&a?.year===b?.year&&a?.channel===b?.channel&&a?.reason===b?.reason;
-function periodName(period){
- if(!period)return 'bulan lalu';
- const [y,m]=period.split('-').map(Number);
- return (months[m-1]||'')+' '+y;
-}
-function Trend({keyName,data}){
- const previous=Number(data?.previous?.[keyName]?.value||0);
- const current=Number(data?.current?.[keyName]?.value||0);
- if(!data?.previousHasOrders)return <span className="mp-split-change neutral">— Belum ada data bulan sebelumnya</span>;
- const change=current-previous;
- const direction=change>0?'up':change<0?'down':'flat';
- const arrow=change>0?'▲':change<0?'▼':'—';
- const label=change===0?'Sama dengan '+periodName(data.previousPeriod):
-  previous===0?'Baru vs '+periodName(data.previousPeriod):
-  Math.abs(change/previous*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'% vs '+periodName(data.previousPeriod);
- return <span className={'mp-split-change '+direction} title={fmt(current)+' vs '+fmt(previous)+'; selisih '+(change>0?'+':'')+fmt(change)}>
-  <span aria-hidden="true">{arrow}</span> {label}
- </span>;
-}
-function Card({metric,data,loading,error}){
- const stat=data?.current?.[metric.key];
- const count=loading||error||!stat?'—':fmt(stat.value);
- const orderIds=loading||error||!stat?'—':fmt(stat.order_ids);
- const tip=metric.key==='completed'?'Order ID hasil akhir Selesai; unit selesai dari pesanan retur sebagian tetap tercakup dalam nilai unit.':'Jumlah Order ID unik sesuai kategori ini.';
- return <div className="mp-sh-metric mp-split-card">
-  <span>{metric.name}</span><strong>{count}</strong><small>{metric.hint}</small>
-  <div className="mp-split-info">
-   <span className="mp-split-orderids" title={tip}>{orderIds} nomor pesanan</span>
-   {loading?<span className="mp-split-change neutral">Memuat perbandingan...</span>:
-    error?<span className="mp-split-change neutral">Perbandingan belum tersedia</span>:
-    <Trend keyName={metric.key} data={data}/>}
-  </div>
+function StatusIndicator({status,hasRefund}){
+ const lower=String(status||'').toLowerCase();
+ const state=lower.includes('batal')?'red':lower.includes('selesai')?'green':lower.includes('refund')?'orange':'slate';
+ return <div className="mp-compact-status">
+  <span className={'sh-status sh-status-'+state}>{status||'—'}</span>
+  {hasRefund?<span className="sh-status sh-status-orange">Return / Refund</span>:null}
  </div>;
 }
-export default function MarketplaceOrdersSplit(){
- const root=useRef(null),[slot,setSlot]=useState(null);
- const [selection,setSelection]=useState(()=>({...jakarta(),channel:'ALL',reason:''}));
- const [refresh,setRefresh]=useState(0),[data,setData]=useState(null);
- const [loading,setLoading]=useState(true),[error,setError]=useState('');
+function OrderDetail({order,onClose}){
+ const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  useEffect(()=>{
-  const host=root.current;if(!host)return;
-  let alive=true,queued=false,previousTotals='';
-  function sync(){
-   if(!alive)return;
-   const row=host.querySelector('.mp-sh-overview');
-   if(row){
-    let anchor=Array.from(row.children).find(el=>el.classList?.contains('mp-split-anchor'));
-    if(!anchor){anchor=document.createElement('div');anchor.className='mp-split-anchor';row.appendChild(anchor)}
-    setSlot(old=>old===anchor?old:anchor);
-    const currentTotals=Array.from(row.children).filter(el=>el.classList?.contains('mp-sh-metric')).map(el=>el.querySelector('strong')?.textContent||'').join('|');
-    if(previousTotals && currentTotals!==previousTotals)setRefresh(v=>v+1);
-    previousTotals=currentTotals;
-   }else setSlot(old=>old===null?old:null);
-   const selected=currentFilters(host);
-   setSelection(old=>equal(old,selected)?old:selected);
-  }
-  function schedule(){if(!alive||queued)return;queued=true;queueMicrotask(()=>{queued=false;sync()})}
-  function onEvent(){setTimeout(schedule,0)}
-  function onClick(e){if(e.target?.closest?.('.mp-reload-main'))setRefresh(v=>v+1);setTimeout(schedule,0)}
-  sync();
-  const observer=new MutationObserver(schedule);
-  observer.observe(host,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-pressed']});
-  host.addEventListener('change',onEvent,true);host.addEventListener('click',onClick,true);
-  return()=>{alive=false;observer.disconnect();host.removeEventListener('change',onEvent,true);host.removeEventListener('click',onClick,true)};
+  let alive=true;const controller=new AbortController();
+  setLoading(true);setError('');setData(null);
+  const params=new URLSearchParams({channel:order.channel_code,orderNo:order.order_no});
+  fetch('/api/marketplace/orders?'+params,{cache:'no-store',signal:controller.signal})
+   .then(async r=>{const payload=await r.json();if(!r.ok)throw Error(payload.error||'Detail pesanan gagal dimuat.');return payload})
+   .then(payload=>{if(alive)setData(payload)})
+   .catch(e=>{if(alive&&e.name!=='AbortError')setError(e.message)})
+   .finally(()=>{if(alive)setLoading(false)});
+  return()=>{alive=false;controller.abort()};
+ },[order]);
+ const amount=data?.amounts;
+ return <div className="combined-detail" role="region" aria-label="Detail pesanan">
+   <div className="mp-modal-top">
+    <div><strong>Detail Pesanan {order.order_no}</strong><small>{channelName(order.channel_code)}</small></div>
+    <button type="button" className="mp-btn mp-outline" onClick={onClose}>Tutup</button>
+   </div>
+   {loading?<div className="mp-loading">Memuat detail...</div>:error?<div className="mp-alert error">{error}</div>:data?<div>
+    <div className="mp-detail-grid">
+     <div><small>Marketplace</small><strong>{channelName(order.channel_code)}</strong></div>
+     <div><small>Status Pesanan</small><strong>{data.order.source_status||'—'}</strong></div>
+     <div><small>Waktu Pesanan</small><strong>{formatDate(data.order.source_order_created_at)}</strong></div>
+     <div><small>Total Pembayaran</small><strong>{rupiah(amount?.buyer_total_paid)}</strong></div>
+    </div>
+    {data.order.cancellation_reason?<div className="mp-detail-cancel-reason"><strong>Alasan Pembatalan</strong><span>{data.order.cancellation_reason}</span></div>:null}
+    <h3>Produk dalam Pesanan</h3>
+    <div className="mp-scroll"><table className="mp-table mp-merged-items">
+     <thead><tr><th>Seller SKU</th><th>Produk</th><th>Variasi</th><th>Jenis Pengajuan</th><th>Qty</th><th>Retur</th><th>Harga Awal</th><th>Subtotal Sebelum Diskon</th><th>Diskon Penjual</th><th>Diskon Platform</th><th>Subtotal Setelah Diskon</th></tr></thead>
+     <tbody>{(data.items||[]).map(item=><tr key={item.line_index}>
+      <td>{item.seller_sku||'—'}</td><td>{item.product_name||'—'}</td><td className="sh-center">{item.variation_raw||'—'}</td>
+      <td>{item.source_cancellation_return_type||'—'}</td>
+      <td className="mp-num">{number(item.quantity)}</td><td className="mp-num">{number(item.returned_quantity)}</td>
+      <td className="mp-amount">{rupiah(item.sku_unit_original_price)}</td>
+      <td className="mp-amount">{rupiah(item.sku_subtotal_before_discount)}</td>
+      <td className="mp-amount">{rupiah(item.sku_seller_discount)}</td>
+      <td className="mp-amount">{rupiah(item.sku_platform_discount)}</td>
+      <td className="mp-amount">{rupiah(item.sku_subtotal_after_discount)}</td>
+     </tr>)}</tbody>
+    </table></div>
+    <h3>Rincian Total Pesanan</h3>
+    {amount?<div className="mp-breakdown">
+      {paymentItems.map(([label,key,negative])=><div key={key} className={key==='buyer_total_paid'?'mp-total':''}>
+       <span>{label}</span><strong>{negative&&amount[key]!=null?'−':''}{rupiah(negative?Math.abs(Number(amount[key])):amount[key])}</strong>
+      </div>)}
+     </div>:<p>Rincian pembayaran belum tersedia.</p>}
+    {(data.packages||[]).length?<div>
+      <h3>Pengiriman</h3>
+      <div className="mp-breakdown">{data.packages.map(pkg=><div key={pkg.package_key}><span>{pkg.shipping_provider_name||'Ekspedisi'}</span><strong>{pkg.tracking_id||'—'}</strong></div>)}</div>
+     </div>:null}
+    {(data.history||[]).length?<div><h3>Riwayat Status</h3><div className="mp-breakdown">{data.history.map((entry,index)=><div key={index}><span>{entry.old_status||'—'} → {entry.new_status}</span><small>{formatDate(entry.recorded_at)}</small></div>)}</div></div>:null}
+    <p className="mp-help">Dana penghasilan dihitung menggunakan Master Penghasilan terpisah.</p>
+   </div>:null}
+ </div>;
+}
+
+export default function TikTokTokopediaPage(){
+ const [channel,setChannel]=useState('ALL');
+ const [month,setMonth]=useState(()=>currentPeriod().month);
+ const [year,setYear]=useState(()=>currentPeriod().year);
+ const [status,setStatus]=useState('');
+ const [reason,setReason]=useState('');
+ const [draft,setDraft]=useState('');
+ const [search,setSearch]=useState('');
+ const [page,setPage]=useState(1);
+ const [version,setVersion]=useState(0);
+ const [data,setData]=useState(null);
+ const [loading,setLoading]=useState(true);
+ const [error,setError]=useState('');
+ const [selected,setSelected]=useState(null);
+ useEffect(()=>{
+  const chosen=new URLSearchParams(window.location.search).get('channel');
+  if(chosen==='TIKTOK_ID'||chosen==='TOKOPEDIA')setChannel(chosen);
  },[]);
  useEffect(()=>{
-  let active=true;const ctrl=new AbortController();
-  setLoading(true);setError('');
-  const p=new URLSearchParams({channel:selection.channel,year:String(selection.year),month:String(selection.month),reason:selection.reason});
-  fetch('/api/marketplace/kpi-comparison?'+p,{cache:'no-store',signal:ctrl.signal})
-   .then(async r=>{const j=await r.json();if(!r.ok)throw Error(j.error||'Gagal memuat metrik');return j})
-   .then(j=>{if(active)setData(j)})
-   .catch(e=>{if(active&&e.name!=='AbortError')setError(e.message)})
-   .finally(()=>{if(active)setLoading(false)});
-  return()=>{active=false;ctrl.abort()};
- },[selection,refresh]);
- return <div ref={root} className="mp-refund-split-root">
-  <OriginalOrders/>
-  {slot?.isConnected?createPortal(cards.map(metric=><Card key={metric.key} metric={metric} data={data} loading={loading} error={error}/>),slot):null}
+  let alive=true;const controller=new AbortController();
+  setLoading(true);setError('');setSelected(null);
+  const query=new URLSearchParams({channel,monthNumber:String(month),year:String(year),status,reason,search,page:String(page)});
+  fetch('/api/marketplace/combined-polished?'+query,{cache:'no-store',signal:controller.signal})
+   .then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Gagal memuat pesanan.');return body})
+   .then(body=>{if(alive)setData(body)})
+   .catch(e=>{if(alive&&e.name!=='AbortError'){setError(e.message);setData(null)}})
+   .finally(()=>{if(alive)setLoading(false)});
+  return()=>{alive=false;controller.abort()};
+ },[channel,month,year,status,reason,search,page,version]);
+ const channelCounts=data?.channelCounts||{TIKTOK_ID:0,TOKOPEDIA:0};
+ const channelTotal=code=>loading||!data?'—':number(code?channelCounts[code]:Number(channelCounts.TIKTOK_ID||0)+Number(channelCounts.TOKOPEDIA||0));
+ const results=Number(data?.total||0);
+ const pages=Math.max(1,Math.ceil(results/15));
+ const yearList=Array.from({length:Math.max(5,year-2025+2)},(_,index)=>2025+index);
+ function reload(){setVersion(x=>x+1)}
+ function applyChannel(next){
+  setChannel(next);setStatus('');setReason('');setPage(1);
+  const url=new URL(window.location.href);
+  if(next==='ALL')url.searchParams.delete('channel');else url.searchParams.set('channel',next);
+  window.history.replaceState(null,'',url.pathname+url.search);
+ }
+ return <div className="sh-orders-layout combined-orders">
+  <OrderHeader month={month} year={year} channel={channel} reason={reason} revision={version} loading={loading} onReload={reload}/>
+  <div className="mp-merged mp-import-shell">
+   <MarketUpload onSaved={()=>{setPage(1);reload()}}/>
+  </div>
+
+  <section className="sh-orders-panel">
+   <div className="sh-panel-top">
+    <div className="mp-list-intro">
+     <h2>Daftar Pesanan TikTok Tokopedia</h2>
+     <p>Data master pesanan dipisahkan berdasarkan marketplace. Total pembayaran tersedia pada detail.</p>
+    </div>
+    <div className="sh-month-filter" aria-label="Periode pesanan">
+     <label htmlFor="mp-month">Bulan</label>
+     <select id="mp-month" aria-label="Bulan Pesanan" value={month} onChange={e=>{setMonth(Number(e.target.value));setPage(1)}}>
+      {monthNames.map((name,index)=><option key={name} value={index+1}>{name}</option>)}
+     </select>
+     <label htmlFor="mp-year">Tahun</label>
+     <select id="mp-year" aria-label="Tahun Pesanan" value={year} onChange={e=>{setYear(Number(e.target.value));setPage(1)}}>
+      {yearList.map(y=><option key={y} value={y}>{y}</option>)}
+     </select>
+    </div>
+   </div>
+   <div className="sh-controls">
+    <form className="sh-search-form" onSubmit={e=>{e.preventDefault();setSearch(draft.trim());setPage(1)}}>
+     <input type="search" aria-label="Cari nomor pesanan atau resi" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Cari nomor pesanan, SKU atau resi..."/>
+     <button className="sh-button sh-primary" type="submit">Cari</button>
+    </form>
+    <label className="sh-status-filter"><span>Status</span>
+     <select aria-label="Status Pesanan" value={status} onChange={e=>{setStatus(e.target.value);setPage(1)}}>
+      <option value="">Semua status</option>
+      {(data?.statuses||[]).map(s=><option key={s.source_status} value={s.source_status}>{s.label||s.source_status} ({number(s.orders)})</option>)}
+     </select>
+    </label>
+    <label className="sh-status-filter sh-cancellation-filter"><span>Alasan Pembatalan</span>
+     <select aria-label="Alasan Pembatalan" value={reason} onChange={e=>{setReason(e.target.value);setPage(1)}}>
+      <option value="">Semua Alasan Pembatalan</option>
+      {(data?.reasons||[]).map(r=><option key={r.reason} value={r.reason}>{r.reason} ({number(r.orders)})</option>)}
+     </select>
+    </label>
+    {(status||reason||search||draft)&&<button className="sh-button sh-minimal" type="button" onClick={()=>{setStatus('');setReason('');setSearch('');setDraft('');setPage(1)}}>Reset Filter</button>}
+   </div>
+
+   <div className="order-channels" role="group" aria-label="Filter marketplace">
+    <button type="button" aria-pressed={channel==='ALL'} className={channel==='ALL'?'selected':''} onClick={()=>applyChannel('ALL')}>
+     <span>Semua</span><b>{channelTotal()}</b>
+    </button>
+    <button type="button" aria-pressed={channel==='TIKTOK_ID'} className={channel==='TIKTOK_ID'?'selected':''} onClick={()=>applyChannel('TIKTOK_ID')}>
+     <span>TikTok</span><b>{channelTotal('TIKTOK_ID')}</b>
+    </button>
+    <button type="button" aria-pressed={channel==='TOKOPEDIA'} className={channel==='TOKOPEDIA'?'selected':''} onClick={()=>applyChannel('TOKOPEDIA')}>
+     <span>Tokopedia</span><b>{channelTotal('TOKOPEDIA')}</b>
+    </button>
+    <span className="order-channel-caption">{loading||!data?'—':number(results)} pesanan · {monthNames[month-1]} {year}</span>
+   </div>
+
+   {error&&<div className="sh-alert warning" role="alert"><b>Data belum dapat ditampilkan.</b> {error}</div>}
+   <div className="sh-table-scroll combined-scroll">
+    <table className="sh-data-table combined-table">
+     <thead><tr>
+      <th>Tanggal Pesanan</th><th>Marketplace</th><th>No. Pesanan</th><th>Status</th><th>No. Resi</th>
+      <th className="sh-center">SKU</th><th className="sh-center">Qty</th><th className="sh-center">Retur</th>
+      <th className="sh-number">Subtotal Setelah Diskon</th><th className="sh-number">Total Pembayaran</th><th className="sh-center">Detail</th>
+     </tr></thead>
+     <tbody>{loading||!data?.rows?.length?
+      <tr><td colSpan={11} className="sh-empty-cell"><strong className="sh-empty-title">
+       {loading?'Memuat daftar pesanan...':error?'Data belum tersedia':'Tidak ada pesanan pada filter ini.'}
+      </strong></td></tr>:
+      data.rows.map(o=>{
+       const open=selected?.order_no===o.order_no&&selected?.channel_code===o.channel_code;
+       return <Fragment key={o.channel_code+o.order_no}>
+        <tr className={open?'sh-row-active':''}>
+         <td className="sh-no-wrap">{formatDate(o.source_order_created_at)}</td>
+         <td><span className={'mp-market-label '+(o.channel_code==='TOKOPEDIA'?'tokopedia':'')}>{channelName(o.channel_code)}</span></td>
+         <td className="sh-order-id">{o.order_no}</td>
+         <td className="combined-status"><StatusIndicator status={o.source_status} hasRefund={o.has_return_refund}/>{o.cancellation_reason&&<small>{o.cancellation_reason}</small>}</td>
+         <td className="sh-no-wrap">{o.tracking_id||'—'}</td>
+         <td className="sh-center">{number(o.lines)}</td>
+         <td className="sh-center">{number(o.qty)}</td>
+         <td className="sh-center">{number(o.returned)}</td>
+         <td className="sh-number">{rupiah(o.items_subtotal_after_discount)}</td>
+         <td className="sh-number">{rupiah(o.buyer_total_paid)}</td>
+         <td className="sh-center"><button type="button" className="sh-details-button" aria-expanded={open}
+          onClick={()=>setSelected(open?null:{channel_code:o.channel_code,order_no:o.order_no})}>{open?'Tutup':'Lihat'}</button></td>
+        </tr>
+        {open&&<tr className="sh-detail-row"><td colSpan={11}><OrderDetail order={selected} onClose={()=>setSelected(null)}/></td></tr>}
+       </Fragment>;
+      })}
+     </tbody>
+    </table>
+   </div>
+   <OrdersFooter loading={loading} ready={Boolean(data)&&!error} page={page} pages={pages} total={results} setPage={setPage}/>
+   <p className="mp-help">Unit Retur hanya menghitung SKU berjenis Return/Refund. Pengajuan tersebut dapat tetap memiliki status pesanan Selesai.</p>
+  </section>
  </div>;
 }

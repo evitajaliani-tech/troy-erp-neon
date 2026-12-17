@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {OrderHeader,OrdersFooter} from './orders-ui.jsx';
 import ShopeeUpload from './shopee-upload.jsx';
 import ShopeeOrderDetail from './shopee-order-detail.jsx';
 const nfmt=v=>Number(v||0).toLocaleString('id-ID');
@@ -44,7 +45,6 @@ export default function ShopeeOrders(){
   function applySearch(event){event.preventDefault();setPage(1);setSearch(searchInput.trim());}
   function reset(){setPage(1);setStatus('');setCancellationReason('');setSearch('');setSearchInput('');}
   function changePeriod(nextMonth){setPage(1);setCancellationReason('');setStatus('');setMonth(nextMonth);}
-  const stats=data?.summary;
   const currYear=month.slice(0,4),currMonth=month.slice(5,7);
   const months=Array.from({length:12},(_,i)=>({
     value:String(i+1).padStart(2,'0'),
@@ -52,20 +52,7 @@ export default function ShopeeOrders(){
   }));
   const ready=Boolean(data?.configured);
   return <div className="sh-orders-layout">
-    <div className="sh-header">
-      <div><div className="sh-breadcrumb">SALES / MARKETPLACE ORDERS / SHOPEE ID</div>
-        <div className="sh-headerline"><h1>Shopee Indonesia</h1><span className="sh-market-chip">Shopee ID</span></div>
-        <p>Master pesanan berdasarkan bulan pesanan dibuat, termasuk harga sebelum dan sesudah diskon.</p>
-      </div>
-      <button type="button" className="sh-button sh-outline" onClick={()=>setRefresh(v=>v+1)} disabled={loading}>↻ &nbsp;Muat Ulang</button>
-    </div>
-    <section className="sh-overview">
-      <div className="sh-metric"><span>Jumlah Pesanan</span><strong>{ready?nfmt(stats?.orders):'—'}</strong><small>Nomor pesanan unik</small></div>
-      <div className="sh-metric"><span>Status Selesai</span><strong>{ready?nfmt(stats?.source_finished):'—'}</strong><small>Berdasarkan status Shopee</small></div>
-      <div className="sh-metric"><span>Pesanan Batal</span><strong>{ready?nfmt(stats?.cancelled):'—'}</strong><small>Pesanan dibatalkan</small></div>
-      <div className="sh-metric"><span>Total Unit Pesanan</span><strong>{ready?nfmt(stats?.total_units):'—'}</strong><small>Kuantitas bruto semua status</small></div>
-      <div className="sh-metric"><span>Unit Retur</span><strong>{ready?nfmt(stats?.returned_units):'—'}</strong><small>Returned quantity</small></div>
-    </section>
+    <OrderHeader month={month} reason={cancellationReason} revision={refresh} loading={loading} onReload={()=>setRefresh(v=>v+1)}/>
     <ShopeeUpload available={ready} onImported={()=>{setRefresh(v=>v+1);setPage(1)}}/>
     <section className="sh-orders-panel">
       <div className="sh-panel-top">
@@ -136,14 +123,7 @@ export default function ShopeeOrders(){
           </tbody>
         </table>
       </div>
-      <div className="sh-table-footer">
-        <div>{ready?'Menampilkan '+(data.total?((page-1)*15+1):0)+'–'+Math.min(page*15,data.total||0)+' dari '+nfmt(data.total)+' pesanan':'Data belum terhubung ke Neon'}</div>
-        <div className="sh-pagination">
-          <button type="button" disabled={loading||!ready||page<=1} onClick={()=>setPage(v=>Math.max(1,v-1))}>‹ Sebelumnya</button>
-          <span>Halaman {page} / {data?.pages||1}</span>
-          <button type="button" disabled={loading||!ready||page>=(data?.pages||1)} onClick={()=>setPage(v=>v+1)}>Berikutnya ›</button>
-        </div>
-      </div>
+      <OrdersFooter loading={loading} ready={ready} page={page} pages={data?.pages} total={data?.total} setPage={setPage}/>
     </section>
   </div>;
 }
