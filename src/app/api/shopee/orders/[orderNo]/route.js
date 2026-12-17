@@ -2,7 +2,7 @@ import {getPool} from '../../../../../lib/db.js';
 import {assertAdmin} from '../../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-export async function GET(request,context){
+export async function GET(_request,context){
   const admin=await assertAdmin();
   if(admin.error)return admin.error;
   const {orderNo}=await context.params;

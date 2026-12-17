@@ -98,10 +98,6 @@ export const shopeeIncomeNumber = value => {
   return Number.isFinite(number) ? (negative ? -number : number) : 0;
 };
 
-function findIndex(headers, expressions) {
-  return headers.findIndex(header => expressions.some(expr => expr.test(header)));
-}
-
 function groupName(label) {
   return groupRules.find(([,pattern]) => pattern.test(label))?.[0] || 'unclassified';
 }

@@ -49,15 +49,13 @@ export default function ShopeeIncomeUpload({onBusyChange}){
  const [error,setError]=useState('');
  const [done,setDone]=useState(null);
  const [history,setHistory]=useState([]);
- const [savedRules,setSavedRules]=useState([]);
  useEffect(()=>{onBusyChange?.(busy);},[busy,onBusyChange]);
  async function historyLoad(){
   try{const r=await fetch('/api/finance/shopee-income-import',{cache:'no-store'});
     if(r.ok){const d=await r.json();setHistory(d.uploads||[]);}
   }catch{}
  }
- useEffect(()=>{historyLoad();fetch('/api/finance/mapping',{cache:'no-store'})
-  .then(r=>r.ok?r.json():{rules:[]}).then(d=>setSavedRules(d.rules||[])).catch(()=>{});},[]);
+ useEffect(()=>{historyLoad();},[]);
  async function handleFile(e){
   const file=e.target.files?.[0];
   setPreview(null);setDone(null);setError('');setProgress(0);
@@ -71,7 +69,6 @@ export default function ShopeeIncomeUpload({onBusyChange}){
    const mappingResponse=await fetch('/api/finance/mapping',{cache:'no-store'});
    if(!mappingResponse.ok)throw Error('Master Mapping belum bisa dimuat. Jangan upload sebelum mapping aktif terverifikasi.');
    const mappingData=await mappingResponse.json();
-   setSavedRules(mappingData.rules||[]);
    const result=parseShopeeIncomeWorkbook(wb,file.name,hash,ruleLookup(mappingData.rules||[]));
    setPreview(result);
    if(result.errors.length)setError('Ditemukan '+result.errors.length+' masalah: '+result.errors.slice(0,5).join(' | '));

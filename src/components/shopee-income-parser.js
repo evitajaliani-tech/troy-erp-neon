@@ -34,7 +34,6 @@ const dateValue=v=>{
  return '';
 };
 const sheetRows=sheet=>XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',blankrows:true,raw:true});
-const has=(text,test)=>test.test(label(text));
 const headerIndex=(rows,fields,max=35)=>{
  for(let i=0;i<Math.min(max,rows.length);i++){
    const row=rows[i]||[];
@@ -165,7 +164,7 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
  }
  if(counts.ORDER===0)errors.push('Tidak ada transaksi Order yang dapat dibaca.');
  const sellerNames=available.filter(n=>/^seller fee(?:\s*[-–]\s*\d+)?$/i.test(n.trim()));
- const feeName=sellerNames.length?sellerNames[0]:null, feeMap=new Map();
+ const feeMap=new Map();
  let emptyFeeRows=0, duplicateFeeRows=0, conflictFeeRows=0, mismatchFees=0;
  for(const name of sellerNames){
    const rows=sheetRows(wb.Sheets[name]);

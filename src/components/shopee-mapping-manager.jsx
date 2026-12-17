@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useState} from 'react';
 import * as XLSX from 'xlsx';
 import Link from 'next/link';
 const groups=[
@@ -11,14 +11,14 @@ async function request(action,payload={}){
  const j=await r.json();if(!r.ok)throw Error(j.error||'Koneksi gagal');return j;
 }
 export default function ShopeeMappingManager(){
- const [rules,setRules]=useState([]),[reviews,setReviews]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[file,setFile]=useState(''),[result,setResult]=useState(null),[period,setPeriod]=useState('2026-10-01');
+ const [rules,setRules]=useState([]),[reviews,setReviews]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState(null),[period,setPeriod]=useState('2026-10-01');
  const [selected,setSelected]=useState(''),[group,setGroup]=useState('UNMAPPED'),[normalized,setNormalized]=useState(''),[note,setNote]=useState(''),[showAll,setShowAll]=useState(false);
  const [sheets,setSheets]=useState([]);
  async function refresh(){const r=await fetch('/api/finance/mapping',{cache:'no-store'});const j=await r.json();if(!r.ok)throw Error(j.error||'Gagal memuat mapping');setRules(j.rules||[]);setReviews(j.reviews||[]);}
  useEffect(()=>{refresh().catch(e=>setError(e.message));},[]);
  async function readFile(e){
   const f=e.target.files?.[0];if(!f)return;
-  setFile(f.name);setResult(null);setError('');setBusy(true);
+  setResult(null);setError('');setBusy(true);
   try{
    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
    const list=[];

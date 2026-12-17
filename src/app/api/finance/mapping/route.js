@@ -8,7 +8,7 @@ const key=value=>String(value||'').replace(/\s+/g,' ').trim().toLowerCase();
 const groups=new Set(['METADATA','IDENTITY','SKU','DATE','NET','GROSS','REFUND','SHIPPING','VOUCHER','PLATFORM_FEE','SERVICE_FEE','PROMOTION_FEE','OTHER_FEE','SHIPPING_XTRA','TAX','COMPENSATION','UNMAPPED']);
 const validDate=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v));
 async function rules(pool,marketplace){const r=await pool.query("SELECT rule_id,marketplace,source_header,normalized_key,finance_group,record_kind,effective_from,effective_to,version_number,status,notes FROM erp.marketplace_finance_mapping_rules WHERE marketplace=$1 ORDER BY source_header_key,effective_from DESC,rule_id DESC",[marketplace]);return r.rows;}
-function analyze(records,at,ruleList){
+function analyze(records,ruleList){
  // The current mapping version is applied at upload/recheck time, including historical Excel.
  const active=ruleList.filter(r=>r.record_kind==='ORDER'&&r.status==='ACTIVE');
  const map=new Map();for(const r of active){const k=key(r.source_header);if(!map.has(k))map.set(k,r);}
@@ -42,7 +42,7 @@ export async function POST(request){
    if(!validDate(body.period)||!Array.isArray(body.sheets)||body.sheets.length>30)return reply({error:'Tanggal atau sheet tidak valid.'},400);
    if(body.sheets.some(s=>!Array.isArray(s.headers)||s.headers.length>150||s.headers.some(x=>typeof x!=='string'||x.length>300)))return reply({error:'Daftar header tidak valid.'},400);
    const r=await rules(pool,'SHOPEE_ID');
-   return reply(analyze(body.sheets,body.period,r));
+   return reply(analyze(body.sheets,r));
   }
   if(body.action==='create_rule'){
    const header=String(body.source_header||'').trim(),normalized=String(body.normalized_key||'').trim(),group=String(body.finance_group||'').trim(),start=body.effective_from;

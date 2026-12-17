@@ -1,3 +1,4 @@
+import {startShopeeUpload} from '../../../../../lib/shopee-upload-session.mjs';
 import {getPool} from '../../../../../lib/db.js';
 import {assertAdmin} from '../../../../../lib/guards.js';
 import {createHash} from 'node:crypto';
@@ -45,14 +46,9 @@ export async function POST(request){
   try{
     const batch=validate(body.parts);
     if(batch.groupHash!==body.combinedSha256)return respond({error:'Checksum gabungan tidak cocok.'},400);
-    const db=getPool();
-    const duplicate=await db.query("SELECT id FROM erp.shopee_id_import_files WHERE file_sha256=$1 AND import_status='imported' LIMIT 1",[batch.groupHash]);
-    if(duplicate.rowCount)return respond({alreadyImported:true,message:'Gabungan seluruh file part yang sama sudah pernah disimpan. Gunakan ekspor terbaru untuk memperbarui status.'});
-    const created=await db.query(
-      "INSERT INTO erp.shopee_id_upload_jobs(uploaded_by,file_name,file_sha256,total_rows,chunk_size,status,source_part_manifest) VALUES($1,$2,$3,$4,200,'uploading',$5::jsonb) RETURNING id,chunk_size",
-      [admin.email,batch.generatedName,batch.groupHash,batch.count,JSON.stringify(batch.parts)]
-    );
-    return respond({jobId:created.rows[0].id,chunkSize:created.rows[0].chunk_size,partCount:batch.parts.length,totalRows:batch.count});
+    return respond(await startShopeeUpload(getPool(),{
+      owner:admin.email,fileName:batch.generatedName,sha:batch.groupHash,total:batch.count,parts:batch.parts
+    }));
   }catch(e){
     console.error('TROY_SMART_BATCH_START',e?.code||'validation',e?.message||'error');
     return respond({error:e?.message||'Tidak dapat memulai Smart Import Multi-Part.'},400);

@@ -7,7 +7,6 @@ const out=(x,s=200)=>Response.json(x,{status:s,headers:{'Cache-Control':'no-stor
 const q=k=>"'"+k.replaceAll("'","''")+"'";
 const v=(k,a='s')=>a+".v->>"+q(k);
 const nm=(k,a='s')=>"NULLIF("+v(k,a)+",'')::numeric(18,2)";
-const ti=(k,a='s')=>"NULLIF("+v(k,a)+",'')::timestamp";
 const date=(k,a='s')=>"CASE WHEN "+v(k,a)+"~'^\\d\\d/\\d\\d/\\d{4}' THEN to_timestamp("+v(k,a)+",'DD/MM/YYYY HH24:MI:SS')::timestamp ELSE NULL END";
 const ch=a=>"CASE "+a+".v->>'Purchase Channel' WHEN 'Aplikasi TikTok' THEN 'TIKTOK_ID' WHEN 'Tokopedia' THEN 'TOKOPEDIA' END";
 const sig=a=>"jsonb_build_array("+["SKU ID","Seller SKU","Product Name","Variation","Quantity","Sku Quantity of return","SKU Unit Original Price","SKU Subtotal Before Discount","SKU Platform Discount","SKU Seller Discount","SKU Subtotal After Discount"].map(k=>v(k,a)).join(",")+")";
@@ -71,12 +70,21 @@ export async function POST(req){
  }
  if(!/^[a-f0-9-]{36}$/i.test(String(body.batchId||'')))throw Error('Sesi upload tidak valid.');
  if(act==='chunk'){
- const b=(await db.query("SELECT * FROM erp.marketplace_import_batches WHERE batch_id=$1 AND uploaded_by=$2",[body.batchId,admin.email])).rows[0];
+ const b=(await db.query("SELECT batch_id,import_status,source_row_count,upload_chunk_size FROM erp.marketplace_import_batches WHERE batch_id=$1 AND uploaded_by=$2",[body.batchId,admin.email])).rows[0];
  if(!b||b.import_status!=='uploading')throw Error('Sesi upload tidak aktif.');
  const ix=Number(body.index),rows=body.rows;
  if(!Number.isInteger(ix)||ix<0||ix>=Math.ceil(b.source_row_count/b.upload_chunk_size)||!Array.isArray(rows)||rows.length<1||rows.length>b.upload_chunk_size)throw Error('Chunk tidak valid.');
  for(const r of rows){const v=r?.values;if(!v||Object.keys(v).length!==65||!['Aplikasi TikTok','Tokopedia'].includes(v['Purchase Channel'])||!/^\d{15,22}$/.test(v['Order ID'])||!/^\d{10,22}$/.test(v['SKU ID'])||!Number.isInteger(r.rowNumber)||r.rowNumber<3||!/^[a-f0-9-]{36}$/i.test(r.fileId))throw Error('Data baris Excel tidak valid.');}
- await db.query("INSERT INTO erp.marketplace_upload_chunks(batch_id,chunk_index,rows) VALUES($1,$2,$3::jsonb) ON CONFLICT(batch_id,chunk_index) DO UPDATE SET rows=EXCLUDED.rows",[b.batch_id,ix,JSON.stringify(rows)]);
+ const saved=await db.query(`
+  WITH active AS (
+   SELECT batch_id FROM erp.marketplace_import_batches
+   WHERE batch_id=$1 AND uploaded_by=$2 AND import_status='uploading' FOR UPDATE
+  )
+  INSERT INTO erp.marketplace_upload_chunks(batch_id,chunk_index,rows)
+  SELECT batch_id,$3,$4::jsonb FROM active
+  ON CONFLICT(batch_id,chunk_index) DO UPDATE SET rows=EXCLUDED.rows`,
+  [b.batch_id,admin.email,ix,JSON.stringify(rows)]);
+ if(!saved.rowCount)return out({error:'Sesi upload sudah tidak aktif.'},409);
  return out({received:true,index:ix});
  }
  if(act==='preview'||act==='confirm'){

@@ -1,3 +1,4 @@
+import {startShopeeUpload} from '../../../../lib/shopee-upload-session.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 import {HEADERS} from '../../../../lib/columns.js';
@@ -101,20 +102,27 @@ export async function POST(request){
    parseName(fileName);
    if(!/^[a-f0-9]{64}$/.test(sha))throw Error('SHA256 file tidak valid.');
    if(!Number.isSafeInteger(total)||total<1||total>25000)throw Error('File harus berisi 1–25.000 baris, gunakan part untuk file lebih besar.');
-   const duplicate=await pool.query("SELECT id FROM erp.shopee_id_import_files WHERE file_sha256=$1 AND import_status='imported' LIMIT 1",[sha]);
-   if(duplicate.rowCount)return send({alreadyImported:true,message:'File identik sudah pernah diimpor. Gunakan file ekspor terbaru untuk pembaruan.'});
-   const j=await pool.query("INSERT INTO erp.shopee_id_upload_jobs(uploaded_by,file_name,file_sha256,total_rows,chunk_size,status) VALUES($1,$2,$3,$4,200,'uploading') RETURNING id",[admin.email,fileName,sha,total]);
-   return send({jobId:j.rows[0].id,chunkSize:200});
+   return send(await startShopeeUpload(pool,{owner:admin.email,fileName,sha,total}));
   }
   if(!/^[0-9a-f-]{36}$/i.test(trim(body.jobId)))throw Error('Sesi upload tidak valid.');
   if(action==='chunk'){
-   const job=(await pool.query("SELECT * FROM erp.shopee_id_upload_jobs WHERE id=$1 AND uploaded_by=$2",[body.jobId,admin.email])).rows[0];
+   const job=(await pool.query("SELECT total_rows,chunk_size,status FROM erp.shopee_id_upload_jobs WHERE id=$1 AND uploaded_by=$2",[body.jobId,admin.email])).rows[0];
    if(!job||job.status!=='uploading')throw Error('Sesi upload tidak aktif.');
    const idx=Number(body.index),rows=body.rows;
    if(!Number.isInteger(idx)||idx<0||idx>=Math.ceil(job.total_rows/job.chunk_size)||!Array.isArray(rows)||!rows.length||rows.length>job.chunk_size)throw Error('Jumlah atau indeks part tidak valid.');
    rows.forEach(validateRow);
    if(rows.some((r,k)=>r.rowNumber!==2+idx*job.chunk_size+k))throw Error('Nomor baris chunk tidak berurutan.');
-   await pool.query("INSERT INTO erp.shopee_id_upload_chunks(job_id,chunk_index,rows) VALUES($1,$2,$3::jsonb) ON CONFLICT(job_id,chunk_index) DO UPDATE SET rows=EXCLUDED.rows",[body.jobId,idx,JSON.stringify(rows)]);
+   // Serialize late retries against preview/confirmation on the same job.
+   const saved=await pool.query(`
+    WITH active AS (
+     SELECT id FROM erp.shopee_id_upload_jobs
+     WHERE id=$1 AND uploaded_by=$2 AND status='uploading' FOR UPDATE
+    )
+    INSERT INTO erp.shopee_id_upload_chunks(job_id,chunk_index,rows)
+    SELECT id,$3,$4::jsonb FROM active
+    ON CONFLICT(job_id,chunk_index) DO UPDATE SET rows=EXCLUDED.rows`,
+    [body.jobId,admin.email,idx,JSON.stringify(rows)]);
+   if(!saved.rowCount)return send({error:'Sesi upload sudah tidak aktif.'},409);
    return send({received:true,index:idx});
   }
   if(action==='preview'||action==='confirm'){
@@ -126,12 +134,16 @@ export async function POST(request){
     if(!j||j.status!=='uploading')throw Error('Sesi upload tidak ditemukan atau sudah diimpor.');
     const preview=await prepare(client,j);
     if(action==='preview'){
-      await client.query("INSERT INTO erp.shopee_id_smart_previews(job_id,snapshot_hash,source_hash,summary,changes_sample) VALUES($1,$2,$3,$4::jsonb,$5::jsonb) ON CONFLICT(job_id) DO UPDATE SET snapshot_hash=EXCLUDED.snapshot_hash,source_hash=EXCLUDED.source_hash,summary=EXCLUDED.summary,changes_sample=EXCLUDED.changes_sample,created_at=now(),confirmed_at=NULL,import_file_id=NULL,override_approved_by=NULL,override_approved_at=NULL,override_conflict_count=0",[j.id,preview.snapshot_hash,preview.source_hash,JSON.stringify(preview.summary),JSON.stringify(preview.sample)]);
+      const {rows:[stamp]}=await client.query("INSERT INTO erp.shopee_id_smart_previews(job_id,snapshot_hash,source_hash,summary,changes_sample) VALUES($1,$2,$3,$4::jsonb,$5::jsonb) ON CONFLICT(job_id) DO UPDATE SET snapshot_hash=EXCLUDED.snapshot_hash,source_hash=EXCLUDED.source_hash,summary=EXCLUDED.summary,changes_sample=EXCLUDED.changes_sample,created_at=now(),confirmed_at=NULL,import_file_id=NULL,override_approved_by=NULL,override_approved_at=NULL,override_conflict_count=0 RETURNING extract(epoch from created_at)::text AS version",[j.id,preview.snapshot_hash,preview.source_hash,JSON.stringify(preview.summary),JSON.stringify(preview.sample)]);
       await client.query('COMMIT');
-      return send({previewReady:true,summary:preview.summary,changes:preview.sample,hasConflicts:preview.summary.conflict>0,hasInvalid:preview.summary.invalid>0});
+      return send({previewReady:true,previewVersion:stamp.version,summary:preview.summary,changes:preview.sample,hasConflicts:preview.summary.conflict>0,hasInvalid:preview.summary.invalid>0});
     }
-    const saved=(await client.query("SELECT * FROM erp.shopee_id_smart_previews WHERE job_id=$1 FOR UPDATE",[j.id])).rows[0];
+    const saved=(await client.query("SELECT snapshot_hash,source_hash,extract(epoch from created_at)::text AS version FROM erp.shopee_id_smart_previews WHERE job_id=$1 FOR UPDATE",[j.id])).rows[0];
     if(!saved)throw Error('Jalankan Pratinjau sebelum mengonfirmasi.');
+    if(saved.version!==body.previewVersion){
+     const e=Error('Pratinjau sudah diperbarui. Klik Periksa Ulang sebelum menyimpan.');
+     e.status=409;throw e;
+    }
     if(saved.snapshot_hash!==preview.snapshot_hash||saved.source_hash!==preview.source_hash){const e=Error('Data pesanan berubah sejak pratinjau. Klik Periksa Ulang.');e.status=409;throw e}
     if(preview.summary.invalid>0){const e=Error('Terdapat '+preview.summary.invalid+' nomor pesanan dengan tanggal pembuatan berbeda. Konflik identitas tidak boleh ditimpa.');e.status=409;throw e}
     const force=body.overrideConflicts===true&&body.overrideAcknowledged===true;

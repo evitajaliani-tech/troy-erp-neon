@@ -1,7 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {HEADERS} from '../lib/columns.js';
-const CHUNK=200;
 const fmt=v=>Number(v||0).toLocaleString('id-ID');
 const clean=v=>String(v??'').trim();
 const DATE_COLUMNS=new Set(['Waktu Pesanan Dibuat','Waktu Pembayaran Dilakukan','Waktu Pengiriman Diatur','Waktu Pesanan Selesai','Pesanan Harus Dikirimkan Sebelum (Menghindari keterlambatan)']);
@@ -118,11 +117,17 @@ export default function ShopeeUpload({available,onImported,initialOpen=false,onB
     const current=started.jobId;setJobId(current);
     const combined=[];
     for(const f of decoded)for(const row of f.rows)combined.push({rowNumber:combined.length+2,values:row.values});
-    const batches=Math.ceil(combined.length/CHUNK);
+    const {chunkSize}=started;
+    const batches=Math.ceil(combined.length/chunkSize);
+    const received=new Set(started.received||[]);
+    if(received.size)setNotice('Melanjutkan unggahan yang sama. '+received.size+' dari '+batches+' bagian sudah diterima.');
+    setProgress(Math.round(received.size/batches*100));
     for(let batch=0;batch<batches;batch++){
-      await request({action:'chunk',jobId:current,index:batch,rows:combined.slice(batch*CHUNK,(batch+1)*CHUNK)});
-      setProgress(Math.round(((batch+1)/batches)*100));
-      setPhase('Mengirim data ('+(batch+1)+'/'+batches+' bagian transfer)');
+      if(received.has(batch))continue;
+      setPhase('Mengirim data ('+(received.size+1)+'/'+batches+' bagian transfer)');
+      await request({action:'chunk',jobId:current,index:batch,rows:combined.slice(batch*chunkSize,(batch+1)*chunkSize)});
+      received.add(batch);
+      setProgress(Math.round(received.size/batches*100));
     }
     setPhase('Membandingkan '+fmt(totalRows)+' baris dengan Neon...');
     const compared=await request({action:'preview',jobId:current});
@@ -144,7 +149,7 @@ export default function ShopeeUpload({available,onImported,initialOpen=false,onB
   if(preview.hasConflicts&&!approveConflicts)return;
   setBusy(true);setError('');setPhase('Menyimpan pembaruan dalam transaksi aman...');
   try{
-    const result=await request({action:'confirm',jobId,overrideConflicts:preview.hasConflicts,overrideAcknowledged:approveConflicts});
+    const result=await request({action:'confirm',jobId,previewVersion:preview.previewVersion,overrideConflicts:preview.hasConflicts,overrideAcknowledged:approveConflicts});
     setDone(result);setPreview(null);setApproveConflicts(false);
     setPhase('Semua pembaruan berhasil disimpan');onImported?.();
   }catch(e){setError(e.message||'Penyimpanan tidak berhasil');setPhase('Gagal mengonfirmasi. Data utama tidak berubah.');}
