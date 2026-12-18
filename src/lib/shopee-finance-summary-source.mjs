@@ -1,5 +1,8 @@
 import {normalizeShopeeXtra} from './shopee-finance-hierarchy.mjs';
-// Shared source of Shopee Income totals, including Seller Fee XTRA recovery.
+// Historical receipts may have an audited XTRA detail from the legacy import.
+export const legacyFeeJoin = `LEFT JOIN erp.shopee_id_income_import_rows sf
+ ON NOT (u.validation_result ? 'sourcePolicy') AND sf.upload_id=r.upload_id
+ AND sf.order_no=r.order_no AND sf.record_type='SELLER_FEE'`;
 export const FIELD_NAMES = {
   productGross: 'productGross',
   buyerRefund: 'buyerRefund',
@@ -55,7 +58,7 @@ export const sumSql = [
       "COALESCE((sf.fields->>'shippingXtraFee')::numeric,0) <> 0)::bigint AS \"xtraFeeRecoveredRows\"",
   'FROM erp.shopee_id_income_import_rows r',
   "JOIN erp.shopee_id_income_uploads u ON u.upload_id=r.upload_id AND u.validation_status='VALIDATED'",
-  "LEFT JOIN erp.shopee_id_income_import_rows sf ON sf.upload_id=r.upload_id AND sf.order_no=r.order_no AND sf.record_type='SELLER_FEE'",
+  legacyFeeJoin,
   "WHERE r.record_type='ORDER' AND r.order_created_date >= $1::date AND r.order_created_date < $2::date"
 ].join('\n');
 

@@ -2,7 +2,7 @@ import { shopeeOrderBreakdownSql } from '../../../../lib/shopee-id-order-breakdo
 import { getPool } from '../../../../lib/db.js';
 import { assertAdmin } from '../../../../lib/guards.js';
 import { normalizeShopeeXtra } from '../../../../lib/shopee-finance-hierarchy.mjs';
-import {FIELD_NAMES,n,xtraField,sumSql,makeComponents,shopeeFeeTotal} from '../../../../lib/shopee-finance-summary-source.mjs';
+import {FIELD_NAMES,n,xtraField,sumSql,makeComponents,shopeeFeeTotal,legacyFeeJoin} from '../../../../lib/shopee-finance-summary-source.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -18,7 +18,8 @@ const SELECT_DETAIL = [
   'COUNT(*) OVER()::bigint AS total_count',
   'FROM erp.v_shopee_id_finance_order_created_detail_v1 d',
   'JOIN erp.shopee_id_income_import_rows r ON r.row_id=d.source_row_id',
-  "LEFT JOIN erp.shopee_id_income_import_rows sf ON sf.upload_id=r.upload_id AND sf.order_no=r.order_no AND sf.record_type='SELLER_FEE'"
+  "JOIN erp.shopee_id_income_uploads u ON u.upload_id=r.upload_id",
+  legacyFeeJoin
 ].join('\n');
 
 const FILTERS = {
@@ -99,7 +100,7 @@ function formatRow(row) {
     adjustmentReason: row.record_type === 'ADJUSTMENT' ? (f.adjustmentReason || null) : null,
     xtraSource: n(f.serviceShippingXtra) !== 0 ? 'Biaya Lainnya (format lama)' :
       (n(f.shippingXtraFee) !== 0 ? 'Penghasilan' :
-      (n(row.shippingXtraResolved) !== 0 ? 'Seller Fee' : null))
+      (n(row.shippingXtraResolved) !== 0 ? 'Seller Fee (unggahan lama)' : null))
   };
 }
 
@@ -219,7 +220,7 @@ export async function GET(request) {
           'Ada selisih pada data penghasilan yang belum dapat ditetapkan jenis potongannya. Jangan menganggap selisih sebagai biaya terverifikasi.'
       },
       meta: {
-        source: 'Shopee ID Income (ORDER + ADJUSTMENT); Seller Fee untuk rincian XTRA saja',
+        source: 'Penghasilan dan Adjustment Shopee ID',
         compensationCountedSeparately: false,
         settlementMonthUsedForGrouping: false,
         shippingXtraPresentation: 'LEGACY_OTHER_FEE_RECLASSIFIED_NO_DOUBLE_COUNT'
