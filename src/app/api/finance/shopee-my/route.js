@@ -62,7 +62,7 @@ const detailSql=base+`
  ORDER BY created_at DESC,order_no DESC LIMIT $6::int OFFSET $4::int`;
 const countSql=base+` SELECT COUNT(*)::int total FROM data
  WHERE ($3::text='all' OR category=$3)
-   AND ($5::text='' OR order_no ILIKE '%'||$5||'%' OR cancellation_reason ILIKE '%'||$5||'%')`;
+   AND ($4::text='' OR order_no ILIKE '%'||$4||'%' OR cancellation_reason ILIKE '%'||$4||'%')`;
 const componentSql=`
  SELECT component.key label,SUM((component.value #>> '{}')::numeric) amount
  FROM erp.marketplace_settlement_entries e
@@ -115,7 +115,7 @@ export async function GET(request){
   const [summary,details,count,componentRows]=await Promise.all([
    pool.query(summarySql,[start,end]),
    pool.query(detailSql,[start,end,category,(page-1)*pageSize,search,pageSize]),
-   pool.query(countSql,[start,end,category,0,search]),
+   pool.query(countSql,[start,end,category,search]),
    pool.query(componentSql,[start,end,components])
   ]);
   return Response.json({currency:'MYR',period:start.slice(0,7),summary:summary.rows,
