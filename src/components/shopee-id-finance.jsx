@@ -38,7 +38,7 @@ function ReceiptLine({line,depth=1}) {
  return <Fragment>
    <div className={'sf-receipt-row sf-receipt-child'+(depth>1?' sf-receipt-grandchild':'')+(Math.abs(line.amount)<0.005?' sf-receipt-zero':'')}>
      <span className="sf-receipt-label">{line.label}</span>
-     <span className="sf-receipt-value">{rupiah(line.amount)}</span>
+     <span className={'sf-receipt-value'+(line.amount<0?' sf-negative':'')}>{rupiah(line.amount)}</span>
    </div>
    {(line.children||[]).map((child,i)=><ReceiptLine key={i} line={child} depth={depth+1}/>)}
  </Fragment>;
@@ -62,7 +62,7 @@ function ReceiptGroup({group,onDetail,expanded,onToggle}) {
          {group.label}
        </button>
      </div>
-     <strong className="sf-receipt-value">{rupiah(group.amount)}</strong>
+     <strong className={'sf-receipt-value'+(group.amount<0?' sf-negative':'')}>{rupiah(group.amount)}</strong>
    </div>
    {hasChildren&&<div id={'sf-subitems-'+group.id} hidden={!expanded}>
      {group.children.map((line,i)=><ReceiptLine key={i} line={line}/>)}
@@ -191,7 +191,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
           expanded={!collapsedGroups[g.id]}
           onToggle={id=>setCollapsedGroups(previous=>({...previous,[id]:!previous[id]}))}/>)}
         <div tabIndex={-1} id="si-receipt-total" className="sf-receipt-total">
-          <span>Total Penghasilan</span><strong>{rupiah(t.net)}</strong>
+          <span>Total Penghasilan</span><strong className={t.net<0?'sf-negative':undefined}>{rupiah(t.net)}</strong>
         </div>
       </div>
       <p className="sf-receipt-caption">Baris kategori merupakan subtotal dari subbiayanya, bukan tambahan biaya. Gratis Ongkir XTRA format lama ditampilkan terpisah; rincian F/G/H yang belum terpetakan tetap diberi keterangan.</p>

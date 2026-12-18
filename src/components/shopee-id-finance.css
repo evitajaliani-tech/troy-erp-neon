@@ -240,3 +240,5 @@
 .sf-shopee-id .si-orders .si-negative{color:var(--v-red)}
 .sf-shopee-id .sf-pagination{flex-wrap:wrap}
 @media(max-width:600px){.sf-shopee-id .si-panel{padding:10px}.sf-shopee-id .si-toggle{padding:12px;gap:8px}}
+
+.sf-shopee-id .sf-component-section .sf-receipt .sf-negative{color:var(--v-red)}
