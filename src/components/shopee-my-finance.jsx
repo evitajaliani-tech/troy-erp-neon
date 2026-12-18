@@ -34,8 +34,8 @@ export function ShopeeMyOrderDetail({orderNo,year,month}){
  if(!data)return <p className="sf-loading">Memuat rincian pesanan…</p>;
  return <div className="sf-page sf-shopee-id si-panel">
   <p><b>{orderNo}</b> · {myNumber(data.items.length)} baris SKU · {myNumber(data.income.length)} pencairan</p>
-  {data.items.length>0&&<div className="sf-table-scroll"><table className="sf-table"><thead><tr><th>SKU</th><th>Variasi</th><th>Qty</th><th>Retur</th><th>Status retur</th></tr></thead><tbody>
-   {data.items.map(r=><tr key={r.source_row_no}><td>{r.raw_details?.['SKU Reference No.']||'—'}</td><td>{r.raw_details?.['Variation Name']||'—'}</td><td>{myNumber(r.quantity)}</td><td>{myNumber(r.returned_quantity)}</td><td>{r.return_status||'—'}</td></tr>)}
+  {data.items.length>0&&<div className="sf-table-scroll"><table className="sf-table"><thead><tr><th>SKU</th><th>Variasi</th><th>Qty</th><th>Retur</th><th>Voucher Penjual</th><th>Status retur</th></tr></thead><tbody>
+   {data.items.map(r=><tr key={r.source_row_no}><td>{r.raw_details?.['SKU Reference No.']||'—'}</td><td>{r.raw_details?.['Variation Name']||'—'}</td><td>{myNumber(r.quantity)}</td><td>{myNumber(r.returned_quantity)}</td><td>{myMoney(r.raw_details?.['Discount Voucher Amount Sponsored by Seller'])}</td><td>{r.return_status||'—'}</td></tr>)}
   </tbody></table></div>}
   {data.income.map((r,i)=><div key={i} className="sf-receipt" style={{marginTop:12}}><div className="sf-receipt-content">
    <div className="sf-receipt-row sf-receipt-parent"><span>Dana dilepas {myDate(r.released_at)}</span><strong><Num value={r.released_net_amount}/></strong></div>

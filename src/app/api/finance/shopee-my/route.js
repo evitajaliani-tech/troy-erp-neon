@@ -45,6 +45,10 @@ const base=`
 const summarySql=base+`
  SELECT category,COUNT(*)::int orders,SUM(item_rows)::int item_rows,
    SUM(units)::int units,SUM(returned_units)::int returned_units,
+   SUM(CASE WHEN category='return_refund' AND units>0 AND returned_units>=units THEN returned_units ELSE 0 END)::int return_full_units,
+   SUM(CASE WHEN category='return_refund' AND returned_units>0 AND returned_units<units THEN returned_units ELSE 0 END)::int return_partial_units,
+   COUNT(*) FILTER (WHERE category='return_refund' AND units>0 AND returned_units>=units)::int return_full_orders,
+   COUNT(*) FILTER (WHERE category='return_refund' AND returned_units>0 AND returned_units<units)::int return_partial_orders,
    SUM(entries)::int entries,COALESCE(SUM(gross),0) gross,
    COALESCE(SUM(refunds),0) refunds,COALESCE(SUM(fees),0) fees,
    COALESCE(SUM(shipping),0) shipping,COALESCE(SUM(net),0) net

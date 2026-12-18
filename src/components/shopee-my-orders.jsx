@@ -31,10 +31,10 @@ export default function ShopeeMyOrders(){
  const byCategory=Object.fromEntries((data?.summary||[]).map(x=>[x.category,x]));
  const cards=[
   ['Total Unit Pesanan',totals.units,totals.orders,'Seluruh unit dari master pesanan'],
-  ['Status Selesai',Number(byCategory.completed_released?.units||0),Number(byCategory.completed_released?.orders||0),'Selesai dan dana sudah dilepas'],
+  ['Status Selesai',Number(byCategory.completed_released?.units||0)+Math.max(0,Number(byCategory.return_refund?.units||0)-Number(byCategory.return_refund?.returned_units||0)),Number(byCategory.completed_released?.orders||0)+Number(byCategory.return_refund?.return_partial_orders||0),'Unit tidak diretur pada pesanan yang sudah cair'],
   ['Pesanan Batal',Number(byCategory.cancelled?.units||0),Number(byCategory.cancelled?.orders||0),'Arus dana dari pembatalan dipisah'],
-  ['Unit Retur / Refund',Number(byCategory.return_refund?.returned_units||0),Number(byCategory.return_refund?.orders||0),'Sesuai retur per SKU'],
-  ['Selesai, Belum Cair',Number(byCategory.awaiting_income?.units||0),Number(byCategory.awaiting_income?.orders||0),'Belum ada pada file Income'],
+  ['Unit Retur / Refund Full',Number(byCategory.return_refund?.return_full_units||0),Number(byCategory.return_refund?.return_full_orders||0),'Seluruh unit pesanan diretur'],
+  ['Unit Retur / Refund Sebagian',Number(byCategory.return_refund?.return_partial_units||0),Number(byCategory.return_refund?.return_partial_orders||0),'Sebagian unit pesanan diretur'],
   ['Dalam Proses',Number(byCategory.in_progress?.units||0),Number(byCategory.in_progress?.orders||0),'Menunggu status akhir']
  ];
  const applySearch=e=>{e.preventDefault();setPage(1);setSearch(searchInput.trim())};
