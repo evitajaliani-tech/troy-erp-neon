@@ -82,6 +82,7 @@ export default function AppShell({children,crumbs=[]}){
       <button type="button" className="erp-chevron" aria-label="Tampilkan channel marketplace" aria-expanded={expandedOrders} onClick={()=>setExpandedOrders(v=>!v)}><Icon name="down" size={16}/></button>
      </div>
      {expandedOrders&&<div className="erp-deepmenu"><Link href="/sales/marketplace-orders/shopee-id" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-id')?'is-active':'')}><span className="erp-nav-dot"/>Shopee ID</Link>
+      <Link href="/sales/marketplace-orders/shopee-my" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-my')?'is-active':'')}><span className="erp-nav-dot"/>Shopee MY</Link>
       <Link href="/sales/marketplace-orders/tiktok-tokopedia" className={'erp-nav-item erp-nav-leaf '+(pathname.endsWith('/tiktok-tokopedia')?'is-active':'')}><span className="erp-nav-dot"/>TikTok &amp; Tokopedia</Link></div>}
     </div>}
    </div>
@@ -108,6 +109,7 @@ export default function AppShell({children,crumbs=[]}){
 }
 const pages=[['/','Dashboard'],['/sales','Sales'],['/sales/marketplace-orders','Marketplace Orders'],
  ['/sales/marketplace-orders/shopee-id','Pesanan Shopee ID'],
+ ['/sales/marketplace-orders/shopee-my','Pesanan Shopee MY'],
  ['/sales/marketplace-orders/tiktok-tokopedia','Pesanan TikTok & Tokopedia'],
  ...financeLinks,...uploadLinks];
 function QuickMenu(){

@@ -86,8 +86,10 @@ export async function GET(req){
      if(ttCodes.has(r.channel_code))return {...common,...buildTTMarketplaceFinance(tt.get(r.channel_code),r.channel_code,r.orders)};
      return {...common,orders:Number(r.orders||0),settlementEntries:Number(r.settlement_entries||0),
        settledOrders:Number(r.settled_orders||0),
-       gross:r.gross,refunds:r.refunds,fees:r.platform_fees,net:r.released_net,adjustment:null,
-       source:'MARKETPLACE_SETTLEMENT',refundIsInformational:true};
+       gross:r.gross,refunds:r.refunds,fees:r.platform_fees,net:r.released_net,
+       adjustment:r.channel_code==='SHOPEE_MY'&&Number(r.settlement_entries)>0?0:null,
+       source:r.channel_code==='SHOPEE_MY'?'SHOPEE_MY_INCOME':'MARKETPLACE_SETTLEMENT',
+       refundIsInformational:r.channel_code!=='SHOPEE_MY'};
    });
    return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',channels});
  }catch(error){console.error('marketplace-finance overview',error?.code||error?.message);return send({error:'Ringkasan seluruh marketplace belum dapat dimuat. Silakan muat ulang.'},503);}
