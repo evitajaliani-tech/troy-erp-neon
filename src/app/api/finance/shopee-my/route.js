@@ -9,6 +9,8 @@ const base=`
  WITH item AS (
    SELECT order_no,COUNT(*)::int item_rows,SUM(quantity)::int units,
      SUM(returned_quantity)::int returned_units,
+     SUM(COALESCE(NULLIF(raw_details->>'Original Price','')::numeric,0)*quantity) initial_total,
+     MAX(NULLIF(raw_details->>'Total Amount','')::numeric) discounted_total,
      COUNT(*) FILTER (WHERE lower(coalesce(return_status,'')) LIKE '%approved%')::int approved_rows
    FROM erp.shopee_my_order_items GROUP BY order_no
  ), income AS (
@@ -23,6 +25,7 @@ const base=`
    SELECT o.order_no,o.source_status,o.source_substatus,o.cancellation_reason,
      o.source_order_created_at created_at,i.first_released_at,i.last_released_at,
      COALESCE(t.item_rows,0) item_rows,COALESCE(t.units,0) units,
+     t.initial_total,t.discounted_total,
      COALESCE(t.returned_units,0) returned_units,COALESCE(t.approved_rows,0) approved_rows,
      COALESCE(i.entries,0) entries,i.gross,i.refunds,i.fees,i.shipping,i.net,
      CASE WHEN o.source_status='SOURCE_MISSING' THEN 'missing_master'
@@ -48,11 +51,43 @@ const summarySql=base+`
  FROM data GROUP BY category ORDER BY category`;
 const detailSql=base+`
  SELECT order_no,source_status,source_substatus,cancellation_reason,
-   created_at,last_released_at,item_rows,units,returned_units,entries,
+   created_at,last_released_at,item_rows,units,returned_units,initial_total,discounted_total,entries,
    gross,refunds,fees,shipping,net,category
  FROM data WHERE ($3::text='all' OR category=$3)
- ORDER BY created_at DESC,order_no DESC LIMIT 100 OFFSET $4::int`;
-const countSql=base+` SELECT COUNT(*)::int total FROM data WHERE ($3::text='all' OR category=$3)`;
+   AND ($5::text='' OR order_no ILIKE '%'||$5||'%' OR cancellation_reason ILIKE '%'||$5||'%')
+ ORDER BY created_at DESC,order_no DESC LIMIT $6::int OFFSET $4::int`;
+const countSql=base+` SELECT COUNT(*)::int total FROM data
+ WHERE ($3::text='all' OR category=$3)
+   AND ($5::text='' OR order_no ILIKE '%'||$5||'%' OR cancellation_reason ILIKE '%'||$5||'%')`;
+const componentSql=`
+ SELECT component.key label,SUM((component.value #>> '{}')::numeric) amount
+ FROM erp.marketplace_settlement_entries e
+ JOIN erp.marketplace_orders o ON o.channel_code=e.channel_code AND o.order_no=e.order_no
+ CROSS JOIN LATERAL jsonb_each(e.raw_details->'components') component
+ WHERE e.channel_code='SHOPEE_MY' AND o.source_order_created_at >= $1::timestamp
+   AND o.source_order_created_at < $2::timestamp
+   AND component.key = ANY($3::text[])
+   AND jsonb_typeof(component.value)='number'
+ GROUP BY component.key ORDER BY component.key`;
+const components=['Harga Asli Produk','Your Seller product promotion','Jumlah Pengembalian Dana ke Pembeli',
+ 'Diskon Produk dari Shopee','Voucher disponsor oleh Penjual','Voucher co-fund disponsor oleh Penjual',
+ 'Cashback Koin disponsori Penjual','Cashback Koin Co-fund disponsori Penjual',
+ 'Shipping Fee Paid by Buyer (excl. SST)','Gratis Ongkir dari Shopee','Seller Paid Shipping Fee SST',
+ 'Ongkir yang Diteruskan oleh Shopee ke Jasa Kirim','Reverse Shipping Fee',
+ 'Kembali ke Biaya Pengiriman Pengirim','Reverse Shipping Fee SST',
+ 'Saver Programme Shipping Fee Savings','Biaya Komisi AMS','Biaya Administrasi',
+ 'Logistics+: Overseas Return Service-Fail Delivery Scenario',
+ 'Logistics+: Overseas Return Service-Return Refund Scenario',
+ 'Biaya Layanan','Saver Programme Fee (Incl. SST)','本地化履约退货无忧服务费',
+ 'Transaction Fee','Seller PIT','Withholding Tax','Sales Tax on LVG','Ads Escrow Top Up Fee'];
+const orderDetailSql=`
+ SELECT source_row_no,quantity,returned_quantity,return_status,raw_details
+ FROM erp.shopee_my_order_items WHERE order_no=$1 ORDER BY source_row_no`;
+const incomeDetailSql=`
+ SELECT released_at,gross_income_amount,refund_adjustment_amount,platform_fees_amount,
+   released_net_amount,raw_details
+ FROM erp.marketplace_settlement_entries
+ WHERE channel_code='SHOPEE_MY' AND order_no=$1 ORDER BY released_at`;
 const allowed=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master']);
 export async function GET(request){
  const admin=await assertAdmin();if(admin.error)return admin.error;
@@ -63,15 +98,24 @@ export async function GET(request){
  const end=new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
  const category=allowed.has(p.get('category'))?p.get('category'):'all';
  const page=Math.max(1,Math.min(100000,Number.parseInt(p.get('page')||'1',10)||1));
+ const pageSize=Math.max(1,Math.min(100,Number.parseInt(p.get('pageSize')||'25',10)||25));
+ const search=String(p.get('search')||'').trim().slice(0,80);
  try{
   const pool=getPool();
-  const [summary,details,count]=await Promise.all([
+  if(p.get('orderNo')){
+   const no=String(p.get('orderNo')).trim();
+   if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});
+   const [items,income]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no])]);
+   return Response.json({orderNo:no,items:items.rows,income:income.rows},{headers:{'Cache-Control':'private, no-store'}});
+  }
+  const [summary,details,count,componentRows]=await Promise.all([
    pool.query(summarySql,[start,end]),
-   pool.query(detailSql,[start,end,category,(page-1)*100]),
-   pool.query(countSql,[start,end,category])
+   pool.query(detailSql,[start,end,category,(page-1)*pageSize,search,pageSize]),
+   pool.query(countSql,[start,end,category,0,search]),
+   pool.query(componentSql,[start,end,components])
   ]);
   return Response.json({currency:'MYR',period:start.slice(0,7),summary:summary.rows,
-   orders:details.rows,total:count.rows[0]?.total||0,page,pageSize:100},
+   components:componentRows.rows,orders:details.rows,total:count.rows[0]?.total||0,page,pageSize},
    {headers:{'Cache-Control':'private, no-store'}});
  }catch(error){
   console.error('shopee-my finance',error?.code||error?.message);
