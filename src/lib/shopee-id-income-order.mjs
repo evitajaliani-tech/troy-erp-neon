@@ -1,7 +1,7 @@
 import {buildShopeeFinanceHierarchy} from './shopee-finance-hierarchy.mjs';
 
 // One validated ORDER or ADJUSTMENT per source row, across all release periods.
-// A Seller Fee row can supply the missing XTRA field, never a cash movement.
+// Previously validated receipts keep their historical XTRA detail.
 export const shopeeIncomeOrderSql = `
  SELECT d.source_row_id::text AS id, d.record_type, d.order_created_date::text AS order_day,
         d.released_date::text AS released,
@@ -12,7 +12,8 @@ export const shopeeIncomeOrderSql = `
          COALESCE(NULLIF((d.source_fields->>'shippingXtraFee')::numeric,0),
            (SELECT (sf.fields->>'shippingXtraFee')::numeric
             FROM erp.shopee_id_income_import_rows sf
-            WHERE sf.upload_id=r.upload_id AND sf.order_no=r.order_no AND sf.record_type='SELLER_FEE'
+            WHERE NOT (u.validation_result ? 'sourcePolicy') AND sf.upload_id=r.upload_id
+              AND sf.order_no=r.order_no AND sf.record_type='SELLER_FEE'
             ORDER BY sf.excel_row_number, sf.row_id LIMIT 1),0)
         ELSE 0 END AS xtra
  FROM erp.v_shopee_id_finance_order_created_detail_v1 d

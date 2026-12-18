@@ -2,8 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {normalizeShopeeHeader} from '../lib/shopee-income-column-mapping.mjs';
-import * as XLSX from 'xlsx';
-import {parseShopeeIncomeWorkbook} from './shopee-income-parser.js';
+import {parseShopeeIncomeWorkbook,readShopeeIncomeWorkbook} from './shopee-income-parser.js';
 
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const money=n=>'Rp'+fmt(n);
@@ -61,11 +60,11 @@ export default function ShopeeIncomeUpload({onBusyChange}){
   setPreview(null);setDone(null);setError('');setProgress(0);
   if(!file)return;
   if(file.size>60*1024*1024){setError('File melebihi batas 60 MB.');return;}
-  setBusy(true);setPhase('Membaca file dan memvalidasi semua sheet...');
+  setBusy(true);setPhase('Membaca data pencairan...');
   try{
    const buffer=await file.arrayBuffer();
    const hash=await sha256(buffer);
-   const wb=XLSX.read(buffer,{type:'array',cellDates:false,raw:true});
+   const wb=readShopeeIncomeWorkbook(buffer);
    const mappingResponse=await fetch('/api/finance/mapping',{cache:'no-store'});
    if(!mappingResponse.ok)throw Error('Master Mapping belum bisa dimuat. Jangan upload sebelum mapping aktif terverifikasi.');
    const mappingData=await mappingResponse.json();
@@ -82,16 +81,18 @@ export default function ShopeeIncomeUpload({onBusyChange}){
    setPhase('Membuat sesi upload aman...');
    const start=await api('start',{
       hash:preview.hash,fileName:preview.fileName,periodStart:preview.periodStart,periodEnd:preview.periodEnd,
-      orderCount:preview.orderCount,feeCount:preview.feeCount,
+      orderCount:preview.orderCount,orderNet:preview.orderNet,
       adjustmentCount:preview.adjustmentCount,discrepancyCount:preview.discrepancyCount,
-      summaryTotal:preview.summaryTotal,adjustmentTotal:preview.adjustmentTotal
+      adjustmentNet:preview.adjustmentNet
    });
+   if(start.status==='ALREADY_RECORDED'){setDone(start);await historyLoad();return;}
    if(start.status==='VALIDATED'){
     setPhase('File lama ditemukan. Memeriksa kecocokan data sumber...');
     const ready=await apiRepair('prepare',{
-      hash:preview.hash,orderCount:preview.orderCount,orderNet:preview.summaryTotal
+      hash:preview.hash,orderCount:preview.orderCount,orderNet:preview.orderNet
     });
-    const originalRows=preview.rows.filter(row=>row.record_type==='ORDER');
+    const covered=new Set(ready.coveredOrders||[]);
+    const originalRows=preview.rows.filter(row=>row.record_type==='ORDER'&&!covered.has(row.source_sheet+'|'+row.excel_row_number));
     if(originalRows.length!==ready.expectedRows)
       throw Error('Jumlah transaksi Order dari Excel tidak cocok dengan impor tersimpan.');
     const steps=Math.ceil(originalRows.length/200);
@@ -114,7 +115,7 @@ export default function ShopeeIncomeUpload({onBusyChange}){
    setPhase('Memverifikasi total penghasilan dan biaya...');
    const result=await api('finalize',{uploadId:start.uploadId});
    setDone(result);
-   if(result.status!=='VALIDATED')setError('Data belum lolos validasi server. Periksa selisih sebelum digunakan sebagai laporan.');
+   if(result.status==='NEEDS_REVIEW')setError('Data belum lolos validasi server. Periksa selisih sebelum digunakan sebagai laporan.');
    await historyLoad();
   }catch(e){setError(e.message||'Upload gagal. Anda dapat memilih file yang sama untuk melanjutkan.');}
   finally{setBusy(false);setPhase('');}
@@ -127,7 +128,7 @@ export default function ShopeeIncomeUpload({onBusyChange}){
   </div>
   <section className="iu-card">
    <h2>1. Pilih File Excel Pencairan</h2>
-   <p>Terima file Excel laporan penghasilan Shopee ID dengan jumlah sheet berapa pun. Periode file adalah tanggal dana dilepaskan; laporan tetap memakai bulan pesanan dibuat.</p>
+   <p>Penghasilan memuat dana cair per pesanan, Adjustment memuat penyesuaian, dan Shipping Fee Discrepancy memuat rincian selisih ongkir. Periode pencairan mengikuti tanggal dana dilepaskan di Penghasilan.</p>
    <label className="iu-file">
     <span className="iu-file-symbol">⇧</span>
     <span>{busy&&phase?phase:'Pilih atau seret file .xlsx ke sini'}</span>
@@ -138,7 +139,7 @@ export default function ShopeeIncomeUpload({onBusyChange}){
   </section>
   {preview&&<section className="iu-card">
    <h2>2. Pratinjau dan Validasi</h2>
-   <p><strong>{preview.fileName}</strong> · Periode dana dilepas {preview.periodStart} s.d. {preview.periodEnd}</p>
+   <p><strong>{preview.fileName}</strong>{preview.periodStart&&<> · Periode dana dilepas {preview.periodStart} s.d. {preview.periodEnd}</>}</p>
    <div className="iu-hint"><b>Mapping Income: {preview.mappingVersion||'belum terdeteksi'}</b>. Kolom dibaca berdasarkan judul, bukan urutan/posisi. {preview.incomeSheets?.length||0} sheet Penghasilan ditemukan.</div>
    {preview.mappingSheets?.length>0&&<div className="iu-hint">
       <b>Hasil deteksi struktur: </b>{preview.mappingSheets.map(m=>m.sheet+' ('+m.recognized+' komponen dikenali)').join(' · ')}
@@ -162,23 +163,21 @@ export default function ShopeeIncomeUpload({onBusyChange}){
    </div>}
    {preview.warnings?.length>0&&<div className="iu-hint"><b>Catatan pemeriksaan:</b> {preview.warnings.slice(0,6).join(' • ')}</div>}
    <div className="iu-stat-grid">
-    <div><span>Baris Order unik</span><strong>{fmt(preview.orderCount)}</strong></div>
-    <div><span>Baris Seller Fee</span><strong>{fmt(preview.feeCount)}</strong></div>
+    <div><span>Transaksi Penghasilan</span><strong>{fmt(preview.orderCount)}</strong></div>
     <div><span>Penyesuaian</span><strong>{fmt(preview.adjustmentCount)}</strong></div>
     <div><span>Selisih ongkir</span><strong>{fmt(preview.discrepancyCount)}</strong></div>
     <div><span>Baris SKU (tidak dihitung ulang)</span><strong>{fmt(preview.skuCount)}</strong></div>
-    <div><span>Selisih Seller Fee</span><strong>{fmt(preview.mismatchFees)}</strong></div>
    </div>
-   <div className="iu-values"><div><span>Total yang Dilepas (Summary)</span><strong>{money(preview.summaryTotal)}</strong></div>
-    <div><span>Total Order hasil hitung</span><strong>{money(preview.localIncomeTotal)}</strong></div>
-    <div><span>Penyesuaian (sheet Adjustment)</span><strong>{money(preview.localAdjustmentTotal)}</strong></div>
+   <div className="iu-values">
+    <div><span>Dana cair dari Penghasilan</span><strong>{money(preview.orderNet)}</strong></div>
+    <div><span>Penyesuaian (sheet Adjustment)</span><strong>{money(preview.adjustmentNet)}</strong></div>
    </div>
    {preview.example&&<div className="iu-example">
     <h3>Contoh pesanan terverifikasi · {preview.example.orderNo}</h3>
     <p>Pesanan dibuat {preview.example.created} · Dana dilepas {preview.example.released}</p>
     <div className="iu-example-sum"><b>{money(preview.example.net)}</b><small>Net yang dilepas</small></div>
    </div>}
-   <p className="iu-hint">Nomor pesanan menjadi kunci pencocokan. Seller Fee hanya dipakai untuk audit silang dan tidak dipotong dua kali. Adjustment disimpan terpisah untuk melacak kompensasi/retur lintas bulan.</p>
+   <p className="iu-hint">Penyesuaian dicatat terpisah. Rincian selisih ongkir membantu menelusuri biaya pengiriman per pesanan.</p>
    <div className="iu-actions">
     <span className={preview.errors.length?'iu-pill iu-pill-error':'iu-pill iu-pill-ok'}>
       {preview.errors.length?preview.errors.length+' masalah ditemukan':'Pratinjau cocok — siap validasi server'}
@@ -190,18 +189,19 @@ export default function ShopeeIncomeUpload({onBusyChange}){
   </section>}
   {done&&<section className="iu-card">
     <h2>Hasil Validasi Database</h2>
-    <div className={done.status==='VALIDATED'?'iu-success':'iu-error'}>
-      {done.status==='VALIDATED'
-       ?done.repaired?'Berhasil: mapping '+fmt(done.repairedRows)+' baris Order lama diperbarui; nominal dana bersih tidak diubah.':done.duplicate?'File ini sudah tersimpan dan tervalidasi sebelumnya.':'Berhasil: seluruh baris tersimpan dan hasil perhitungan sesuai laporan Shopee.'
+    <div className={done.status==='NEEDS_REVIEW'?'iu-error':'iu-success'}>
+      {done.status==='ALREADY_RECORDED'?'Semua transaksi dalam file ini sudah tercatat di unggahan tervalidasi.':done.status==='VALIDATED'
+       ?done.repaired?'Berhasil: mapping '+fmt(done.repairedRows)+' baris Order lama diperbarui; nominal dana bersih tidak diubah.':done.duplicate?'File ini sudah tersimpan dan tervalidasi sebelumnya.':'Data pencairan berhasil divalidasi.'
        :'Perlu peninjauan: data belum dapat menjadi dasar laporan.'}
     </div>
-    {done.validation&&<p>Order {fmt(done.validation.orderRows)} · Seller Fee {fmt(done.validation.sellerFeeRows)}
+    {done.validation&&<p>Order {fmt(done.validation.orderRows)} · Penyesuaian {fmt(done.validation.adjustmentRows)} · Rincian selisih ongkir {fmt(done.validation.shippingDiscrepancyRows)}
      · Total Penghasilan {money(done.validation.sumOrderIncome)}</p>}
+   {done.status==='VALIDATED'&&done.validation?.coveredRows>0&&<p>{fmt(done.validation.coveredRows)} baris sudah tercatat di unggahan sebelumnya. Hanya transaksi baru yang ditambahkan ke laporan.</p>}
   </section>}
   <section className="iu-card">
    <h2>Riwayat Unggahan</h2>
    <div className="iu-table-wrap"><table className="iu-table"><thead><tr><th>Nama File</th><th>Periode Pencairan</th><th>Order</th><th>Nilai Net</th><th>Status</th></tr></thead><tbody>
-    {history.length?history.map(r=><tr key={r.upload_id}><td>{r.file_name}</td><td>{String(r.release_period_start).slice(0,10)} — {String(r.release_period_end).slice(0,10)}</td><td>{fmt(r.expected_order_rows)}</td><td>{money(r.summary_released_net)}</td><td><b>{r.validation_status}</b></td></tr>)
+    {history.length?history.map(r=><tr key={r.upload_id}><td>{r.file_name}</td><td>{String(r.release_period_start).slice(0,10)} — {String(r.release_period_end).slice(0,10)}</td><td>{fmt(r.expected_order_rows)}</td><td>{r.order_net==null?'—':money(r.order_net)}</td><td><b>{r.validation_status==='ALREADY_RECORDED'?'Sudah tercatat':r.validation_status}</b></td></tr>)
     :<tr><td colSpan={5}>Belum ada file pencairan yang tersimpan.</td></tr>}
    </tbody></table></div>
   </section>

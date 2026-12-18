@@ -1,24 +1,10 @@
 
 import * as XLSX from 'xlsx';
-import { buildShopeeColumnMapping,extractShopeeIncomeFields,reconcileShopeeIncomeRow,SHOPEE_INCOME_MAPPING_VERSION } from '../lib/shopee-income-column-mapping.mjs';
+import { incomeSheetType,isIncomeDate } from '../lib/shopee-income-sources.mjs';
+import { buildShopeeColumnMapping,extractShopeeIncomeFields,reconcileShopeeIncomeRow,shopeeIncomeNumber as num,SHOPEE_INCOME_MAPPING_VERSION } from '../lib/shopee-income-column-mapping.mjs';
 
 const label=value=>String(value==null?'':value).toLowerCase().replace(/\s+/g,' ').trim();
 const value=value=>String(value==null?'':value).trim();
-const num=v=>{
- if(typeof v==='number') return Number.isFinite(v)?v:0;
- if(typeof v!=='string')return 0;
- let s=v.trim().replace(/^rp\s*/i,'').replace(/\s/g,'').replace(/[()]/g,'');
- if(!s||s==='-')return 0;
- let negative=/^\(.*\)$/.test(v.trim())||v.trim().startsWith('-');
- s=s.replace(/^-/, '');
- if(s.includes(',')&&s.includes('.')){
-   s=s.replace(/\./g,'').replace(',','.');
- }else if(s.includes(',')){
-   const parts=s.split(',');
-   s=parts.length===2&&parts[1].length<=2?s.replace(',','.'):s.replace(/,/g,'');
- }
- const n=Number(s);return Number.isFinite(n)?(negative?-n:n):0;
-};
 const dateValue=v=>{
  if(v instanceof Date&&Number.isFinite(v.valueOf()))return v.toISOString().slice(0,10);
  if(typeof v==='number'){
@@ -84,23 +70,20 @@ const record=(sheet,rowIndex,source,mapping,indexes)=>{
    signed_amount:net,fields
  };
 };
+export function readShopeeIncomeWorkbook(buffer) {
+ const names=XLSX.read(buffer,{type:'array',bookSheets:true}).SheetNames;
+ const sheets=names.filter(name=>incomeSheetType(name));
+ return XLSX.read(buffer,{type:'array',cellDates:false,raw:true,sheets});
+}
+
 export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
  const available=wb.SheetNames||[];
- const summaryName=available.find(n=>label(n)==='summary');
- if(!summaryName)throw Error('Sheet Summary tidak ditemukan di Excel.');
- const incomeNames=available.filter(n=>/^penghasilan(?:\s*[-–]\s*\d+)?$/i.test(n.trim()));
+ const sheetsOfType=type=>available.filter(name=>incomeSheetType(name)===type);
+ const incomeNames=sheetsOfType('ORDER');
  if(!incomeNames.length)throw Error('Tidak ada sheet Penghasilan. Periksa file yang dipilih.');
- const summary=sheetRows(wb.Sheets[summaryName]);
- const from=findLabel(summary,/^dari$/),to=findLabel(summary,/^ke$/);
- const periodStart=from?dateValue(from.row[from.j+1]):'';
- const periodEnd=to?dateValue(to.row[to.j+1]):'';
- const summaryTotal=point(summary,/total yang dilepas/);
- if(!periodStart||!periodEnd||periodEnd<periodStart)throw Error('Periode dari/ke pada Summary tidak dapat dibaca.');
- if(summaryTotal===null)throw Error('Total yang Dilepas pada Summary tidak ditemukan.');
  const errors=[],warnings=[],out=[],orderEvents=new Map(),seenEvents=new Set();
- const counts={ORDER:0,SELLER_FEE:0,ADJUSTMENT:0,SHIPPING_DISCREPANCY:0};
- let gross=0,skuCount=0;
- const ordersByNo=new Map();
+ const counts={ORDER:0,ADJUSTMENT:0,SHIPPING_DISCREPANCY:0};
+ let orderNet=0,skuCount=0,periodStart='',periodEnd='',example;
  const mappingSheets=[];
  const unmappedFees=new Map();
  let unreconciledRows=0;
@@ -146,76 +129,28 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
        unreconciledRows++;unreconciledTotal+=item.fields.mappingReconciliationGap;
        if(unreconciledRows<=8)errors.push(name+', baris '+(i+1)+', pesanan '+item.order_no+': selisih rekonsiliasi '+item.fields.mappingReconciliationGap+'; periksa mapping biaya.');
      }
-     if(!item.order_no||!item.order_created_date||!item.released_date){
-        errors.push('Sheet '+name+', baris '+(i+1)+': No. Pesanan / tanggal tidak lengkap.');continue;
+     if(!item.order_no||!isIncomeDate(item.order_created_date)||!isIncomeDate(item.released_date)){
+        errors.push('Sheet '+name+', baris '+(i+1)+': No. Pesanan atau tanggal tidak valid.');continue;
      }
-     if(item.released_date<periodStart||item.released_date>periodEnd){
-        errors.push('Sheet '+name+', baris '+(i+1)+': tanggal dilepas '+item.released_date+' di luar periode '+periodStart+' sampai '+periodEnd+'.');
-     }
+     if(!periodStart||item.released_date<periodStart)periodStart=item.released_date;
+     if(!periodEnd||item.released_date>periodEnd)periodEnd=item.released_date;
      const fingerprint=[item.order_no,item.order_created_date,item.released_date,item.signed_amount].join('|');
      if(seenEvents.has(fingerprint)){
        errors.push('Order yang sama memiliki transaksi identik lebih dari sekali: '+item.order_no);
      }
      seenEvents.add(fingerprint);
      orderEvents.set(item.order_no,(orderEvents.get(item.order_no)||0)+1);
-     ordersByNo.set(item.order_no,item);
-     out.push(item);counts.ORDER++;gross+=item.signed_amount;
+     if(item.order_no==='260101T5WXS1NB')example=item;
+     out.push(item);counts.ORDER++;orderNet+=item.signed_amount;
    }
  }
  if(counts.ORDER===0)errors.push('Tidak ada transaksi Order yang dapat dibaca.');
- const sellerNames=available.filter(n=>/^seller fee(?:\s*[-–]\s*\d+)?$/i.test(n.trim()));
- const feeMap=new Map();
- let emptyFeeRows=0, duplicateFeeRows=0, conflictFeeRows=0, mismatchFees=0;
- for(const name of sellerNames){
-   const rows=sheetRows(wb.Sheets[name]);
-   const h=headerIndex(rows,[/^no\.?\s*pesanan$/,/^biaya platform$/]);
-   if(h<0){errors.push(name+': header Seller Fee tidak ditemukan.');continue;}
-   const head=rows[h],k=index(head,[/^no\.?\s*pesanan$/]);
-   const cols={
-     platformFee:index(head,[/^biaya platform$/]),
-     shippingXtraFee:index(head,[/^biaya gratis ongkir xtra$/]),
-     serviceFee:index(head,[/^biaya layanan$/]),
-     promotionFee:index(head,[/^biaya promosi$/]),
-     otherFee:index(head,[/^biaya lainnya$/])
-   };
-   if(Object.values(cols).some(v=>v<0)){warnings.push(name+': kolom Seller Fee tidak lengkap, sumber biaya dari baris ORDER digunakan.');continue;}
-   for(let rowNum=h+1;rowNum<rows.length;rowNum++){
-     const row=rows[rowNum]||[],id=value(row[k]);
-     if(!id || /^(jumlah|total|subtotal)$/i.test(id))continue;
-     const present=Object.values(cols).some(pos=>row[pos]!==''&&row[pos]!=null);
-     if(!present){emptyFeeRows++;continue;}
-     const fields={};for(const [key,pos] of Object.entries(cols))fields[key]=num(row[pos]);
-     const previous=feeMap.get(id);
-     if(previous){
-       duplicateFeeRows++;
-       if(Object.keys(fields).some(key=>Math.abs(fields[key]-previous.fields[key])>.005)){
-         conflictFeeRows++;if(conflictFeeRows<=10)errors.push(name+': biaya duplikat tidak cocok untuk '+id);
-       }
-       continue;
-     }
-     feeMap.set(id,{source_sheet:name,excel_row_number:rowNum+1,record_type:'SELLER_FEE',
-       order_no:id,order_created_date:'',released_date:'',signed_amount:0,fields});
-   }
- }
- for(const [id,fee] of feeMap){
-   const order=ordersByNo.get(id);
-   if(!order){mismatchFees++;if(mismatchFees<=10)errors.push('Seller Fee tidak punya Order: '+id);continue;}
-   if(['platformFee','shippingXtraFee','serviceFee','promotionFee','otherFee'].some(key=>Math.abs(Number(order.fields[key]||0)-Number(fee.fields[key]||0))>.005)){
-     mismatchFees++;if(mismatchFees<=10)errors.push('Seller Fee berbeda dari rincian Order: '+id);
-   }
- }
- const sellerFeeComplete=feeMap.size===counts.ORDER&&orderEvents.size===counts.ORDER&&mismatchFees===0&&conflictFeeRows===0;
- if(sellerFeeComplete){for(const fee of feeMap.values()){out.push(fee);counts.SELLER_FEE++;}}
- else if(sellerNames.length)warnings.push('Seller Fee lengkap untuk '+feeMap.size+' dari '+counts.ORDER+' Order; sumber utama biaya tetap Order.');
- if(emptyFeeRows)warnings.push(emptyFeeRows+' baris Seller Fee tidak mempunyai nominal.');
- if(duplicateFeeRows)warnings.push(duplicateFeeRows+' baris Seller Fee duplikat identik diabaikan.');
- if(!sellerNames.length)warnings.push('Seller Fee tidak ditemukan; rincian biaya mengacu pada Order.');
- const adjName=available.find(n=>label(n)==='adjustment');
- let adjustmentTotal=0,adjTotal=0;
- if(adjName){
+ const adjustmentNames=sheetsOfType('ADJUSTMENT');
+ let adjTotal=0;
+ for(const adjName of adjustmentNames){
    const rows=sheetRows(wb.Sheets[adjName]);
-   const pointVal=point(rows,/^total penyesuaian$/);
-   if(pointVal!==null)adjustmentTotal=pointVal;
+   const printedTotal=point(rows,/^total penyesuaian$/);
+   let sheetTotal=0;
    const h=headerIndex(rows,[/^biaya penyesuaian$/,/^tanggal penyesuaian dibuat$/]);
    if(h>=0){
      const head=rows[h],keys={
@@ -230,7 +165,7 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
      };
      for(let i=h+1;i<rows.length;i++){
        const row=rows[i]||[],serial=value(row[keys.serial]);
-       if(!/^\d+$/.test(serial))continue;
+       if(keys.serial>=0 ? !/^\d+$/.test(serial) : !isIncomeDate(dateValue(row[keys.created])))continue;
        const money=num(row[keys.amount]),order=keys.order>=0?value(row[keys.order]):'';
        out.push({source_sheet:adjName,excel_row_number:i+1,
          record_type:'ADJUSTMENT',order_no:order,
@@ -238,12 +173,16 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
          fields:{adjustmentCreatedDate:dateValue(row[keys.created]),
            adjustmentType:value(row[keys.type]),adjustmentReason:value(row[keys.reason]),
            taxAdjustment:value(row[keys.tax]),relatedReleasedDate:dateValue(row[keys.released])}});
-       counts.ADJUSTMENT++;adjTotal+=money;
+       counts.ADJUSTMENT++;sheetTotal+=money;
      }
-   }else if(adjustmentTotal!==0)errors.push('Adjustment memiliki jumlah penyesuaian, tetapi rincian transaksinya tidak ditemukan.');
- }else warnings.push('Sheet Adjustment tidak tersedia; dianggap tidak ada penyesuaian pada file ini.');
- const shipName=available.find(n=>label(n)==='shipping fee discrepancy');
- if(shipName){
+   }
+   if(printedTotal!==null&&Math.abs(sheetTotal-printedTotal)>0.005){
+     errors.push(adjName+': total rincian penyesuaian '+sheetTotal+' berbeda dari Total Penyesuaian '+printedTotal+'.');
+   }
+   adjTotal+=sheetTotal;
+ }
+ const shippingNames=sheetsOfType('SHIPPING_DISCREPANCY');
+ for(const shipName of shippingNames){
   const rows=sheetRows(wb.Sheets[shipName]);
   const h=headerIndex(rows,[/^no\.?\s*pesanan$/,/^estimasi ongkos kirim/]);
   if(h>=0){
@@ -255,7 +194,7 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
    };
    for(let i=h+1;i<rows.length;i++){
      const row=rows[i]||[],no=value(row[k.no]);
-     if(!no)continue;
+     if(!no||/^(total|subtotal|jumlah)$/i.test(no))continue;
      out.push({source_sheet:shipName,excel_row_number:i+1,
        record_type:'SHIPPING_DISCREPANCY',order_no:no,
        order_created_date:'',released_date:'',signed_amount:0,
@@ -266,19 +205,16 @@ export function parseShopeeIncomeWorkbook(wb,fileName,hash,customMappings={}){
  }
  if(unreconciledRows>0)errors.push(unreconciledRows+' transaksi tidak dapat direkonsiliasi; total selisih '+Math.round(unreconciledTotal)+' — perbaiki mapping sebelum upload.');
  if([...unmappedFees.values()].some(f=>f.status==='NEEDS_MAPPING'))errors.push('Ada kolom biaya baru yang belum memiliki kelompok. Pilih mapping kategori sebelum menyimpan data.');
- if(Math.abs(gross-summaryTotal)>.005)warnings.push('Total Order '+gross.toLocaleString('id-ID')+' belum sesuai dengan Summary '+summaryTotal.toLocaleString('id-ID')+'.');
- if(Math.abs(adjTotal-adjustmentTotal)>.005)warnings.push('Total Adjustment belum sama dengan ringkasan ('+adjTotal+' vs '+adjustmentTotal+').');
  const duplicateOrderCount=[...orderEvents.values()].filter(n=>n>1).length;
  if(duplicateOrderCount)warnings.push(duplicateOrderCount+' nomor pesanan memiliki beberapa transaksi pelepasan dana; akan disimpan per transaksi.');
- const example=ordersByNo.get('260101T5WXS1NB');
  return {
-  fileName,hash,periodStart,periodEnd,summaryTotal,adjustmentTotal,
+  fileName,hash,periodStart,periodEnd,
   mappingVersion:SHOPEE_INCOME_MAPPING_VERSION,mappingSheets,feeMappingReview:[...unmappedFees.values()],
   unreconciledRows,unreconciledTotal,
-  orderCount:counts.ORDER,feeCount:counts.SELLER_FEE,
+  orderCount:counts.ORDER,
   adjustmentCount:counts.ADJUSTMENT,discrepancyCount:counts.SHIPPING_DISCREPANCY,
-  skuCount,localIncomeTotal:gross,localAdjustmentTotal:adjTotal,mismatchFees,
-  duplicateOrderCount,incomeSheets:incomeNames,sellerSheets:sellerNames,sellerFeeComplete,errors,warnings,
+  skuCount,orderNet,adjustmentNet:adjTotal,
+  duplicateOrderCount,incomeSheets:incomeNames,errors,warnings,
   example:example?{orderNo:example.order_no,created:example.order_created_date,
    released:example.released_date,net:example.signed_amount,
    productGross:example.fields.productGross,platformFee:example.fields.platformFee,

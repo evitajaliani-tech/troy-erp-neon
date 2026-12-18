@@ -172,7 +172,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
     Rincian kategori F/G/H masih memerlukan pemetaan dari kolom Excel asli dan belum dinyatakan final.
    </p>}
    {counts.shippingXtraRecoveredRows>0&&<p className="sf-notice">
-    Sebanyak <b>{angka(counts.shippingXtraRecoveredRows)}</b> baris biaya Gratis Ongkir XTRA dilengkapi dari sheet Seller Fee yang cocok dengan pesanan. Baris Seller Fee tidak dihitung sebagai pencairan tambahan.
+    Sebanyak <b>{angka(counts.shippingXtraRecoveredRows)}</b> baris Gratis Ongkir XTRA berasal dari rincian Seller Fee pada unggahan lama yang sudah tervalidasi.
    </p>}
    <section className="sf-section sf-component-section">
     <div className="sf-section-head">
@@ -199,7 +199,7 @@ export default function ShopeeIdFinance({year,month,refresh=0}) {
    </section>
    <section id="sf-transactions" className="sf-section sf-transactions">
     <div className="sf-section-head"><div><h3>Telusuri Transaksi per Nomor Pesanan</h3>
-       <p>Rincian bersumber dari file Penghasilan, dengan Seller Fee hanya sebagai sumber pengecekan biaya.</p></div>
+       <p>Dana cair dan biaya pesanan berasal dari Penghasilan. Penyesuaian berasal dari Adjustment.</p></div>
      <button type="button" className="sf-secondary-button" onClick={()=>setDetailActive(x=>!x)}>{detailActive?'Tutup transaksi':'Buka daftar transaksi'}</button>
     </div>
     {counts.unmatchedAdjustmentsAllMonths>0&&<p className="sf-notice">
