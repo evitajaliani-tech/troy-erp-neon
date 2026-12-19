@@ -119,6 +119,17 @@ export default function ShopeeMyFinance({year,month,refresh=0}){
  const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [openGroups,setOpenGroups]=useState({product:true,refund:true,shipping:true,fees:true}),[showReceipt,setShowReceipt]=useState(true);
  const [showTransactions,setShowTransactions]=useState(false),[expanded,setExpanded]=useState(null);
+ const [netTarget,setNetTarget]=useState(null);
+ function showNetComponent(){setShowReceipt(true);setNetTarget({id:'my-receipt-total'});}
+ useEffect(()=>{
+  if(!netTarget)return;
+  const el=document.getElementById(netTarget.id);if(!el)return;
+  el.focus({preventScroll:true});
+  el.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
+  el.classList.add('si-highlight');
+  const timer=setTimeout(()=>el.classList.remove('si-highlight'),2800);
+  return()=>{clearTimeout(timer);el.classList.remove('si-highlight');};
+ },[netTarget]);
  useEffect(()=>{setCategory('all');setPage(1);setSearch('');setSearchInput('');setExpanded(null)},[year,month]);
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');
@@ -155,7 +166,7 @@ export default function ShopeeMyFinance({year,month,refresh=0}){
   <div className="sf-summary sf-parent-summary sf-my-summary" aria-label="Ringkasan pencairan Shopee MY">
    {groups.map(g=><button key={g.id} type="button" className={'sf-card '+(g.amount<0?'sf-cost':'')} onClick={()=>{setShowReceipt(true);setOpenGroups(x=>({...x,[g.id]:true}));document.getElementById('my-components')?.scrollIntoView({behavior:'smooth'})}}><span>{g.label}</span><strong><Num value={data?g.amount:null}/></strong><span className="sf-my-idr"><IdrNum value={g.amountIdr}/></span><small>{g.amountIdr==null&&g.amount!==0?'Konversi belum tersedia':'Ekuivalen IDR'} · Lihat rincian</small></button>)}
    {cancelledCards.map(g=><button key={g.id} type="button" className={'sf-card '+(Number(g.amount)<0?'sf-cost':'')} onClick={()=>{selectCategory(g.id);document.getElementById('my-transactions')?.scrollIntoView({behavior:'smooth'})}}><span>{g.label}</span><strong><Num value={g.amount}/></strong><span className="sf-my-idr"><IdrNum value={g.amountIdr}/></span><small>{myNumber(g.count)} pesanan · {g.sub}</small></button>)}
-   <div className="sf-card sf-net"><span>Dana Diterima (Net)</span><strong><Num value={data?totals.net:null}/></strong><span className="sf-my-idr"><IdrNum value={conversion.convertedIdr}/></span><small>{netConversionNote}</small></div>
+   <button type="button" className="sf-card sf-net" onClick={showNetComponent} aria-controls="my-components"><span>Dana Diterima (Net)</span><strong><Num value={data?totals.net:null}/></strong><span className="sf-my-idr"><IdrNum value={conversion.convertedIdr}/></span><small>{netConversionNote} · Lihat rincian</small></button>
   </div>
   {data&&<div className="sf-my-fx-note"><b>Konversi komponen:</b> {conversionNote} {coverageNote} Komponen pesanan batal dipisahkan dari pendapatan/refund dan biaya normal. Pembatalan net RM0 tidak membutuhkan konversi. Nilai kompensasi/potongan dan dana net IDR mengikuti nominal aktual Balance Flexi.</div>}
   <MyOrderBreakdown key={year+'-'+month} year={year} month={month} refresh={refresh} summary={data?.summary}/>
@@ -166,7 +177,7 @@ export default function ShopeeMyFinance({year,month,refresh=0}){
      {openGroups[g.id]&&g.children.map(c=><div key={c.label} className="sf-receipt-row sf-receipt-child"><span className="sf-receipt-label">{c.label}</span><span className="sf-receipt-value"><Num value={c.amount}/><span className="sf-my-receipt-idr"><IdrNum value={c.amountIdr}/></span></span></div>)}</div>)}
     {cancelledCards.map(g=><div key={g.id} className="sf-receipt-row sf-receipt-parent"><div className="sf-receipt-heading"><span className="sf-receipt-title">{g.label} · {myNumber(g.count)} pesanan</span></div><strong className="sf-receipt-value"><Num value={g.amount}/><span className="sf-my-receipt-idr"><IdrNum value={g.amountIdr}/></span></strong></div>)}
     {cancelled.zeroOrders>0&&<p className="sf-receipt-caption">Pembatalan net RM0: pendapatan produk {myMoney(cancelled.zeroGross)} dan pembalikan dana {myMoney(cancelled.zeroRefunds)}. Keduanya tidak dimasukkan ke komponen normal.</p>}
-    <div className="sf-receipt-total"><span>Total Penghasilan</span><strong><Num value={totals.net}/><span className="sf-my-receipt-idr"><IdrNum value={conversion.convertedIdr}/></span></strong></div>
+    <div tabIndex={-1} id="my-receipt-total" className="sf-receipt-total"><span>Total Penghasilan</span><strong><Num value={totals.net}/><span className="sf-my-receipt-idr"><IdrNum value={conversion.convertedIdr}/></span></strong></div>
    </div><p className="sf-receipt-caption">Pendapatan produk + refund aktual + ongkir neto + biaya marketplace + pencairan/kompensasi pembatalan + potongan pembatalan = total penghasilan. Subkomponen merupakan rincian, bukan biaya tambahan. Ekuivalen IDR hanya mencakup pesanan dengan kurs efektif; total penghasilan IDR menggunakan nominal aktual.</p></div>}
   </section>
   <section id="my-transactions" className="sf-section sf-transactions"><div className="sf-section-head"><div><h3>Telusuri Transaksi per Nomor Pesanan</h3><p>Detail menampilkan SKU, retur per baris, komponen uang, dan tanggal dana dilepas.</p></div>
