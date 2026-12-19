@@ -6,6 +6,8 @@ import {useSearchParams} from 'next/navigation';
 import MarketplaceChoice,{SHOPEE,TIKTOK} from './marketplace-choice.jsx';
 
 const loading=()=> <p role="status">Memuat formulir unggahan...</p>;
+const ShopeeMyOrders=dynamic(()=>import('./shopee-export-upload.jsx'),{loading});
+const MY='shopee-my';
 const ShopeeOrders=dynamic(()=>import('./shopee-upload.jsx'),{loading});
 const CombinedOrders=dynamic(()=>import('./market-upload.jsx'),{loading});
 const ShopeeIncome=dynamic(()=>import('./shopee-income-upload.jsx'),{loading});
@@ -31,8 +33,8 @@ function ShopeeOrderForm({onBusyChange}){
 
 export default function UploadWorkspace({kind}){
  const params=useSearchParams();
- const market=params.get('marketplace')===TIKTOK?TIKTOK:SHOPEE;
  const orders=kind==='orders';
+ const market=params.get('marketplace')===TIKTOK?TIKTOK:orders&&params.get('marketplace')===MY?MY:SHOPEE;
  const [busy,setBusy]=useState(false);
  // Preserve selected files and pending previews separately when switching marketplace.
  const [visited,setVisited]=useState([market]);
@@ -50,14 +52,16 @@ export default function UploadWorkspace({kind}){
     market===SHOPEE&&<Link className="erp-btn erp-btn-secondary" href="/finance/marketplace-finance/mapping">Master Mapping Pencairan</Link>}
   </div>
   <div className="upload-toolbar">
-   <MarketplaceChoice value={market} onChange={choose} disabled={busy}/>
-   <Link href={'/upload/master-'+(orders?'pencairan':'pesanan')+'?marketplace='+market}>{orders?'Upload Master Pencairan':'Upload Master Pesanan'}</Link>
+   {orders?<label className="market-choice">Marketplace<select value={market} disabled={busy} onChange={e=>choose(e.target.value)}><option value={SHOPEE}>Shopee ID</option><option value={MY}>Shopee MY</option><option value={TIKTOK}>TikTok &amp; Tokopedia</option></select></label>:<MarketplaceChoice value={market} onChange={choose} disabled={busy}/>}
+   {market===MY?<Link href='/upload/balance-konversi-shopee'>Balance Konversi Shopee Luar Negeri</Link>:<Link href={'/upload/master-'+(orders?'pencairan':'pesanan')+'?marketplace='+market}>{orders?'Upload Master Pencairan':'Upload Master Pesanan'}</Link>}
   </div>
   {(market===SHOPEE||visited.includes(SHOPEE))&&<div hidden={market!==SHOPEE}>
    {orders?<ShopeeOrderForm onBusyChange={setBusy}/>:<ShopeeIncome onBusyChange={setBusy}/>}
   </div>}
+  {orders&&(market===MY||visited.includes(MY))&&<div hidden={market!==MY}><ShopeeMyOrders kind="orders" onBusyChange={setBusy}/></div>}
   {(market===TIKTOK||visited.includes(TIKTOK))&&<div hidden={market!==TIKTOK}>
    {orders?<div className="mp-merged mp-import-shell"><CombinedOrders initialOpen onBusyChange={setBusy}/></div>:<CombinedIncome onBusyChange={setBusy}/>}
   </div>}
  </div>;
 }
+

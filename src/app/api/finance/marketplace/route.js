@@ -19,6 +19,17 @@ const channelsSql=`
    WHERE source_order_created_at >= $1::timestamp AND source_order_created_at < $2::timestamp
      AND channel_code <> 'SHOPEE_ID'
    GROUP BY channel_code
+ ),conversion AS (
+   SELECT channel_code,order_no,SUM(amount_idr) AS idr FROM erp.shopee_export_balance_conversions GROUP BY channel_code,order_no
+ ),foreign_income AS (
+   SELECT e.channel_code,e.order_no,SUM(e.released_net_amount) AS net
+   FROM erp.marketplace_settlement_entries e JOIN erp.marketplace_orders o USING(channel_code,order_no)
+   WHERE e.channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND o.source_order_created_at >= $1::timestamp AND o.source_order_created_at < $2::timestamp
+   GROUP BY e.channel_code,e.order_no
+ ),fx AS (
+   SELECT f.channel_code,SUM(c.idr) AS converted_idr,COUNT(*) FILTER (WHERE c.idr IS NOT NULL) AS converted_orders,
+     COUNT(*) FILTER (WHERE c.idr IS NULL AND f.net<>0) AS missing_conversion
+   FROM foreign_income f LEFT JOIN conversion c USING(channel_code,order_no) GROUP BY f.channel_code
  ),settlement AS (
    SELECT e.channel_code,COUNT(*)::bigint AS settlement_entries,
      COUNT(DISTINCT e.order_no)::bigint AS settled_orders,
@@ -36,10 +47,11 @@ const channelsSql=`
    COALESCE(o.orders,0)::bigint AS orders,
    COALESCE(s.settlement_entries,0)::bigint AS settlement_entries,
    COALESCE(s.settled_orders,0)::bigint AS settled_orders,
-   s.gross,s.refunds,s.platform_fees,s.released_net
+   s.gross,s.refunds,s.platform_fees,s.released_net,fx.converted_idr,fx.converted_orders,fx.missing_conversion
  FROM erp.marketplace_channels c
  LEFT JOIN orders o ON o.channel_code=c.channel_code
  LEFT JOIN settlement s ON s.channel_code=c.channel_code
+ LEFT JOIN fx ON fx.channel_code=c.channel_code
  WHERE c.channel_kind='marketplace' AND c.is_active=true
  ORDER BY CASE c.channel_code
  WHEN 'SHOPEE_ID' THEN 1 WHEN 'TIKTOK_ID' THEN 2 WHEN 'TOKOPEDIA' THEN 3
@@ -87,6 +99,7 @@ export async function GET(req){
      return {...common,orders:Number(r.orders||0),settlementEntries:Number(r.settlement_entries||0),
        settledOrders:Number(r.settled_orders||0),
        gross:r.gross,refunds:r.refunds,fees:r.platform_fees,net:r.released_net,
+       convertedIdr:r.converted_idr,convertedOrders:Number(r.converted_orders||0),missingConversion:Number(r.missing_conversion||0),
        adjustment:r.channel_code==='SHOPEE_MY'&&Number(r.settlement_entries)>0?0:null,
        source:r.channel_code==='SHOPEE_MY'?'SHOPEE_MY_INCOME':'MARKETPLACE_SETTLEMENT',
        refundIsInformational:r.channel_code!=='SHOPEE_MY'};
@@ -94,3 +107,4 @@ export async function GET(req){
    return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',channels});
  }catch(error){console.error('marketplace-finance overview',error?.code||error?.message);return send({error:'Ringkasan seluruh marketplace belum dapat dimuat. Silakan muat ulang.'},503);}
 }
+

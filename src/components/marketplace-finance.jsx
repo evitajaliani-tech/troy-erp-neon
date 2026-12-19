@@ -78,6 +78,12 @@ export default function MarketplaceFinance(){
  const fallbackCurrency=channel==='SHOPEE_MY'?'MYR':channel==='SHOPEE_SG'?'SGD':'IDR';
  const summaries=visibleGroups.length?visibleGroups:[{currency:fallbackCurrency,availableChannels:0,channelCount:0}];
  const years=orderYears(currentYear,year);
+ const idrRows=shown.filter(c=>c.currency==='IDR'&&hasIncome(c));
+ const foreignRows=shown.filter(c=>['MYR','SGD'].includes(c.currency));
+ const converted=foreignRows.reduce((sum,c)=>sum+Number(c.convertedIdr||0),0);
+ const missing=foreignRows.reduce((sum,c)=>sum+Number(c.missingConversion||0),0);
+ const combined=idrRows.reduce((sum,c)=>sum+Number(c.net||0),0)+converted;
+ const hasCombined=idrRows.length>0||foreignRows.some(c=>c.convertedIdr!=null);
  return <div className="mf-page">
    <div className="mf-heading">
      <div><p className="mf-kicker">FINANCE / MARKETPLACE</p><h1>Marketplace Finance</h1>
@@ -114,6 +120,10 @@ export default function MarketplaceFinance(){
    </div>
    <div className="mf-section-title"><div><h2>Ringkasan Keuangan {channel==='ALL'?'Semua Marketplace':''}</h2>
     <p>Penjumlahan berdasarkan mata uang asli. Dana diterima mengikuti nilai neto sumber, bukan master pesanan.</p></div></div>
+   {!loading&&!error&&data&&(channel==='ALL'||channel==='SHOPEE_SG')&&<div className="mf-metrics mf-all-metrics">
+    <Metric label={channel==='ALL'?'Dana Diterima Semua Marketplace (IDR)':'Dana Diterima Shopee SG (IDR)'} value={hasCombined?money(combined,'IDR'):'—'} sub={missing?fmt(missing)+' pesanan belum memiliki konversi; total sementara.':'Nilai rupiah terverifikasi dari Income IDR dan Balance Konversi.'} net/>
+    {channel==='ALL'&&<Metric label="Konversi Shopee Luar Negeri" value={foreignRows.some(c=>c.convertedIdr!=null)?money(converted,'IDR'):'—'} sub="Jumlah aktual rupiah dari MY dan SG, sudah termasuk total di atas."/>}
+   </div>}
    {summaries.map(group=><CurrencySummary key={group.currency} group={group} loading={loading} error={error}/>)}
    {!loading&&!error&&emptyGroups.length>0&&<p className="mf-missing-currency">{emptyGroups.map(group=>currencyName(group.currency)).join(' dan ')}: belum ada data pencairan untuk periode ini. Tidak dimasukkan ke total rupiah.</p>}
    <section className="mf-panel">
@@ -129,7 +139,7 @@ export default function MarketplaceFinance(){
            :shown.length===0?<tr><td colSpan={10} className="mf-center">Tidak ada marketplace tersedia.</td></tr>
            :shown.map(item=><tr key={item.code}><td><b>{item.name}</b><small>{sourceName(item.source)}</small></td>
             <td>{item.currency}</td><td>{fmt(item.orders)}</td><td>{fmt(item.settlementEntries)}</td>
-            {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{hasIncome(item)?money(item[key],item.currency):'—'}</td>)}
+            {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{hasIncome(item)?money(item[key],item.currency):'—'}{key==='net'&&item.currency!=='IDR'&&item.convertedIdr!=null&&<small>{money(item.convertedIdr,'IDR')} · terverifikasi</small>}</td>)}
             <td><span className={'mf-status '+(hasIncome(item)?'mf-ready':'mf-waiting')}>{hasIncome(item)?'Ada data pencairan':'Menunggu impor pencairan'}</span></td></tr>)}
          </tbody>
          {!loading&&!error&&groups.length>0&&<tfoot>{groups.map(group=><tr key={group.currency}>
@@ -144,8 +154,9 @@ export default function MarketplaceFinance(){
    <section className="mf-next">
      <h2>Dasar penghitungan</h2>
      <p>Untuk Shopee ID, pendapatan mengikuti subtotal produk bruto. Untuk TikTok–Tokopedia, Total Pendapatan telah memperhitungkan diskon dan refund. Nominal refund bersifat informasi dan tidak dikurangkan lagi dari dana neto. Komponen voucher, ongkir, dan biaya mengikuti rincian masing-masing marketplace.</p>
-     <p>Transaksi yang belum cair atau belum cocok dengan syarat pelaporan tidak ditambahkan sebagai dana diterima. MYR dan SGD tidak dikonversi otomatis ke IDR.</p>
+     <p>Transaksi yang belum cair atau belum cocok dengan syarat pelaporan tidak ditambahkan sebagai dana diterima. MYR dan SGD tetap ditampilkan dalam mata uang asli; nilai IDR hanya berasal dari transaksi Balance Konversi yang cocok dengan nomor pesanan.</p>
    </section>
    </>}
  </div>;
 }
+

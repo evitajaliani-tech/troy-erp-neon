@@ -1,4 +1,5 @@
 'use client';
+const idr=n=>n==null?'—':Number(n).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 
@@ -37,6 +38,7 @@ export function ShopeeMyOrderDetail({orderNo,year,month}){
   {data.items.length>0&&<div className="sf-table-scroll"><table className="sf-table"><thead><tr><th>SKU</th><th>Variasi</th><th>Qty</th><th>Retur</th><th>Voucher Penjual</th><th>Status retur</th></tr></thead><tbody>
    {data.items.map(r=><tr key={r.source_row_no}><td>{r.raw_details?.['SKU Reference No.']||'—'}</td><td>{r.raw_details?.['Variation Name']||'—'}</td><td>{myNumber(r.quantity)}</td><td>{myNumber(r.returned_quantity)}</td><td>{myMoney(r.raw_details?.['Discount Voucher Amount Sponsored by Seller'])}</td><td>{r.return_status||'—'}</td></tr>)}
   </tbody></table></div>}
+  <p><strong>Penghasilan Pesanan (IDR):</strong> {idr(data.converted_idr)} {data.converted_idr!=null&&data.income.reduce((sum,r)=>sum+Number(r.released_net_amount||0),0)!==0&&<small> · Kurs efektif Rp {(Number(data.converted_idr)/data.income.reduce((sum,r)=>sum+Number(r.released_net_amount||0),0)).toLocaleString('id-ID',{maximumFractionDigits:2})}/RM</small>}</p>
   {data.income.map((r,i)=><div key={i} className="sf-receipt" style={{marginTop:12}}><div className="sf-receipt-content">
    <div className="sf-receipt-row sf-receipt-parent"><span>Dana dilepas {myDate(r.released_at)}</span><strong><Num value={r.released_net_amount}/></strong></div>
    {Object.entries(r.raw_details?.components||{}).filter(([k,v])=>monetaryKeys.has(k)&&Number(v)!==0&&typeof v==='number')
@@ -73,6 +75,7 @@ export default function ShopeeMyFinance({year,month,refresh=0}){
   <div className="sf-summary sf-parent-summary" aria-label="Ringkasan pencairan Shopee MY">
    {groups.map(g=><button key={g.id} type="button" className={'sf-card '+(g.amount<0?'sf-cost':'')} onClick={()=>{setShowReceipt(true);setOpenGroups(x=>({...x,[g.id]:true}));document.getElementById('my-components')?.scrollIntoView({behavior:'smooth'})}}><span>{g.label}</span><strong><Num value={g.amount}/></strong><small>Lihat rincian komponen</small></button>)}
    <div className="sf-card sf-net"><span>Dana Diterima (Net)</span><strong><Num value={totals.net}/></strong><small>{myNumber(totals.entries)} baris pencairan</small></div>
+   <div className="sf-card sf-net"><span>Dana Diterima (IDR)</span><strong>{data?.summary?.some(r=>r.converted_idr!=null)?idr(data.summary.reduce((sum,r)=>sum+Number(r.converted_idr||0),0)):'—'}</strong><small>{data?.summary?.reduce((sum,r)=>sum+Number(r.missing_conversion||0),0)||0} pesanan belum memiliki konversi</small></div>
   </div>
   <section className="sf-section"><div className="sf-section-head"><div><h3>Rincian Status Pesanan Shopee MY</h3><p>Pesanan batal yang masih memiliki arus dana ditampilkan terpisah dari pesanan selesai.</p></div>
    <Link href="/sales/marketplace-orders/shopee-my">Buka daftar pesanan →</Link></div>
@@ -92,13 +95,14 @@ export default function ShopeeMyFinance({year,month,refresh=0}){
    <button type="button" className="sf-secondary-button" onClick={()=>setShowTransactions(x=>!x)}>{showTransactions?'Tutup transaksi':'Buka daftar transaksi'}</button></div>
    {showTransactions&&<><div className="sf-filters"><label>Jenis transaksi<select value={category} onChange={e=>selectCategory(e.target.value)}><option value="all">Semua transaksi</option>{Object.entries(MY_CATEGORIES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
     <form className="sf-search" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(searchInput.trim())}}><label htmlFor="my-search">Nomor pesanan / alasan batal</label><div><input id="my-search" value={searchInput} onChange={e=>setSearchInput(e.target.value)} placeholder="Cari MY-..."/><button type="submit">Cari</button></div></form></div>
-    <div className="sf-table-scroll"><table className="sf-table si-transactions"><thead><tr><th>Nomor Pesanan</th><th>Tanggal Pesanan</th><th>Jenis</th><th>Terakhir Cair</th><th>Pendapatan</th><th>Refund</th><th>Biaya & Ongkir</th><th>Dana Net</th><th>Detail</th></tr></thead><tbody>
-     {loading?<tr><td colSpan={9} className="sf-empty">Memuat transaksi…</td></tr>:(data?.orders||[]).length===0?<tr><td colSpan={9} className="sf-empty">Tidak ada transaksi pada filter ini.</td></tr>:(data?.orders||[]).flatMap(r=>[
-      <tr key={r.order_no}><td className="sf-order-no">{r.order_no}</td><td>{myDate(r.created_at)}</td><td><span className="sf-type">{MY_CATEGORIES[r.category]||r.source_status}</span></td><td>{myDate(r.last_released_at)}</td><td className="sf-num"><Num value={r.gross}/></td><td className="sf-num"><Num value={r.refunds}/></td><td className="sf-num"><Num value={r.fees}/></td><td className="sf-num sf-net-td"><Num value={r.net}/></td><td><button className="sf-detail-button" onClick={()=>setExpanded(x=>x===r.order_no?null:r.order_no)}>{expanded===r.order_no?'Tutup':'Lihat'}</button></td></tr>,
-      ...(expanded===r.order_no?[<tr key={r.order_no+'-details'}><td colSpan={9}><ShopeeMyOrderDetail orderNo={r.order_no} year={year} month={month}/></td></tr>]:[])
+    <div className="sf-table-scroll"><table className="sf-table si-transactions"><thead><tr><th>Nomor Pesanan</th><th>Tanggal Pesanan</th><th>Jenis</th><th>Terakhir Cair</th><th>Pendapatan</th><th>Refund</th><th>Biaya & Ongkir</th><th>Dana Net (MYR)</th><th>Dana Net (IDR)</th><th>Detail</th></tr></thead><tbody>
+     {loading?<tr><td colSpan={10} className="sf-empty">Memuat transaksi…</td></tr>:(data?.orders||[]).length===0?<tr><td colSpan={10} className="sf-empty">Tidak ada transaksi pada filter ini.</td></tr>:(data?.orders||[]).flatMap(r=>[
+      <tr key={r.order_no}><td className="sf-order-no">{r.order_no}</td><td>{myDate(r.created_at)}</td><td><span className="sf-type">{MY_CATEGORIES[r.category]||r.source_status}</span></td><td>{myDate(r.last_released_at)}</td><td className="sf-num"><Num value={r.gross}/></td><td className="sf-num"><Num value={r.refunds}/></td><td className="sf-num"><Num value={r.fees}/></td><td className="sf-num sf-net-td"><Num value={r.net}/></td><td className="sf-num" style={{color:Number(r.converted_idr)<0?'#b91c1c':undefined}}>{idr(r.converted_idr)}</td><td><button className="sf-detail-button" onClick={()=>setExpanded(x=>x===r.order_no?null:r.order_no)}>{expanded===r.order_no?'Tutup':'Lihat'}</button></td></tr>,
+      ...(expanded===r.order_no?[<tr key={r.order_no+'-details'}><td colSpan={10}><ShopeeMyOrderDetail orderNo={r.order_no} year={year} month={month}/></td></tr>]:[])
      ])}</tbody></table></div>
     <div className="sf-pagination"><button disabled={loading||page<=1} onClick={()=>setPage(x=>x-1)}>‹ Sebelumnya</button><span>Halaman {page} · {myNumber(data?.total)} pesanan</span><button disabled={loading||page*25>=Number(data?.total||0)} onClick={()=>setPage(x=>x+1)}>Berikutnya ›</button></div>
    </>}
   </section>
  </div>;
 }
+

@@ -21,6 +21,8 @@ const base=`
      SUM(COALESCE((raw_details->>'shipping_net')::numeric,0)) shipping
    FROM erp.marketplace_settlement_entries WHERE channel_code='SHOPEE_MY'
    GROUP BY order_no
+ ), conversion AS (
+   SELECT order_no,SUM(amount_idr) AS converted_idr FROM erp.shopee_export_balance_conversions WHERE channel_code='SHOPEE_MY' GROUP BY order_no
  ), data AS (
    SELECT o.order_no,o.source_status,o.source_substatus,o.cancellation_reason,
      o.source_order_created_at created_at,i.first_released_at,i.last_released_at,
@@ -28,6 +30,7 @@ const base=`
      t.initial_total,t.discounted_total,
      COALESCE(t.returned_units,0) returned_units,COALESCE(t.approved_rows,0) approved_rows,
      COALESCE(i.entries,0) entries,i.gross,i.refunds,i.fees,i.shipping,i.net,
+     CASE WHEN i.entries>0 THEN c.converted_idr END AS converted_idr,
      CASE WHEN o.source_status='SOURCE_MISSING' THEN 'missing_master'
        WHEN o.source_status='Cancelled' THEN 'cancelled'
        WHEN COALESCE(t.returned_units,0)>0 OR COALESCE(t.approved_rows,0)>0 THEN 'return_refund'
@@ -37,6 +40,7 @@ const base=`
    FROM erp.marketplace_orders o
    LEFT JOIN item t ON t.order_no=o.order_no
    LEFT JOIN income i ON i.order_no=o.order_no
+   LEFT JOIN conversion c ON c.order_no=o.order_no
    WHERE o.channel_code='SHOPEE_MY'
      AND o.source_order_created_at >= $1::timestamp
      AND o.source_order_created_at < $2::timestamp
@@ -51,12 +55,14 @@ const summarySql=base+`
    COUNT(*) FILTER (WHERE category='return_refund' AND returned_units>0 AND returned_units<units)::int return_partial_orders,
    SUM(entries)::int entries,COALESCE(SUM(gross),0) gross,
    COALESCE(SUM(refunds),0) refunds,COALESCE(SUM(fees),0) fees,
-   COALESCE(SUM(shipping),0) shipping,COALESCE(SUM(net),0) net
+   COALESCE(SUM(shipping),0) shipping,COALESCE(SUM(net),0) net,
+   SUM(converted_idr) converted_idr,COUNT(*) FILTER (WHERE converted_idr IS NOT NULL)::int converted_orders,
+   COUNT(*) FILTER (WHERE entries>0 AND net<>0 AND converted_idr IS NULL)::int missing_conversion
  FROM data GROUP BY category ORDER BY category`;
 const detailSql=base+`
  SELECT order_no,source_status,source_substatus,cancellation_reason,
    created_at,last_released_at,item_rows,units,returned_units,initial_total,discounted_total,entries,
-   gross,refunds,fees,shipping,net,category
+   gross,refunds,fees,shipping,net,converted_idr,category
  FROM data WHERE ($3::text='all' OR category=$3)
    AND ($5::text='' OR order_no ILIKE '%'||$5||'%' OR cancellation_reason ILIKE '%'||$5||'%')
  ORDER BY created_at DESC,order_no DESC LIMIT $6::int OFFSET $4::int`;
@@ -110,8 +116,8 @@ export async function GET(request){
   if(p.get('orderNo')){
    const no=String(p.get('orderNo')).trim();
    if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});
-   const [items,income,order]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no]),pool.query(orderHeaderSql,[no])]);
-   return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows,income:income.rows},{headers:{'Cache-Control':'private, no-store'}});
+   const [items,income,order,conversion]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no]),pool.query(orderHeaderSql,[no]),pool.query("SELECT SUM(amount_idr) AS converted_idr FROM erp.shopee_export_balance_conversions WHERE channel_code='SHOPEE_MY' AND order_no=$1",[no])]);
+   return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows,income:income.rows,converted_idr:income.rows.length?conversion.rows[0]?.converted_idr:null},{headers:{'Cache-Control':'private, no-store'}});
   }
   const [summary,details,count,componentRows]=await Promise.all([
    pool.query(summarySql,[start,end]),
@@ -127,3 +133,4 @@ export async function GET(request){
   return Response.json({error:'Data Shopee MY belum dapat dimuat.'},{status:503});
  }
 }
+

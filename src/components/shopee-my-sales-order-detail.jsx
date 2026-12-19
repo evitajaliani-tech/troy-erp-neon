@@ -125,6 +125,7 @@ export default function ShopeeMySalesOrderDetail({orderNo,year,month}){
         <div className="sh-total-line sh-after-voucher"><span>Total Produk Setelah Voucher Penjual</span><strong>{currency(netProducts)}</strong></div>
         {shopeeVoucher>0&&<div className="sh-total-line"><span>Voucher Ditanggung Shopee (informasi)</span><strong className="sh-negative">-{currency(shopeeVoucher)}</strong></div>}
         <div className="sh-grand-total"><div><strong>Total Keseluruhan</strong><small>Sesuai kolom Total Amount pada master Shopee MY; dapat mencakup ongkir.</small></div><strong>{currency(totalPayment)}</strong></div>
+        {data?.income?.length>0&&<><div className="sh-total-line"><span>Penghasilan Pesanan (MYR)</span><strong>{currency(data.income.reduce((sum,r)=>sum+Number(r.released_net_amount||0),0))}</strong></div><div className="sh-total-line sh-after-voucher"><span>Penghasilan Pesanan (IDR)</span><strong>{data.converted_idr==null?'Belum ada konversi':Number(data.converted_idr).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0})}</strong></div></>}
       </div>
     </div>
     {hasVoucher&&<p className="sh-voucher-disclaimer">*Subtotal setelah voucher dan harga efektif per produk menggunakan <b>estimasi pembagian voucher secara proporsional</b>. Master Shopee mencantumkan voucher penjual per pesanan, bukan per SKU. Nilai voucher asli tetap ditampilkan sekali pada Rincian Total Pesanan.</p>}
