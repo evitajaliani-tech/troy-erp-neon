@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {usePathname} from 'next/navigation';
 
 export const financeLinks=[
+ ['/finance','Dashboard Finance'],
  ['/finance/marketplace-finance','Marketplace Finance'],
  ['/finance/rincian-keuangan','Rincian Keuangan'],
  ['/finance/marketplace-finance/mapping','Master Mapping Pencairan']
