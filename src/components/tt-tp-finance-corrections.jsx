@@ -1,8 +1,9 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
-import MarketplaceChoice,{SHOPEE,SHOPEE_MY,TIKTOK} from './marketplace-choice.jsx';
+import MarketplaceChoice,{SHOPEE,SHOPEE_MY,SHOPEE_SG,TIKTOK} from './marketplace-choice.jsx';
 import FinanceComponentTree from './tt-tp-finance-component-tree.jsx';
+import ShopeeSgFinanceMonth,{ShopeeSgFinanceLookup} from './shopee-sg-finance-month.jsx';
 import ShopeeMyFinanceMonth,{ShopeeMyFinanceLookup} from './shopee-my-finance-month.jsx';
 import ShopeeFinanceMonth from './shopee-finance-month.jsx';
 import TTFinanceMonth from './tt-tp-finance-month.jsx';
@@ -111,8 +112,11 @@ function Lookup({shopee,orderNo,channel,month,onLegacyMonth}){
 
 export default function FinanceOrderDetail(){
  const params=useSearchParams();
- const market=params.get('marketplace')===TIKTOK?TIKTOK:params.get('marketplace')===SHOPEE_MY?SHOPEE_MY:SHOPEE;
- const my=market===SHOPEE_MY;
+ const market=params.get('marketplace')===TIKTOK?TIKTOK:params.get('marketplace')===SHOPEE_MY?SHOPEE_MY:params.get('marketplace')===SHOPEE_SG?SHOPEE_SG:SHOPEE;
+ const sg=market===SHOPEE_SG;
+ const my=market===SHOPEE_MY||sg;
+ const ExportLookup=sg?ShopeeSgFinanceLookup:ShopeeMyFinanceLookup;
+ const ExportMonth=sg?ShopeeSgFinanceMonth:ShopeeMyFinanceMonth;
  const shopee=market===SHOPEE;
  const orderNo=params.get('orderNo')||'';
  // A channel on a specific order link identifies that row only. The list and
@@ -162,7 +166,42 @@ export default function FinanceOrderDetail(){
   e.preventDefault();
   if(!valid){setError('Pilih bulan pesanan mulai Januari 2026.');return;}
   let id=typed.trim().toUpperCase();
-  if(my){id=id.startsWith('MY-')?id:'MY-'+id;if(!/^MY-[A-Z0-9]{10,30}$/.test(id)){setError('Masukkan nomor pesanan Shopee MY yang valid.');return;}navigate(market,id);return;}
+  if(my){const prefix=sg?'SG-':'MY-';id=id.startsWith(prefix)?id:prefix+id;if(!/^(MY|SG)-[A-Z0-9]{10,30}$/.test(id)){setError('Masukkan nomor pesanan Shopee '+(sg?'SG':'MY')+' yang valid.');return;}navigate(market,id);return;}
+  if(shopee?!/^[A-Z0-9-]{8,50}$/.test(id):!/^\d{16,22}$/.test(id)){
+   setError(shopee?'Masukkan nomor pesanan Shopee ID yang valid.':'Nomor pesanan TikTok atau Tokopedia harus terdiri dari 16–22 digit.');return;
+  }
+  navigate(market,id);
+ }
+ function selectOrder(no,rowChannel){
+  navigate(market,no,rowChannel);
+  top.current?.scrollIntoView({block:'start'});
+ }
+ return <div className="ttc-page" ref={top}>
+  <header className="ttc-header">
+   <div><h1>Rincian Keuangan {my?(sg?'Shopee SG':'Shopee MY'):shopee?'Shopee ID':'TikTok–Tokopedia'}</h1>
+    <p>Cari nomor pesanan sesuai bulan pesanan dibuat. Pencairan dan penyesuaian dari bulan lain tetap mengikuti pesanan asal.</p>
+   </div>
+  </header>
+  <form className="ttc-search" onSubmit={submit}>
+   <label>Nomor Pesanan
+    <input value={typed} onChange={e=>setTyped(e.target.value)} inputMode={shopee||my?'text':'numeric'} maxLength={shopee||my?50:22}
+     placeholder={my?('Masukkan nomor pesanan Shopee '+(sg?'SG':'MY')):shopee?'Masukkan nomor pesanan Shopee':'Masukkan nomor pesanan TikTok atau Tokopedia'} aria-label="Cari nomor pesanan" required/>
+   </label>
+   <MarketplaceChoice value={market} onChange={next=>navigate(next)} includeShopeeMy/>
+   {orderNo&&<OrderMonthInput month={month} onChange={value=>filterIncome({month:value,offset:0})}/>}
+   <button type="submit">Cari Rincian</button>
+  </form>
+  {error&&<p role="alert" className="ttc-error">{error}</p>}
+  {orderNo&&<button type="button" className="ttc-order-link ttc-back" onClick={()=>navigate(market)}>Lihat daftar per bulan</button>}
+  {orderNo&&!valid&&<p role="status" className="ttc-muted">Pilih bulan pesanan mulai Januari 2026.</p>}
+  {orderNo&&valid&&(my?<ExportLookup key={[market,orderNo,params.get('month'),retry].join(':')} orderNo={orderNo} month={params.get('month')} fallbackMonth={month} onLegacyMonth={setDefaultMonth} onChangeMonth={value=>filterIncome({month:value,offset:0})}/>:<Lookup key={[market,orderNo,orderChannel,params.get('month'),retry].join(':')} orderNo={orderNo} channel={orderChannel} shopee={shopee} month={params.get('month')} onLegacyMonth={setDefaultMonth}/>)}
+  {(!orderNo||browsed===market)&&<div hidden={Boolean(orderNo)}>
+   {my?<ExportMonth key={market} period={period} onSelect={selectOrder} onFilter={filterIncome}/>:shopee?<ShopeeFinanceMonth period={period} onSelect={selectOrder} onFilter={filterIncome}/>:
+    <TTFinanceMonth period={period} onSelect={selectOrder} onFilter={filterIncome}/>}
+  </div>}
+ </div>;
+}
+).test(id)){setError('Masukkan nomor pesanan Shopee MY yang valid.');return;}navigate(market,id);return;}
   if(shopee?!/^[A-Z0-9-]{8,50}$/.test(id):!/^\d{16,22}$/.test(id)){
    setError(shopee?'Masukkan nomor pesanan Shopee ID yang valid.':'Nomor pesanan TikTok atau Tokopedia harus terdiri dari 16–22 digit.');return;
   }

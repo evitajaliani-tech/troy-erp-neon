@@ -90,11 +90,11 @@ export async function GET(req){
      if(ttCodes.has(r.channel_code))return {...common,...buildTTMarketplaceFinance(tt.get(r.channel_code),r.channel_code,r.orders)};
      return {...common,orders:Number(r.orders||0),settlementEntries:Number(r.settlement_entries||0),
        settledOrders:Number(r.settled_orders||0),
-       gross:r.channel_code==='SHOPEE_MY'?r.gross_native:r.gross,refunds:r.channel_code==='SHOPEE_MY'?r.refunds_native:r.refunds,fees:r.channel_code==='SHOPEE_MY'?r.fees_native:r.platform_fees,net:r.released_net,
+       gross:['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)?r.gross_native:r.gross,refunds:['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)?r.refunds_native:r.refunds,fees:['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)?r.fees_native:r.platform_fees,net:r.released_net,
        ...convertedFinance(r),
-       adjustment:r.channel_code==='SHOPEE_MY'?r.adjustment_native:null,
-       source:r.channel_code==='SHOPEE_MY'?'SHOPEE_MY_INCOME':'MARKETPLACE_SETTLEMENT',
-       refundIsInformational:r.channel_code!=='SHOPEE_MY'};
+       adjustment:['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)?r.adjustment_native:null,
+       source:['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)?r.channel_code+'_INCOME':'MARKETPLACE_SETTLEMENT',
+       refundIsInformational:!['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)};
    });
    return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',channels});
  }catch(error){console.error('marketplace-finance overview',error?.code||error?.message);return send({error:'Ringkasan seluruh marketplace belum dapat dimuat. Silakan muat ulang.'},503);}

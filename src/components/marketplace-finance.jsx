@@ -2,6 +2,7 @@
 import {combineFinanceIdr} from '../lib/shopee-export-finance.mjs';
 import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
+import ShopeeSgFinance from './shopee-sg-finance.jsx';
 import ShopeeMyFinance from './shopee-my-finance.jsx';
 import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
 import {initialMonth,orderYears,ORDER_MONTHS as MONTHS} from '../lib/finance-order-month.mjs';
@@ -29,12 +30,12 @@ const financeColumns=[
  ['Dana Diterima (Net)','net']
 ];
 const currencyName=code=>({IDR:'Indonesia (IDR)',MYR:'Malaysia (MYR)',SGD:'Singapura (SGD)'})[code]||code;
-const sourceName=code=>({SHOPEE_INCOME:'Income Shopee',SHOPEE_MY_INCOME:'Income Shopee MY',TT_TP_INCOME:'Income TikTok–Tokopedia',MARKETPLACE_SETTLEMENT:'Settlement marketplace'})[code]||'Income';
+const sourceName=code=>({SHOPEE_INCOME:'Income Shopee',SHOPEE_MY_INCOME:'Income Shopee MY',SHOPEE_SG_INCOME:'Income Shopee SG',TT_TP_INCOME:'Income TikTok–Tokopedia',MARKETPLACE_SETTLEMENT:'Settlement marketplace'})[code]||'Income';
 const descriptions={
  gross:'Subtotal produk Shopee + Total Pendapatan TikTok–Tokopedia sesuai Income.',
  refunds:'Informasi refund dari sumber; bukan potongan ulang pada dana neto.',
  fees:'Biaya marketplace sesuai sumber Income / Settlement.',
- adjustment:'Penyesuaian terverifikasi, termasuk net kompensasi/potongan pembatalan Shopee MY.',
+ adjustment:'Penyesuaian terverifikasi, termasuk net kompensasi/potongan pembatalan Shopee MY/SG.',
  net:'Jumlah dana neto aktual dari file Income / Settlement.'
 };
 function CurrencySummary({group,loading,error}){
@@ -59,7 +60,7 @@ export default function MarketplaceFinance(){
  const [data,setData]=useState(null);
  const [error,setError]=useState('');
  useEffect(()=>{
-   if(channel==='SHOPEE_ID'||channel==='SHOPEE_MY'||channel==='TIKTOK_TOKOPEDIA'){setLoading(false);setError('');setData(null);return;}
+   if(channel==='SHOPEE_ID'||channel==='SHOPEE_MY'||channel==='SHOPEE_SG'||channel==='TIKTOK_TOKOPEDIA'){setLoading(false);setError('');setData(null);return;}
    const controller=new AbortController();
    setLoading(true);setError('');setData(null);
    fetch('/api/finance/marketplace?year='+year+'&month='+month,{signal:controller.signal,cache:'no-store'})
@@ -113,7 +114,7 @@ export default function MarketplaceFinance(){
      </button>
    </section>
    {error&&<div role="alert" className="mf-error">{error}</div>}
-   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : channel==='SHOPEE_MY' ? <ShopeeMyFinance year={year} month={month} refresh={refresh}/> : channel==='TIKTOK_TOKOPEDIA' ? <TikTokTokopediaFinanceOverview year={year} month={month} channel={channel} refresh={refresh}/> : <>
+   {channel==='SHOPEE_ID' ? <ShopeeIdFinance year={year} month={month} refresh={refresh}/> : channel==='SHOPEE_MY' ? <ShopeeMyFinance year={year} month={month} refresh={refresh}/> : channel==='SHOPEE_SG' ? <ShopeeSgFinance year={year} month={month} refresh={refresh}/> : channel==='TIKTOK_TOKOPEDIA' ? <TikTokTokopediaFinanceOverview year={year} month={month} channel={channel} refresh={refresh}/> : <>
    <div className="mf-facts">
      <div><span>Basis laporan</span><strong>Bulan Pesanan Dibuat</strong></div>
      <div><span>Periode</span><strong>{MONTHS[month-1]} {year}</strong></div>
@@ -161,7 +162,7 @@ export default function MarketplaceFinance(){
    </section>
    <section className="mf-next">
      <h2>Dasar penghitungan</h2>
-     <p>Untuk Shopee ID, pendapatan mengikuti subtotal produk bruto. Untuk TikTok–Tokopedia, Total Pendapatan telah memperhitungkan diskon dan refund. Nominal refund bersifat informasi dan tidak dikurangkan lagi dari dana neto. Komponen voucher, ongkir, dan biaya mengikuti rincian masing-masing marketplace. Shopee MY memisahkan pembatalan dari pendapatan, refund, serta biaya normal; arus dana pembatalan masuk penyesuaian neto.</p>
+     <p>Untuk Shopee ID, pendapatan mengikuti subtotal produk bruto. Untuk TikTok–Tokopedia, Total Pendapatan telah memperhitungkan diskon dan refund. Nominal refund bersifat informasi dan tidak dikurangkan lagi dari dana neto. Komponen voucher, ongkir, dan biaya mengikuti rincian masing-masing marketplace. Shopee MY dan SG memisahkan pembatalan dari pendapatan, refund, serta biaya normal; arus dana pembatalan masuk penyesuaian neto.</p>
      <p>Transaksi yang belum cair atau belum cocok dengan syarat pelaporan tidak ditambahkan sebagai dana diterima. MYR dan SGD tetap ditampilkan dalam mata uang asli. Dana net IDR berasal dari Balance Shopee Flexi yang cocok dengan nomor pesanan. Ekuivalen rupiah komponen dihitung dari kurs efektif setiap pesanan dengan dana net nonnol; komponen tanpa kurs tidak dimasukkan.</p>
    </section>
    </>}

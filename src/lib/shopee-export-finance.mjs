@@ -3,7 +3,7 @@
 export const foreignFinanceCtes=`
  export_income AS (
   SELECT e.channel_code,e.order_no,
-    (e.channel_code='SHOPEE_MY' AND COALESCE(o.source_status,'')='Cancelled') is_cancelled,
+    (e.channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND COALESCE(o.source_status,'')='Cancelled') is_cancelled,
     SUM(e.released_net_amount) net,SUM(e.gross_income_amount) gross,
     SUM(e.refund_adjustment_amount) refunds,SUM(e.platform_fees_amount) fees,
     SUM(COALESCE((e.raw_details->>'shipping_net')::numeric,0)) shipping
@@ -75,7 +75,7 @@ export function convertedFinance(row={}){
    compensationNative:row.compensation_native??null,deductionNative:row.deduction_native??null,compensationIdr:row.compensation_idr??null,deductionIdr:row.deduction_idr??null,
    zeroGross:row.cancelled_zero_gross??null,zeroRefunds:row.cancelled_zero_refunds??null},
   convertedComponents:{gross:row.gross_idr??null,refunds:row.refunds_idr??null,fees:row.fees_idr??null,
-   shipping:row.shipping_idr??null,admin:row.admin_idr??null,adjustment:row.channel_code==='SHOPEE_MY'?(row.adjustment_idr??null):null,net:row.converted_idr??null}};
+   shipping:row.shipping_idr??null,admin:row.admin_idr??null,adjustment:['SHOPEE_MY','SHOPEE_SG'].includes(row.channel_code)?(row.adjustment_idr??null):null,net:row.converted_idr??null}};
 }
 export function combineFinanceIdr(channels=[]){
  const keys=['gross','refunds','fees','adjustment','net'];
