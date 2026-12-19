@@ -1,4 +1,5 @@
 'use client';
+import {combineFinanceIdr} from '../lib/shopee-export-finance.mjs';
 import {useEffect,useMemo,useState} from 'react';
 import ShopeeIdFinance from './shopee-id-finance.jsx';
 import ShopeeMyFinance from './shopee-my-finance.jsx';
@@ -16,7 +17,7 @@ const OPTIONS=[
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 function money(n,currency){
  if(n==null)return '—';
- try{return new Intl.NumberFormat('id-ID',{style:'currency',currency:currency||'IDR',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(n));}
+ try{return new Intl.NumberFormat('id-ID',{style:'currency',currency:currency||'IDR',minimumFractionDigits:0,maximumFractionDigits:currency==='IDR'?0:2}).format(Number(n));}
  catch{return String(n);}
 }
 function Metric({label,value,sub,net=false}){
@@ -33,7 +34,7 @@ const descriptions={
  gross:'Subtotal produk Shopee + Total Pendapatan TikTok–Tokopedia sesuai Income.',
  refunds:'Informasi refund dari sumber; bukan potongan ulang pada dana neto.',
  fees:'Biaya marketplace sesuai sumber Income / Settlement.',
- adjustment:'Penyesuaian terverifikasi pada bulan pesanan asal.',
+ adjustment:'Penyesuaian terverifikasi, termasuk net kompensasi/potongan pembatalan Shopee MY.',
  net:'Jumlah dana neto aktual dari file Income / Settlement.'
 };
 function CurrencySummary({group,loading,error}){
@@ -84,6 +85,7 @@ export default function MarketplaceFinance(){
  const missing=foreignRows.reduce((sum,c)=>sum+Number(c.missingConversion||0),0);
  const combined=idrRows.reduce((sum,c)=>sum+Number(c.net||0),0)+converted;
  const hasCombined=idrRows.length>0||foreignRows.some(c=>c.convertedIdr!=null);
+ const consolidated=useMemo(()=>combineFinanceIdr(shown),[shown]);
  return <div className="mf-page">
    <div className="mf-heading">
      <div><p className="mf-kicker">FINANCE / MARKETPLACE</p><h1>Marketplace Finance</h1>
@@ -119,10 +121,16 @@ export default function MarketplaceFinance(){
      <div><span>Baris pencairan tercatat</span><strong>{loading?'Memuat...':error?'—':fmt(totalEntries)}</strong></div>
    </div>
    <div className="mf-section-title"><div><h2>Ringkasan Keuangan {channel==='ALL'?'Semua Marketplace':''}</h2>
-    <p>Penjumlahan berdasarkan mata uang asli. Dana diterima mengikuti nilai neto sumber, bukan master pesanan.</p></div></div>
-   {!loading&&!error&&data&&(channel==='ALL'||channel==='SHOPEE_SG')&&<div className="mf-metrics mf-all-metrics">
-    <Metric label={channel==='ALL'?'Dana Diterima Semua Marketplace (IDR)':'Dana Diterima Shopee SG (IDR)'} value={hasCombined?money(combined,'IDR'):'—'} sub={missing?fmt(missing)+' pesanan belum memiliki konversi; total sementara.':'Nilai rupiah terverifikasi dari Income IDR dan Balance Konversi.'} net/>
-    {channel==='ALL'&&<Metric label="Konversi Shopee Luar Negeri" value={foreignRows.some(c=>c.convertedIdr!=null)?money(converted,'IDR'):'—'} sub="Jumlah aktual rupiah dari MY dan SG, sudah termasuk total di atas."/>}
+    <p>{channel==='ALL'?'Ringkasan rupiah gabungan berdasarkan Income dan Balance Shopee Flexi. Nilai mata uang asli tetap tersedia di bawah.':'Dana diterima mengikuti nilai neto sumber, bukan master pesanan.'}</p></div></div>
+   {!loading&&!error&&data&&channel==='ALL'&&<section className="mf-currency-summary" aria-label="Ringkasan gabungan rupiah">
+    <div className="mf-section-title"><div><h2>Semua Marketplace (IDR)</h2>
+     <p>{consolidated.missingComponentRates?fmt(consolidated.missingComponentRates)+' pesanan luar negeri tanpa kurs efektif per komponen. Komponen rupiah hanya mencakup data yang dapat dikonversi.':'Komponen luar negeri menggunakan kurs efektif per pesanan.'} {consolidated.unavailableChannels?fmt(consolidated.unavailableChannels)+' channel belum memiliki data pencairan.':''}</p></div></div>
+    <div className="mf-metrics mf-all-metrics">
+     {financeColumns.map(([label,key])=><Metric key={key} label={label} net={key==='net'} value={money(consolidated[key],'IDR')} sub={key==='net'?(missing?fmt(missing)+' pesanan belum cocok Balance; total sementara.':'Dana net aktual IDR + Balance Flexi.'):key==='fees'?'Biaya marketplace termasuk ongkir neto.':'Nilai IDR dan ekuivalen pesanan dengan kurs efektif.'}/>)}
+    </div>
+   </section>}
+   {!loading&&!error&&data&&channel==='SHOPEE_SG'&&<div className="mf-metrics mf-all-metrics">
+    <Metric label="Dana Diterima Shopee SG (IDR)" value={hasCombined?money(combined,'IDR'):'—'} sub={missing?fmt(missing)+' pesanan belum memiliki konversi; total sementara.':'Nilai rupiah terverifikasi dari Balance Flexi.'} net/>
    </div>}
    {summaries.map(group=><CurrencySummary key={group.currency} group={group} loading={loading} error={error}/>)}
    {!loading&&!error&&emptyGroups.length>0&&<p className="mf-missing-currency">{emptyGroups.map(group=>currencyName(group.currency)).join(' dan ')}: belum ada data pencairan untuk periode ini. Tidak dimasukkan ke total rupiah.</p>}
@@ -139,7 +147,7 @@ export default function MarketplaceFinance(){
            :shown.length===0?<tr><td colSpan={10} className="mf-center">Tidak ada marketplace tersedia.</td></tr>
            :shown.map(item=><tr key={item.code}><td><b>{item.name}</b><small>{sourceName(item.source)}</small></td>
             <td>{item.currency}</td><td>{fmt(item.orders)}</td><td>{fmt(item.settlementEntries)}</td>
-            {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{hasIncome(item)?money(item[key],item.currency):'—'}{key==='net'&&item.currency!=='IDR'&&item.convertedIdr!=null&&<small>{money(item.convertedIdr,'IDR')} · terverifikasi</small>}</td>)}
+            {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{hasIncome(item)?money(item[key],item.currency):'—'}{item.currency!=='IDR'&&item.convertedComponents?.[key]!=null&&<small>{money(item.convertedComponents[key],'IDR')} · {key==='net'?'aktual':'ekuivalen'}</small>}</td>)}
             <td><span className={'mf-status '+(hasIncome(item)?'mf-ready':'mf-waiting')}>{hasIncome(item)?'Ada data pencairan':'Menunggu impor pencairan'}</span></td></tr>)}
          </tbody>
          {!loading&&!error&&groups.length>0&&<tfoot>{groups.map(group=><tr key={group.currency}>
@@ -153,8 +161,8 @@ export default function MarketplaceFinance(){
    </section>
    <section className="mf-next">
      <h2>Dasar penghitungan</h2>
-     <p>Untuk Shopee ID, pendapatan mengikuti subtotal produk bruto. Untuk TikTok–Tokopedia, Total Pendapatan telah memperhitungkan diskon dan refund. Nominal refund bersifat informasi dan tidak dikurangkan lagi dari dana neto. Komponen voucher, ongkir, dan biaya mengikuti rincian masing-masing marketplace.</p>
-     <p>Transaksi yang belum cair atau belum cocok dengan syarat pelaporan tidak ditambahkan sebagai dana diterima. MYR dan SGD tetap ditampilkan dalam mata uang asli; nilai IDR hanya berasal dari transaksi Balance Konversi yang cocok dengan nomor pesanan.</p>
+     <p>Untuk Shopee ID, pendapatan mengikuti subtotal produk bruto. Untuk TikTok–Tokopedia, Total Pendapatan telah memperhitungkan diskon dan refund. Nominal refund bersifat informasi dan tidak dikurangkan lagi dari dana neto. Komponen voucher, ongkir, dan biaya mengikuti rincian masing-masing marketplace. Shopee MY memisahkan pembatalan dari pendapatan, refund, serta biaya normal; arus dana pembatalan masuk penyesuaian neto.</p>
+     <p>Transaksi yang belum cair atau belum cocok dengan syarat pelaporan tidak ditambahkan sebagai dana diterima. MYR dan SGD tetap ditampilkan dalam mata uang asli. Dana net IDR berasal dari Balance Shopee Flexi yang cocok dengan nomor pesanan. Ekuivalen rupiah komponen dihitung dari kurs efektif setiap pesanan dengan dana net nonnol; komponen tanpa kurs tidak dimasukkan.</p>
    </section>
    </>}
  </div>;

@@ -242,3 +242,12 @@
 @media(max-width:600px){.sf-shopee-id .si-panel{padding:10px}.sf-shopee-id .si-toggle{padding:12px;gap:8px}}
 
 .sf-shopee-id .sf-component-section .sf-receipt .sf-negative{color:var(--v-red)}
+
+/* MY dual-currency cards follow the same parent-card grid as Shopee ID. */
+.sf-my-summary .sf-card{text-align:left}
+.sf-my-summary .sf-card>.sf-my-idr{font-size:15px;font-weight:750;color:var(--v-soft);min-height:0;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sf-my-summary .sf-card.sf-net>.sf-my-idr{font-size:clamp(16px,1.65vw,23px);color:var(--v-text)}
+.sf-my-fx-note{font-size:12px;line-height:1.6;color:var(--v-muted);margin:0 0 18px;padding:12px 15px;border:1px solid var(--v-line);border-radius:9px;background:var(--v-panel)}
+.sf-my-receipt-idr{display:block;font-size:11px;font-weight:600;color:var(--v-muted);line-height:1.5;margin-top:3px}
+
+@media(min-width:1251px){.sf-my-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}

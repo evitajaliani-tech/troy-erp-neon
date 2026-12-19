@@ -1,3 +1,4 @@
+import {foreignFinanceCtes,convertedFinance} from '../../../../lib/shopee-export-finance.mjs';
 import {getPool} from '../../../../lib/db.js';
 import {assertAdmin} from '../../../../lib/guards.js';
 
@@ -31,6 +32,7 @@ const base=`
      COALESCE(t.returned_units,0) returned_units,COALESCE(t.approved_rows,0) approved_rows,
      COALESCE(i.entries,0) entries,i.gross,i.refunds,i.fees,i.shipping,i.net,
      CASE WHEN i.entries>0 THEN c.converted_idr END AS converted_idr,
+     CASE WHEN o.source_status='Cancelled' AND i.entries>0 THEN CASE WHEN i.net>0 OR (i.net=0 AND c.converted_idr>0) THEN 'cancel_positive' WHEN i.net<0 OR (i.net=0 AND c.converted_idr<0) THEN 'cancel_negative' ELSE 'cancel_zero' END END AS finance_kind,
      CASE WHEN o.source_status='SOURCE_MISSING' THEN 'missing_master'
        WHEN o.source_status='Cancelled' THEN 'cancelled'
        WHEN COALESCE(t.returned_units,0)>0 OR COALESCE(t.approved_rows,0)>0 THEN 'return_refund'
@@ -56,29 +58,34 @@ const summarySql=base+`
    SUM(entries)::int entries,COALESCE(SUM(gross),0) gross,
    COALESCE(SUM(refunds),0) refunds,COALESCE(SUM(fees),0) fees,
    COALESCE(SUM(shipping),0) shipping,COALESCE(SUM(net),0) net,
-   SUM(converted_idr) converted_idr,COUNT(*) FILTER (WHERE converted_idr IS NOT NULL)::int converted_orders,
+   CASE WHEN SUM(entries)>0 AND COUNT(*) FILTER (WHERE entries>0 AND (net<>0 OR converted_idr<>0))=0 THEN 0 ELSE SUM(converted_idr) END converted_idr,COUNT(*) FILTER (WHERE converted_idr IS NOT NULL)::int converted_orders,
    COUNT(*) FILTER (WHERE entries>0 AND net<>0 AND converted_idr IS NULL)::int missing_conversion
  FROM data GROUP BY category ORDER BY category`;
 const detailSql=base+`
  SELECT order_no,source_status,source_substatus,cancellation_reason,
    created_at,last_released_at,item_rows,units,returned_units,initial_total,discounted_total,entries,
-   gross,refunds,fees,shipping,net,converted_idr,category
- FROM data WHERE ($3::text='all' OR category=$3)
+   gross,refunds,fees,shipping,net,CASE WHEN finance_kind='cancel_zero' THEN 0 ELSE converted_idr END AS converted_idr,category,finance_kind
+ FROM data WHERE ($3::text='all' OR category=$3 OR finance_kind=$3)
    AND ($5::text='' OR order_no ILIKE '%'||$5||'%' OR cancellation_reason ILIKE '%'||$5||'%')
  ORDER BY created_at DESC,order_no DESC LIMIT $6::int OFFSET $4::int`;
 const countSql=base+` SELECT COUNT(*)::int total FROM data
- WHERE ($3::text='all' OR category=$3)
+ WHERE ($3::text='all' OR category=$3 OR finance_kind=$3)
    AND ($4::text='' OR order_no ILIKE '%'||$4||'%' OR cancellation_reason ILIKE '%'||$4||'%')`;
 const componentSql=`
- SELECT component.key label,SUM((component.value #>> '{}')::numeric) amount
+ WITH ${foreignFinanceCtes}
+ SELECT component.key label,SUM((component.value #>> '{}')::numeric) amount,
+   SUM((component.value #>> '{}')::numeric*r.rate) amount_idr
  FROM erp.marketplace_settlement_entries e
  JOIN erp.marketplace_orders o ON o.channel_code=e.channel_code AND o.order_no=e.order_no
+ LEFT JOIN export_rates r ON r.channel_code=e.channel_code AND r.order_no=e.order_no
  CROSS JOIN LATERAL jsonb_each(e.raw_details->'components') component
  WHERE e.channel_code='SHOPEE_MY' AND o.source_order_created_at >= $1::timestamp
    AND o.source_order_created_at < $2::timestamp
+   AND NOT r.is_cancelled
    AND component.key = ANY($3::text[])
    AND jsonb_typeof(component.value)='number'
  GROUP BY component.key ORDER BY component.key`;
+const fxSql=`WITH ${foreignFinanceCtes} SELECT * FROM export_fx WHERE channel_code='SHOPEE_MY'`;
 const components=['Harga Asli Produk','Your Seller product promotion','Jumlah Pengembalian Dana ke Pembeli',
  'Diskon Produk dari Shopee','Voucher disponsor oleh Penjual','Voucher co-fund disponsor oleh Penjual',
  'Cashback Koin disponsori Penjual','Cashback Koin Co-fund disponsori Penjual',
@@ -99,7 +106,7 @@ const incomeDetailSql=`
    released_net_amount,raw_details
  FROM erp.marketplace_settlement_entries
  WHERE channel_code='SHOPEE_MY' AND order_no=$1 ORDER BY released_at`;
-const allowed=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master']);
+const allowed=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master','cancel_zero','cancel_positive','cancel_negative']);
 export async function GET(request){
  const admin=await assertAdmin();if(admin.error)return admin.error;
  const p=new URL(request.url).searchParams,year=Number(p.get('year')),month=Number(p.get('month'));
@@ -117,16 +124,17 @@ export async function GET(request){
    const no=String(p.get('orderNo')).trim();
    if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});
    const [items,income,order,conversion]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no]),pool.query(orderHeaderSql,[no]),pool.query("SELECT SUM(amount_idr) AS converted_idr FROM erp.shopee_export_balance_conversions WHERE channel_code='SHOPEE_MY' AND order_no=$1",[no])]);
-   return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows,income:income.rows,converted_idr:income.rows.length?conversion.rows[0]?.converted_idr:null},{headers:{'Cache-Control':'private, no-store'}});
+   return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows,income:income.rows,converted_idr:income.rows.length?(conversion.rows[0]?.converted_idr??(order.rows[0]?.source_status==='Cancelled'&&income.rows.reduce((total,r)=>total+Math.round(Number(r.released_net_amount)*100),0)===0?0:null)):null},{headers:{'Cache-Control':'private, no-store'}});
   }
-  const [summary,details,count,componentRows]=await Promise.all([
+  const [summary,details,count,componentRows,fx]=await Promise.all([
    pool.query(summarySql,[start,end]),
    pool.query(detailSql,[start,end,category,(page-1)*pageSize,search,pageSize]),
    pool.query(countSql,[start,end,category,search]),
-   pool.query(componentSql,[start,end,components])
+   pool.query(componentSql,[start,end,components]),
+   pool.query(fxSql,[start,end])
   ]);
   return Response.json({currency:'MYR',period:start.slice(0,7),summary:summary.rows,
-   components:componentRows.rows,orders:details.rows,total:count.rows[0]?.total||0,page,pageSize},
+   components:componentRows.rows,conversion:convertedFinance(fx.rows[0]),orders:details.rows,total:count.rows[0]?.total||0,page,pageSize},
    {headers:{'Cache-Control':'private, no-store'}});
  }catch(error){
   console.error('shopee-my finance',error?.code||error?.message);
