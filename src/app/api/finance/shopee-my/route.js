@@ -10,7 +10,7 @@ const base=`
    SELECT order_no,COUNT(*)::int item_rows,SUM(quantity)::int units,
      SUM(returned_quantity)::int returned_units,
      SUM(COALESCE(NULLIF(raw_details->>'Original Price','')::numeric,0)*quantity) initial_total,
-     MAX(NULLIF(raw_details->>'Total Amount','')::numeric) discounted_total,
+     SUM(NULLIF(raw_details->>'Product Subtotal','')::numeric) discounted_total,
      COUNT(*) FILTER (WHERE lower(coalesce(return_status,'')) LIKE '%approved%')::int approved_rows
    FROM erp.shopee_my_order_items GROUP BY order_no
  ), income AS (
@@ -87,6 +87,7 @@ const components=['Harga Asli Produk','Your Seller product promotion','Jumlah Pe
 const orderDetailSql=`
  SELECT source_row_no,quantity,returned_quantity,return_status,raw_details
  FROM erp.shopee_my_order_items WHERE order_no=$1 ORDER BY source_row_no`;
+const orderHeaderSql=`SELECT source_status,cancellation_reason FROM erp.marketplace_orders WHERE channel_code='SHOPEE_MY' AND order_no=$1`;
 const incomeDetailSql=`
  SELECT released_at,gross_income_amount,refund_adjustment_amount,platform_fees_amount,
    released_net_amount,raw_details
@@ -109,8 +110,8 @@ export async function GET(request){
   if(p.get('orderNo')){
    const no=String(p.get('orderNo')).trim();
    if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});
-   const [items,income]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no])]);
-   return Response.json({orderNo:no,items:items.rows,income:income.rows},{headers:{'Cache-Control':'private, no-store'}});
+   const [items,income,order]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no]),pool.query(orderHeaderSql,[no])]);
+   return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows,income:income.rows},{headers:{'Cache-Control':'private, no-store'}});
   }
   const [summary,details,count,componentRows]=await Promise.all([
    pool.query(summarySql,[start,end]),
