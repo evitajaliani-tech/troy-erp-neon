@@ -48,6 +48,72 @@ export function ShopeeMyOrderDetail({orderNo,year,month}){
   </div></div>)}
  </div>;
 }
+function MyOrderPanel({year,month,mode,refresh}){
+ const [input,setInput]=useState(''),[search,setSearch]=useState(''),[page,setPage]=useState(1),[expanded,setExpanded]=useState(null);
+ const [data,setData]=useState(null),[busy,setBusy]=useState(true),[error,setError]=useState('');
+ useEffect(()=>{
+  const controller=new AbortController();setBusy(true);setError('');setExpanded(null);
+  const q=new URLSearchParams({year:String(year),month:String(month),category:mode,kind:'breakdown',page:String(page),pageSize:'25',search});
+  fetch('/api/finance/shopee-my?'+q,{cache:'no-store',signal:controller.signal})
+   .then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Rincian gagal dimuat.');return body;})
+   .then(body=>{if(!controller.signal.aborted)setData(body)})
+   .catch(e=>{if(!controller.signal.aborted)setError(e.message)})
+   .finally(()=>{if(!controller.signal.aborted)setBusy(false)});
+  return()=>controller.abort();
+ },[year,month,mode,page,search,refresh]);
+ const total=Number(data?.total||0);
+ return <div className="si-panel">
+  <p>{mode==='adjustment_orders'?'Pesanan batal dengan arus dana kompensasi atau potongan. Nominal IDR mengikuti Balance Flexi.':mode==='paid_orders'?'Pesanan unik dengan catatan Income, termasuk dana net RM0.':'Status mengikuti master Shopee MY. Tanda — berarti data belum tersedia.'}</p>
+  <form className="sf-search" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(input.trim());setExpanded(null)}}>
+   <label htmlFor="my-breakdown-search">Nomor pesanan / alasan batal</label>
+   <div><input id="my-breakdown-search" value={input} onChange={e=>setInput(e.target.value)} maxLength={80} placeholder="Cari nomor pesanan Shopee MY"/><button type="submit">Cari</button></div>
+  </form>
+  {busy&&<p role="status">Memuat rincian pesanan...</p>}
+  {error&&<p role="alert" className="mf-error">{error}</p>}
+  {!busy&&!error&&data&&<>
+   <div className="sf-table-scroll"><table className="sf-table si-orders">
+    <thead><tr>{['Nomor pesanan','Tanggal pesanan','Status Master','Status finansial / alasan batal','Baris Income','Dana neto (MYR)','Dana neto (IDR)','Detail'].map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+    <tbody>{data.orders.flatMap(row=>[
+     <tr key={row.order_no}><td className="sf-order-no">{row.order_no}</td><td>{myDate(row.created_at)}</td><td>{row.source_status==='SOURCE_MISSING'?'Master belum tersedia':row.source_status}</td>
+      <td>{FINANCE_CATEGORIES[row.finance_kind]||MY_CATEGORIES[row.category]||'—'}{row.cancellation_reason&&<small style={{display:'block'}}>{row.cancellation_reason}</small>}</td>
+      <td>{myNumber(row.entries)}</td><td className="sf-num"><Num value={row.net}/></td><td className="sf-num"><IdrNum value={row.converted_idr}/></td>
+      <td><button type="button" className="sf-detail-button" aria-expanded={expanded===row.order_no} onClick={()=>setExpanded(x=>x===row.order_no?null:row.order_no)}>{expanded===row.order_no?'Tutup':'Lihat transaksi'}</button></td></tr>,
+      ...(expanded===row.order_no?[<tr key={row.order_no+'-detail'}><td colSpan={8}><ShopeeMyOrderDetail orderNo={row.order_no} year={year} month={month}/></td></tr>]:[])
+    ])}{!total&&<tr><td colSpan={8} className="sf-empty">Tidak ada pesanan yang cocok.</td></tr>}</tbody>
+   </table></div>
+   <div className="sf-pagination"><span>{total?myNumber((page-1)*25+1)+'–'+myNumber(Math.min(total,page*25)):'0'} dari {myNumber(total)} pesanan</span>
+    <div><button type="button" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Sebelumnya</button><button type="button" disabled={page*25>=total} onClick={()=>setPage(p=>p+1)}>Berikutnya</button></div>
+   </div>
+  </>}
+ </div>;
+}
+function MyOrderBreakdown({year,month,refresh,summary}){
+ const [active,setActive]=useState(null);
+ const sum=key=>(summary||[]).reduce((n,r)=>n+Number(r[key]||0),0);
+ const count=key=>Number((summary||[]).find(r=>r.category===key)?.orders||0);
+ const sections=[
+  ['master','Pesanan di master',sum('master_orders')],
+  ['completed_master','Pesanan Selesai',sum('master_completed')],
+  ['cancelled','Pesanan Batal',count('cancelled')],
+  ['return_refund','Retur / Refund (status master)',count('return_refund')],
+  ['paid_orders','Pesanan dengan Pencairan',sum('paid_orders')],
+  ['adjustment_orders','Pesanan dengan Penyesuaian',sum('adjustment_orders')],
+  ['awaiting_income','Selesai, belum cair',count('awaiting_income')],
+  ['in_progress','Dalam proses',count('in_progress')],
+  ['missing_master','Master belum tersedia',count('missing_master')]
+ ];
+ return <section className="sf-section si-breakdown" aria-label="Rincian Pesanan">
+  <div className="sf-section-head"><div><h3>Rincian Pesanan</h3><p>Pilih kategori untuk melihat nomor pesanan. Status master, pencairan, dan penyesuaian dapat mencakup pesanan yang sama; jumlah kategori tidak dijumlahkan.</p></div>
+   <Link href="/sales/marketplace-orders/shopee-my">Buka daftar pesanan →</Link></div>
+  {sections.map(([key,label,total])=><div className="si-item" key={key}>
+   <button type="button" className="si-toggle" aria-expanded={active===key} aria-controls={'my-order-panel-'+key} onClick={()=>setActive(old=>old===key?null:key)}>
+    <span>{label}</span><strong>{summary?myNumber(total):'—'}</strong><span aria-hidden="true">{active===key?'−':'+'}</span>
+   </button>
+   <div id={'my-order-panel-'+key} hidden={active!==key}>{active===key&&<MyOrderPanel key={year+'-'+month+'-'+key} year={year} month={month} mode={key} refresh={refresh}/>}</div>
+  </div>)}
+ </section>;
+}
+
 export default function ShopeeMyFinance({year,month,refresh=0}){
  const [category,setCategory]=useState('all'),[page,setPage]=useState(1),[searchInput,setSearchInput]=useState(''),[search,setSearch]=useState('');
  const [data,setData]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
@@ -92,12 +158,7 @@ export default function ShopeeMyFinance({year,month,refresh=0}){
    <div className="sf-card sf-net"><span>Dana Diterima (Net)</span><strong><Num value={data?totals.net:null}/></strong><span className="sf-my-idr"><IdrNum value={conversion.convertedIdr}/></span><small>{netConversionNote}</small></div>
   </div>
   {data&&<div className="sf-my-fx-note"><b>Konversi komponen:</b> {conversionNote} {coverageNote} Komponen pesanan batal dipisahkan dari pendapatan/refund dan biaya normal. Pembatalan net RM0 tidak membutuhkan konversi. Nilai kompensasi/potongan dan dana net IDR mengikuti nominal aktual Balance Flexi.</div>}
-  <section className="sf-section"><div className="sf-section-head"><div><h3>Rincian Status Pesanan Shopee MY</h3><p>Ringkasan status master. Rincian finansial pembatalan dapat ditelusuri melalui ketiga kartu pembatalan di atas.</p></div>
-   <Link href="/sales/marketplace-orders/shopee-my">Buka daftar pesanan →</Link></div>
-   <div className="sf-table-scroll"><table className="sf-table"><thead><tr><th>Status</th><th>Pesanan</th><th>Unit</th><th>Baris pencairan</th><th>Dana Net (MYR)</th><th>Dana Net (IDR)</th></tr></thead><tbody>
-    {(data?.summary||[]).map(r=><tr key={r.category}><td><button className="sf-link-button" onClick={()=>selectCategory(r.category)}>{MY_CATEGORIES[r.category]||r.category}</button></td><td>{myNumber(r.orders)}</td><td>{myNumber(r.units)}</td><td>{myNumber(r.entries)}</td><td className="sf-num"><Num value={r.net}/></td><td className="sf-num"><IdrNum value={r.converted_idr}/></td></tr>)}
-   </tbody></table></div>
-  </section>
+  <MyOrderBreakdown key={year+'-'+month} year={year} month={month} refresh={refresh} summary={data?.summary}/>
   <section id="my-components" className="sf-section sf-component-section"><div className="sf-section-head"><div><h3>Komponen Keuangan Khusus Shopee MY</h3><p>Klik +/− untuk membuka rincian setiap komponen. Angka negatif ditampilkan merah.</p></div>
    <button type="button" className="sf-receipt-master-toggle" onClick={()=>setShowReceipt(x=>!x)} aria-expanded={showReceipt}>{showReceipt?'Hide rincian':'Tampilkan rincian'}</button></div>
    {showReceipt&&<div className="sf-receipt"><div className="sf-receipt-content">

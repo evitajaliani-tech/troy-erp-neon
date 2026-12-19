@@ -50,6 +50,10 @@ const base=`
 `;
 const summarySql=base+`
  SELECT category,COUNT(*)::int orders,SUM(item_rows)::int item_rows,
+   COUNT(*) FILTER (WHERE source_status<>'SOURCE_MISSING')::int master_orders,
+   COUNT(*) FILTER (WHERE source_status='Completed')::int master_completed,
+   COUNT(*) FILTER (WHERE entries>0)::int paid_orders,
+   COUNT(*) FILTER (WHERE finance_kind IN ('cancel_positive','cancel_negative'))::int adjustment_orders,
    SUM(units)::int units,SUM(returned_units)::int returned_units,
    SUM(CASE WHEN category='return_refund' AND units>0 AND returned_units>=units THEN returned_units ELSE 0 END)::int return_full_units,
    SUM(CASE WHEN category='return_refund' AND returned_units>0 AND returned_units<units THEN returned_units ELSE 0 END)::int return_partial_units,
@@ -65,11 +69,11 @@ const detailSql=base+`
  SELECT order_no,source_status,source_substatus,cancellation_reason,
    created_at,last_released_at,item_rows,units,returned_units,initial_total,discounted_total,entries,
    gross,refunds,fees,shipping,net,CASE WHEN finance_kind='cancel_zero' THEN 0 ELSE converted_idr END AS converted_idr,category,finance_kind
- FROM data WHERE ($3::text='all' OR category=$3 OR finance_kind=$3)
+ FROM data WHERE ($3::text='all' OR category=$3 OR finance_kind=$3 OR ($3='master' AND source_status<>'SOURCE_MISSING') OR ($3='completed_master' AND source_status='Completed') OR ($3='paid_orders' AND entries>0) OR ($3='adjustment_orders' AND finance_kind IN ('cancel_positive','cancel_negative')))
    AND ($5::text='' OR order_no ILIKE '%'||$5||'%' OR cancellation_reason ILIKE '%'||$5||'%')
  ORDER BY created_at DESC,order_no DESC LIMIT $6::int OFFSET $4::int`;
 const countSql=base+` SELECT COUNT(*)::int total FROM data
- WHERE ($3::text='all' OR category=$3 OR finance_kind=$3)
+ WHERE ($3::text='all' OR category=$3 OR finance_kind=$3 OR ($3='master' AND source_status<>'SOURCE_MISSING') OR ($3='completed_master' AND source_status='Completed') OR ($3='paid_orders' AND entries>0) OR ($3='adjustment_orders' AND finance_kind IN ('cancel_positive','cancel_negative')))
    AND ($4::text='' OR order_no ILIKE '%'||$4||'%' OR cancellation_reason ILIKE '%'||$4||'%')`;
 const componentSql=`
  WITH ${foreignFinanceCtes}
@@ -106,7 +110,7 @@ const incomeDetailSql=`
    released_net_amount,raw_details
  FROM erp.marketplace_settlement_entries
  WHERE channel_code='SHOPEE_MY' AND order_no=$1 ORDER BY released_at`;
-const allowed=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master','cancel_zero','cancel_positive','cancel_negative']);
+const allowed=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master','cancel_zero','cancel_positive','cancel_negative','master','completed_master','paid_orders','adjustment_orders']);
 export async function GET(request){
  const admin=await assertAdmin();if(admin.error)return admin.error;
  const p=new URL(request.url).searchParams,year=Number(p.get('year')),month=Number(p.get('month'));
@@ -125,6 +129,11 @@ export async function GET(request){
    if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});
    const [items,income,order,conversion]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(incomeDetailSql,[no]),pool.query(orderHeaderSql,[no]),pool.query("SELECT SUM(amount_idr) AS converted_idr FROM erp.shopee_export_balance_conversions WHERE channel_code='SHOPEE_MY' AND order_no=$1",[no])]);
    return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows,income:income.rows,converted_idr:income.rows.length?(conversion.rows[0]?.converted_idr??(order.rows[0]?.source_status==='Cancelled'&&income.rows.reduce((total,r)=>total+Math.round(Number(r.released_net_amount)*100),0)===0?0:null)):null},{headers:{'Cache-Control':'private, no-store'}});
+  }
+  // The accordion requires only a paged order list, not the finance aggregates.
+  if(p.get('kind')==='breakdown'){
+   const [details,count]=await Promise.all([pool.query(detailSql,[start,end,category,(page-1)*pageSize,search,pageSize]),pool.query(countSql,[start,end,category,search])]);
+   return Response.json({orders:details.rows,total:count.rows[0]?.total||0,page,pageSize},{headers:{'Cache-Control':'private, no-store'}});
   }
   const [summary,details,count,componentRows,fx]=await Promise.all([
    pool.query(summarySql,[start,end]),
