@@ -29,6 +29,8 @@ export const foreignFinanceCtes=`
   SELECT channel_code,
    CASE WHEN COUNT(*) FILTER (WHERE net<>0 OR idr<>0)=0 THEN 0 ELSE SUM(idr) END converted_idr,
    COUNT(*) FILTER (WHERE idr IS NOT NULL) converted_orders,
+   COUNT(*) FILTER (WHERE net<>0) nonzero_orders,
+   COUNT(*) FILTER (WHERE net<>0 AND idr IS NOT NULL) matched_nonzero_orders,
    COUNT(*) FILTER (WHERE idr IS NULL AND net<>0) missing_conversion,
    COUNT(*) FILTER (WHERE NOT is_cancelled AND rate IS NOT NULL) rated_orders,
    COUNT(*) FILTER (WHERE NOT is_cancelled AND rate IS NULL AND (net<>0 OR gross<>0 OR refunds<>0 OR fees<>0 OR shipping<>0)) missing_component_rates,
@@ -68,6 +70,7 @@ export const foreignFinanceCtes=`
  )`;
 export function convertedFinance(row={}){
  return {convertedIdr:row.converted_idr??null,convertedOrders:Number(row.converted_orders||0),
+  nonzeroOrders:Number(row.nonzero_orders||0),matchedNonzeroOrders:Number(row.matched_nonzero_orders||0),
   missingConversion:Number(row.missing_conversion||0),ratedOrders:Number(row.rated_orders||0),
   missingComponentRates:Number(row.missing_component_rates||0),
   cancellation:{zeroOrders:Number(row.cancel_zero_orders||0),positiveOrders:Number(row.cancel_positive_orders||0),negativeOrders:Number(row.cancel_negative_orders||0),
