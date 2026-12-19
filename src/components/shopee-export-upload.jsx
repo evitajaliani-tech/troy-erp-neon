@@ -1,11 +1,17 @@
 'use client';
 import {useState} from 'react';
+import './shopee-export-upload.css';
+
+const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const money=n=>Number(n||0).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0});
+const channelName=r=>r.order_no?.startsWith('SG-')?'Shopee SG':'Shopee MY';
+const orderResult=r=>r.oldStatus==='—'||r.oldStatus==='SOURCE_MISSING'?'Baru':r.oldStatus===r.newStatus?'Status sama':'Update';
+
 export default function ShopeeExportUpload({kind='balance',onBusyChange}){
- const [file,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [file,setFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState(true);
  const balance=kind==='balance';
  async function run(mode){
-  if(!file)return;
+  if(!file||busy)return;
   setBusy(true);onBusyChange?.(true);setError('');
   try{
    const form=new FormData();form.set('file',file);form.set('kind',kind);form.set('mode',mode);
@@ -14,22 +20,43 @@ export default function ShopeeExportUpload({kind='balance',onBusyChange}){
   }catch(e){setError(e.message);if(mode==='preview')setResult(null);}
   finally{setBusy(false);onBusyChange?.(false);}
  }
- return <section className="sh-orders-layout" style={{padding:20,border:'1px solid #e2e8f0',borderRadius:12,background:'white'}}>
-  <h2>{balance?'Balance Konversi Shopee Luar Negeri':'Smart Import — Shopee Malaysia'}</h2>
-  <p>{balance?'Upload laporan saldo Shopee (IDR). Hanya penghasilan ekspor selesai MY/SG yang disimpan; saldo akhir dan informasi lain diabaikan.':'Upload file Order.all Shopee Malaysia. Pesanan lama dengan nomor yang sama diperbarui, termasuk status dan detail produk.'}</p>
-  <label>File Excel <input type="file" accept=".xlsx,.xls" disabled={busy} onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null);setError('');}}/></label>
-  <div style={{display:'flex',gap:12,marginTop:12,flexWrap:'wrap'}}>
-   <button className="erp-btn erp-btn-primary" disabled={!file||busy} onClick={()=>run('preview')}>{busy?'Memproses…':'Periksa File'}</button>
-   {result&&!result.imported&&<button className="erp-btn erp-btn-primary" disabled={busy} onClick={()=>run('import')}>Konfirmasi Import</button>}
+ const cards=result?(balance?[
+  ['Transaksi konversi',fmt(result.count)],['Pesanan cocok',fmt(result.matched)],['Menunggu pencocokan',fmt(result.orders-result.matched)],['Total konversi (IDR)',money(result.totalIdr)]
+ ]:[
+  ['Jumlah pesanan',fmt(result.count)],['Pesanan baru',fmt(result.newOrders)],['Perubahan status',fmt(result.changed)],['Baris produk',fmt(result.items)]
+ ]):[];
+ return <div className="sh-orders-layout"><section className="sh-smart-panel sh-export-panel">
+  <div className="sh-smart-top">
+   <div><strong>{balance?'Smart Import — Balance Konversi Shopee Luar Negeri':'Smart Import — Shopee Malaysia'}</strong><p>{balance?'Upload laporan saldo Shopee (IDR) untuk mencocokkan penghasilan pesanan Shopee MY dan SG.':'Pilih file Excel Order.all Shopee Malaysia. Pratinjau dan konfirmasi dilakukan sebelum memperbarui data pesanan.'}</p></div>
+   <button type="button" className="sh-button sh-outline" disabled={busy} onClick={()=>setOpen(v=>!v)} aria-expanded={open}>{open?'Tutup Panel':'Buka Smart Import'}</button>
   </div>
-  {error&&<p role="alert" style={{color:'#b91c1c'}}>{error}</p>}
-  {result&&<div aria-live="polite" style={{marginTop:20}}>
-   <h3>{result.imported?'Import berhasil':'Preview Smart Import'}</h3>
-   <p>{result.count.toLocaleString('id-ID')} {balance?'transaksi':'pesanan'} · {balance?result.matched+' pesanan cocok / '+result.orders+' unik · '+money(result.totalIdr):result.items+' baris produk · '+result.newOrders+' baru · '+result.changed+' perubahan status'}</p>
-   {balance&&<p>{result.ignored} baris diabaikan · {result.duplicates} duplikat dalam file · {result.orders-result.matched} menunggu pencocokan.</p>}
-   <div style={{overflowX:'auto'}}><table className="sh-data-table" style={{width:'100%',textAlign:'left'}}><thead><tr><th>No. Pesanan</th>{balance?<><th>Tanggal Transaksi</th><th>Jumlah (IDR)</th><th>Hasil</th></>:<><th>Status Lama</th><th>Status Excel</th><th>Baris</th></>}</tr></thead><tbody>
-    {result.examples.map((r,i)=><tr key={i}><td>{r.order_no}</td>{balance?<><td>{r.transaction_at}</td><td style={{color:r.amount_idr<0?'#b91c1c':undefined}}>{money(r.amount_idr)}</td><td>{r.match}</td></>:<><td>{r.oldStatus}</td><td>{r.newStatus}</td><td>{r.items}</td></>}</tr>)}
-   </tbody></table></div>
+  {open&&<div className="sh-smart-body">
+   <div className="sh-smart-inputs">
+    <input type="file" accept=".xlsx,.xls" disabled={busy} aria-label={balance?'Pilih file Excel Balance Konversi Shopee':'Pilih file Excel Shopee Malaysia'} onChange={e=>{setFile(e.target.files?.[0]||null);setResult(null);setError('');}}/>
+    <button type="button" className="sh-button sh-primary" disabled={!file||busy} onClick={()=>run('preview')}>{busy?'Memproses...':'Upload & Pratinjau'}</button>
+   </div>
+   {file&&<div className="sh-multipart-selected"><strong>1 file dipilih</strong><div><div>{file.name}</div></div></div>}
+   <div className="sh-smart-caption">{balance?'Hanya transaksi penghasilan ekspor MY/SG yang selesai disimpan. Saldo akhir dan informasi lain diabaikan.':'File tunggal didukung. Pesanan dengan nomor yang sama dapat diperbarui. Data utama hanya berubah setelah konfirmasi.'} Maksimal 4 MB per file.</div>
+   {busy&&<div role="status" className="sh-smart-phase">Memproses file Excel...</div>}
+   {error&&<div role="alert" className="sh-alert warning">{error}</div>}
+   {result&&<div className="sh-smart-preview" aria-live="polite">
+    <h3>{result.imported?'Ringkasan Hasil Import':'Pratinjau Smart Import (1 file)'}</h3>
+    <div className="sh-smart-cards">{cards.map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+    {balance&&<div className="sh-smart-note">{fmt(result.ignored)} baris diabaikan · {fmt(result.duplicates)} duplikat dalam file. {fmt(result.orders)} nomor pesanan unik.</div>}
+    {!balance&&result.changed>0&&<div className="sh-smart-conflict" role="status"><strong>{fmt(result.changed)} perubahan status terdeteksi.</strong> Periksa data Excel sebelum mengonfirmasi pembaruan.</div>}
+    {!!result.examples?.length&&<div className="sh-smart-examples"><strong>{balance?'Contoh pencocokan konversi':'Contoh status pesanan'}</strong>
+     <div className="sh-table-scroll"><table className="sh-data-table sh-export-table">
+      <thead><tr><th>Channel</th><th>Nomor Pesanan</th>{balance?<><th>Tanggal Transaksi</th><th>Jumlah (IDR)</th></>:<><th>Status Lama</th><th>Status Excel</th></>}<th>Hasil</th></tr></thead>
+      <tbody>{result.examples.map((r,i)=><tr key={r.order_no+'-'+i}><td><span className="sh-export-channel">{channelName(r)}</span></td><td className="sh-export-order">{r.order_no}</td>{balance?<><td>{r.transaction_at}</td><td className={'sh-export-amount'+(r.amount_idr<0?' sh-export-negative':'')}>{money(r.amount_idr)}</td><td><span className={'sh-export-result'+(r.match==='Cocok'?' is-ok':' is-waiting')}>{r.match}</span></td></>:<><td>{r.oldStatus}</td><td>{r.newStatus}</td><td><span className="sh-export-result">{orderResult(r)}</span></td></>}</tr>)}</tbody>
+     </table></div>
+     <div className="sh-smart-caption">Menampilkan {fmt(result.examples.length)} contoh.</div>
+    </div>}
+    {!result.imported&&<><div className="sh-smart-actions">
+      <button type="button" className="sh-button sh-outline" disabled={busy} onClick={()=>run('preview')}>Periksa Ulang</button>
+      <button type="button" className="sh-button sh-primary" disabled={busy} onClick={()=>run('import')}>Konfirmasi & Simpan</button>
+     </div><p className="sh-smart-caption">Data hanya disimpan setelah konfirmasi. Upload ulang tidak menggandakan data.</p></>}
+   </div>}
+   {result?.imported&&<div className="sh-smart-success" role="status"><strong>Smart Import berhasil disimpan.</strong><p>{balance?fmt(result.count)+' transaksi konversi, total '+money(result.totalIdr)+'.':fmt(result.count)+' pesanan dan '+fmt(result.items)+' baris produk disimpan.'}</p></div>}
   </div>}
- </section>;
+ </section></div>;
 }

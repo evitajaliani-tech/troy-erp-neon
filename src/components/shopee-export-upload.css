@@ -1,0 +1,19 @@
+/* Reuse the Shopee Smart Import panel, inputs, cards and theme tokens. */
+.sh-export-panel .sh-smart-cards strong{font-size:clamp(16px,2vw,24px);overflow-wrap:anywhere}
+.sh-export-panel .sh-export-table{width:100%;min-width:650px;table-layout:fixed;font-family:var(--v-sans)}
+.sh-export-panel .sh-export-table th{font-size:12px;padding:11px 12px!important;line-height:1.45}
+.sh-export-panel .sh-export-table td{font-size:12px;padding:10px 12px!important;line-height:1.5;overflow-wrap:anywhere}
+.sh-export-panel .sh-export-table th:nth-child(1){width:13%}
+.sh-export-panel .sh-export-table th:nth-child(2){width:25%}
+.sh-export-panel .sh-export-table th:nth-child(3){width:22%}
+.sh-export-panel .sh-export-table th:nth-child(4){width:22%}
+.sh-export-panel .sh-export-table th:nth-child(5){width:18%}
+.sh-export-channel{display:inline-flex;align-items:center;padding:5px 8px;background:var(--v-amber-bg);color:var(--v-amber);border:1px solid var(--v-amber-edge);border-radius:7px;font-size:11px;font-weight:700;white-space:nowrap}
+.sh-export-order{font-weight:700;font-variant-numeric:tabular-nums}
+.sh-export-amount{font-variant-numeric:tabular-nums}
+.sh-export-panel .sh-export-negative{color:var(--v-red)}
+.sh-export-result{font-size:11px;font-weight:700;color:var(--v-soft)}
+.sh-export-result.is-ok{color:var(--v-green)}
+.sh-export-result.is-waiting{color:var(--v-amber)}
+.sh-export-panel .sh-smart-examples .sh-smart-caption{margin-top:10px}
+@media(max-width:600px){.sh-export-panel .sh-smart-top{padding:14px}.sh-export-panel .sh-smart-preview{padding:12px}.sh-export-panel .sh-smart-actions button{flex:1}}
