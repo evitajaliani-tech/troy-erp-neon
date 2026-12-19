@@ -59,7 +59,7 @@ base AS (
  SELECT b.*,to_char(date_trunc('month',b.created_at),'YYYY-MM') period,
  (b.status='SELESAI' AND COALESCE(p.paid,false) AND NOT COALESCE(p.issue,false)
  AND NOT b.has_case AND NOT b.pending AND b.returned=0 AND b.outcome NOT IN ('BERHASIL','DALAM_PROSES','PERLU_VERIFIKASI')
- AND b.cancel_reason='' AND b.cancel_type='' AND lower(b.order_type) NOT ~ 'sample|sampel') normal,
+ AND b.cancel_reason='' AND b.cancel_type='' AND lower(b.order_type) !~ 'sample|sampel') normal,
  COALESCE(p.paid,false) paid
  FROM base b LEFT JOIN payouts p USING(channel_code,order_no)
 ), summary AS (
