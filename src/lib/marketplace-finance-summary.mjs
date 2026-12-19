@@ -34,3 +34,20 @@ export function buildTTMarketplaceFinance(row={},code,masterOrders=0){
   fees:settlementEntries?count(row.fees):null,adjustment:settlementEntries?count(row.adjustment):null,
   net:settlementEntries?count(row.net):null,source:'TT_TP_INCOME',refundIsInformational:true};
 }
+
+/** Group the single TikTok–Tokopedia seller center for presentation only.
+ * Keep source attribution and the original per-channel data untouched. */
+export function groupFinanceSellerCenters(channels=[]){
+ const tt=channels.filter(r=>['TIKTOK_ID','TOKOPEDIA'].includes(r.code));
+ if(!tt.length)return channels;
+ const active=tt.filter(hasIncome);
+ const sumKey=key=>tt.reduce((sum,r)=>sum+count(r[key]),0);
+ const amounts=Object.fromEntries(moneyKeys.map(key=>{
+  const values=active.map(r=>r[key]).filter(v=>v!=null&&Number.isFinite(Number(v)));
+  return [key,values.length?values.reduce((n,v)=>n+cents(v),0)/100:null];
+ }));
+ const combined={code:'TIKTOK_TOKOPEDIA',name:'TikTok & Tokopedia',currency:'IDR',
+  orders:sumKey('orders'),settlementEntries:sumKey('settlementEntries'),settledOrders:sumKey('settledOrders'),
+  ...amounts,source:'TT_TP_INCOME',refundIsInformational:true};
+ return [...channels.filter(r=>!['TIKTOK_ID','TOKOPEDIA'].includes(r.code)),combined];
+}

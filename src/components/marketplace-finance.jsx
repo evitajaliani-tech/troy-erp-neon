@@ -6,14 +6,12 @@ import ShopeeSgFinance from './shopee-sg-finance.jsx';
 import ShopeeMyFinance from './shopee-my-finance.jsx';
 import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
 import {initialMonth,orderYears,ORDER_MONTHS as MONTHS} from '../lib/finance-order-month.mjs';
-import {groupFinanceByCurrency,hasIncome} from '../lib/marketplace-finance-summary.mjs';
+import {groupFinanceByCurrency,hasIncome,groupFinanceSellerCenters} from '../lib/marketplace-finance-summary.mjs';
 
 const OPTIONS=[
  ['ALL','Semua marketplace'],
  ['SHOPEE_ID','Shopee Indonesia'],
  ['TIKTOK_TOKOPEDIA','TikTok & Tokopedia'],
- ['TIKTOK_ID','TikTok'],
- ['TOKOPEDIA','Tokopedia'],
  ['SHOPEE_MY','Shopee Malaysia'],
  ['SHOPEE_SG','Shopee Singapore']
 ];
@@ -74,9 +72,10 @@ export default function MarketplaceFinance({initialSelection={}}){
  },[year,month,refresh,channel]);
  const channels=data?.channels||[];
  const shown=useMemo(()=>channel==='ALL'?channels:channels.filter(c=>c.code===channel),[channels,channel]);
+ const sellerCenters=useMemo(()=>groupFinanceSellerCenters(shown),[shown]);
  const totalOrders=shown.reduce((sum,c)=>sum+c.orders,0);
  const totalEntries=shown.reduce((sum,c)=>sum+c.settlementEntries,0);
- const groups=useMemo(()=>groupFinanceByCurrency(shown),[shown]);
+ const groups=useMemo(()=>groupFinanceByCurrency(sellerCenters),[sellerCenters]);
  const visibleGroups=groups.filter(group=>group.currency==='IDR'||group.availableChannels>0||channel!=='ALL');
  const emptyGroups=groups.filter(group=>!visibleGroups.includes(group));
  const fallbackCurrency=channel==='SHOPEE_MY'?'MYR':channel==='SHOPEE_SG'?'SGD':'IDR';
@@ -148,7 +147,7 @@ export default function MarketplaceFinance({initialSelection={}}){
            {loading?<tr><td colSpan={10} className="mf-center">Mengambil data dari Neon...</td></tr>
            :error?<tr><td colSpan={10} className="mf-center">Data belum dapat ditampilkan.</td></tr>
            :shown.length===0?<tr><td colSpan={10} className="mf-center">Tidak ada marketplace tersedia.</td></tr>
-           :shown.map(item=><tr key={item.code}><td><b>{item.name}</b><small>{sourceName(item.source)}</small></td>
+           :sellerCenters.map(item=><tr key={item.code}><td><b>{item.name}</b><small>{sourceName(item.source)}</small></td>
             <td>{item.currency}</td><td>{fmt(item.orders)}</td><td>{fmt(item.settlementEntries)}</td>
             {financeColumns.map(([,key])=><td key={key} className={'mf-amount'+(key==='net'?' mf-net-cell':'')}>{hasIncome(item)?money(item[key],item.currency):'—'}{item.currency!=='IDR'&&item.convertedComponents?.[key]!=null&&<small>{money(item.convertedComponents[key],'IDR')} · {key==='net'?'aktual':'ekuivalen'}</small>}</td>)}
             <td><span className={'mf-status '+(hasIncome(item)?'mf-ready':'mf-waiting')}>{hasIncome(item)?'Ada data pencairan':'Menunggu impor pencairan'}</span></td></tr>)}

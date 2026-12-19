@@ -2,12 +2,13 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {combineFinanceIdr} from '../lib/shopee-export-finance.mjs';
+import {groupFinanceSellerCenters} from '../lib/marketplace-finance-summary.mjs';
 import {initialMonth,orderYears,ORDER_MONTHS as MONTHS} from '../lib/finance-order-month.mjs';
 
 const OPTIONS=[['ALL','Semua Marketplace'],['SHOPEE_ID','Shopee ID'],['TIKTOK_TOKOPEDIA','TikTok & Tokopedia'],['TIKTOK_ID','TikTok'],['TOKOPEDIA','Tokopedia'],['SHOPEE_MY','Shopee MY'],['SHOPEE_SG','Shopee SG']];
 const names=Object.fromEntries(OPTIONS);
 const codes=['SHOPEE_ID','TIKTOK_ID','TOKOPEDIA','SHOPEE_MY','SHOPEE_SG'];
-const colors={SHOPEE_ID:'#e77d47',TIKTOK_ID:'#a1a5b5',TOKOPEDIA:'#36b383',SHOPEE_MY:'#d1a06a',SHOPEE_SG:'#a68be6'};
+const colors={SHOPEE_ID:'#e77d47',TIKTOK_TOKOPEDIA:'#a1a5b5',SHOPEE_MY:'#d1a06a',SHOPEE_SG:'#a68be6'};
 const fmt=n=>Number(n||0).toLocaleString('id-ID');
 const value=n=>n!=null&&Number.isFinite(Number(n))?Number(n):null;
 const money=(n,c='IDR')=>value(n)==null?'—':new Intl.NumberFormat('id-ID',{style:'currency',currency:c,maximumFractionDigits:c==='IDR'?0:2,minimumFractionDigits:c==='IDR'?0:2}).format(Number(n));
@@ -98,7 +99,8 @@ export default function FinanceDashboard(){
  const previous=points.at(-2),current=points.at(-1);
  const delta=previous?.net>0&&current?.net!=null&&!previous.partial&&!current.partial?(current.net-previous.net)/previous.net*100:null;
  const incomplete=totals.missingConversion>0||totals.missingComponentRates>0||totals.unavailableChannels>0;
- const ranking=all.map(r=>({...r,net:idr(r,'net')}));
+ const sellerCenters=groupFinanceSellerCenters(all);
+ const ranking=sellerCenters.map(r=>({...r,net:idr(r,'net')}));
  return <div className="mf-page mf-dashboard">
  <div className="mf-heading"><div><p className="mf-kicker">FINANCE</p><h1>Dashboard Finance</h1><p>Ringkasan dana diterima dan performa pencairan berdasarkan bulan pesanan dibuat.</p></div></div>
  <section className="mf-toolbar mf-d-toolbar" aria-label="Filter Dashboard Finance">
@@ -116,7 +118,7 @@ export default function FinanceDashboard(){
  </div>
  <div className="mf-d-panels"><Trend points={points} selected={selectedPeriod} channel="ALL" loading={loading} error={data?.historyError||Boolean(error)}/><Ranking rows={ranking} loading={loading} month={MONTHS[month-1]}/></div>
  <div className="mf-d-panels"><Composition totals={totals} shown={shown} loading={loading}/><Validation channels={all} loading={loading}/></div>
- <DetailTable rows={shown} all={all} totals={totals} loading={loading} year={year} month={month}/>
+ <DetailTable rows={sellerCenters} all={all} totals={totals} loading={loading} year={year} month={month}/>
  <div className="mf-d-caption mf-d-ending">Basis periode: {periodLabel(selectedPeriod)} · Bulan Pesanan Dibuat. TikTok dan Tokopedia berasal dari satu seller center tetapi tidak dihitung dua kali.</div>
  </div>;
 }
