@@ -14,7 +14,6 @@ const money=(n,c='IDR')=>value(n)==null?'—':new Intl.NumberFormat('id-ID',{sty
 const short=n=>value(n)==null?'—':Math.abs(n)>=1e9?(n<0?'-Rp':'Rp')+(Math.abs(n)/1e9).toLocaleString('id-ID',{maximumFractionDigits:2})+' M':Math.abs(n)>=1e6?(n<0?'-Rp':'Rp')+(Math.abs(n)/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':money(n);
 const percent=n=>value(n)==null?'—':Number(n).toLocaleString('id-ID',{maximumFractionDigits:1})+'%';
 const tone=n=>Number(n)<0?'mf-d-negative':'';
-const scope=(rows,channel)=>channel==='ALL'?rows:channel==='TIKTOK_TOKOPEDIA'?rows.filter(r=>['TIKTOK_ID','TOKOPEDIA'].includes(r.code)):rows.filter(r=>r.code===channel);
 const idr=(r,k)=>r.settlementEntries>0?value(r.currency==='IDR'?r[k]:k==='net'?r.convertedIdr:r.convertedComponents?.[k]):null;
 const period=(year,month)=>year+'-'+String(month).padStart(2,'0');
 const periods=(year,month)=>Array.from({length:6},(_,i)=>new Date(Date.UTC(year,month-6+i,1))).map(d=>period(d.getUTCFullYear(),d.getUTCMonth()+1)).filter(p=>p>='2026-01');
@@ -41,11 +40,11 @@ function Trend({points,selected,channel,error,loading}){
  <p className="mf-d-caption">Bulan pesanan dibuat. {points.some(p=>p.partial)?'* Sebagian channel atau konversi belum tersedia.':''} Tanda — berarti belum ada nilai, bukan nol.</p></>}
  </section>;
 }
-function Ranking({rows,channel,onSelect,loading,month}){
+function Ranking({rows,loading,month}){
  const known=rows.filter(r=>r.net!=null).sort((a,b)=>b.net-a.net),unknown=rows.filter(r=>r.net==null),total=known.reduce((a,r)=>a+r.net,0),max=Math.max(1,...known.map(r=>Math.abs(r.net)));
  return <section className="mf-d-panel"><div className="mf-d-panel-head"><div><h2>Peringkat Dana Diterima</h2><p>Kontribusi semua marketplace · {month}</p></div><span>IDR</span></div>
  {loading?<div className="mf-d-empty">Memuat peringkat…</div>:!known.length?<div className="mf-d-empty">Belum ada pencairan untuk diperingkat.</div>:<>
- <div className="mf-d-ranking">{known.map((r,i)=><button type="button" key={r.code} className={'mf-d-rank'+(channel===r.code?' is-selected':'')} aria-label={'Lihat '+names[r.code]} onClick={()=>onSelect(r.code)}><span className="mf-d-ranknum">{i+1}</span><span className="mf-d-rankbody"><span className="mf-d-ranklabel"><span>{names[r.code]} <small>{total>0?percent(r.net/total*100):'—'}</small></span><strong className={tone(r.net)}>{short(r.net)}</strong></span><span className="mf-d-track"><span style={{width:Math.abs(r.net)/max*100+'%',background:colors[r.code]}}/></span></span></button>)}</div>
+ <div className="mf-d-ranking">{known.map((r,i)=><div key={r.code} className="mf-d-rank" style={{cursor:'default'}}><span className="mf-d-ranknum">{i+1}</span><span className="mf-d-rankbody"><span className="mf-d-ranklabel"><span>{names[r.code]} <small>{total>0?percent(r.net/total*100):'—'}</small></span><strong className={tone(r.net)}>{short(r.net)}</strong></span><span className="mf-d-track"><span style={{width:Math.abs(r.net)/max*100+'%',background:colors[r.code]}}/></span></span></div>)}</div>
  <p className="mf-d-caption">{known[0]?.net>0&&total>0?names[known[0].code]+' menyumbang '+percent(known[0].net/total*100)+' dari dana tercatat. ':''}{unknown.length?unknown.map(r=>names[r.code]).join(', ')+': belum ada nilai IDR.':''}</p></>}
  </section>;
 }
@@ -76,11 +75,11 @@ function DetailTable({rows,all,totals,loading,year,month}){
  const keys=['gross','refunds','fees','adjustment','net'],labels=['Pendapatan','Refund','Biaya neto','Penyesuaian','Dana diterima'];
  const netAll=combineFinanceIdr(all).net;
  const sorted=[...rows].sort((a,b)=>(idr(b,'net')??-Infinity)-(idr(a,'net')??-Infinity));
- return <section className="mf-panel mf-d-table"><div className="mf-panel-top"><h2>Rincian Keuangan per Marketplace</h2><p>Nilai rupiah aktual atau ekuivalen per pesanan. Klik Lihat untuk membuka rincian khusus marketplace.</p></div><div className="mf-table-wrap"><table className="mf-table"><thead><tr><th>Marketplace</th>{labels.map(l=><th key={l}>{l}</th>)}<th>Kontribusi</th><th>Detail</th></tr></thead><tbody>{loading?<tr><td colSpan={8} className="mf-center">Memuat data pencairan…</td></tr>:!sorted.length?<tr><td colSpan={8} className="mf-center">Belum ada data.</td></tr>:sorted.map(r=><tr key={r.code}><td><b><i style={{background:colors[r.code]}}/>{names[r.code]||r.name}</b><small>{r.settlementEntries?fmt(r.settlementEntries)+' baris Income':'Belum ada Income'}</small></td>{keys.map(k=><td key={k} className={tone(idr(r,k))+(k==='net'?' mf-d-net-cell':'')}><strong>{money(idr(r,k))}</strong>{r.currency!=='IDR'&&r.settlementEntries>0&&r[k]!=null&&<small>{money(r[k],r.currency)}</small>}</td>)}<td>{netAll>0&&idr(r,'net')!=null?percent(idr(r,'net')/netAll*100):'—'}</td><td><Link className="mf-d-detail" href={"/finance/marketplace-finance?channel="+encodeURIComponent(r.code)+"&year="+year+"&month="+month}>Lihat</Link></td></tr>)}</tbody>{!loading&&sorted.length>0&&<tfoot><tr><td>Total pilihan (IDR)</td>{keys.map(k=><td key={k} className={tone(totals[k])+(k==='net'?' mf-d-net-cell':'')}>{money(totals[k])}</td>)}<td>{netAll>0&&totals.net!=null?percent(totals.net/netAll*100):'—'}</td><td/></tr></tfoot>}</table></div><div className="mf-panel-foot">Dana net luar negeri memakai nilai aktual Balance Flexi. Pendapatan dan biaya memakai ekuivalen kurs per pesanan. Nilai yang belum tersedia ditandai —.</div></section>;
+ return <section className="mf-panel mf-d-table"><div className="mf-panel-top"><h2>Rincian Keuangan per Marketplace</h2><p>Nilai rupiah aktual atau ekuivalen per pesanan. Klik Lihat untuk membuka rincian khusus marketplace.</p></div><div className="mf-table-wrap"><table className="mf-table"><thead><tr><th>Marketplace</th>{labels.map(l=><th key={l}>{l}</th>)}<th>Kontribusi</th><th>Detail</th></tr></thead><tbody>{loading?<tr><td colSpan={8} className="mf-center">Memuat data pencairan…</td></tr>:!sorted.length?<tr><td colSpan={8} className="mf-center">Belum ada data.</td></tr>:sorted.map(r=><tr key={r.code}><td><b><i style={{background:colors[r.code]}}/>{names[r.code]||r.name}</b><small>{r.settlementEntries?fmt(r.settlementEntries)+' baris Income':'Belum ada Income'}</small></td>{keys.map(k=><td key={k} className={tone(idr(r,k))+(k==='net'?' mf-d-net-cell':'')}><strong>{money(idr(r,k))}</strong>{r.currency!=='IDR'&&r.settlementEntries>0&&r[k]!=null&&<small>{money(r[k],r.currency)}</small>}</td>)}<td>{netAll>0&&idr(r,'net')!=null?percent(idr(r,'net')/netAll*100):'—'}</td><td><Link className="mf-d-detail" href={"/finance/marketplace-finance?channel="+encodeURIComponent(r.code)+"&year="+year+"&month="+month}>Lihat</Link></td></tr>)}</tbody>{!loading&&sorted.length>0&&<tfoot><tr><td>Total semua marketplace (IDR)</td>{keys.map(k=><td key={k} className={tone(totals[k])+(k==='net'?' mf-d-net-cell':'')}>{money(totals[k])}</td>)}<td>{netAll>0&&totals.net!=null?percent(totals.net/netAll*100):'—'}</td><td/></tr></tfoot>}</table></div><div className="mf-panel-foot">Dana net luar negeri memakai nilai aktual Balance Flexi. Pendapatan dan biaya memakai ekuivalen kurs per pesanan. Nilai yang belum tersedia ditandai —.</div></section>;
 }
 export default function FinanceDashboard(){
  const [currentYear,currentMonth]=initialMonth().split('-').map(Number);
- const [year,setYear]=useState(currentYear),[month,setMonth]=useState(currentMonth),[channel,setChannel]=useState('ALL'),[refresh,setRefresh]=useState(0);
+ const [year,setYear]=useState(currentYear),[month,setMonth]=useState(currentMonth),[refresh,setRefresh]=useState(0);
  const [result,setResult]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const selectedPeriod=period(year,month);
  useEffect(()=>{const controller=new AbortController();setLoading(true);setError('');setResult(null);
@@ -91,22 +90,20 @@ export default function FinanceDashboard(){
  .finally(()=>{if(!controller.signal.aborted)setLoading(false)});
  return()=>controller.abort()},[year,month,refresh]);
  const data=result?.period===selectedPeriod?result:null;
- const all=(data?.channels||[]).filter(r=>codes.includes(r.code)),shown=scope(all,channel),totals=combineFinanceIdr(shown);
- const expected=channel==='ALL'?codes:channel==='TIKTOK_TOKOPEDIA'?['TIKTOK_ID','TOKOPEDIA']:[channel];
- const points=periods(year,month).map(p=>{const a=scope((data?.history||[]).filter(r=>r.period===p).map(r=>({...r,code:r.channel_code})),channel);let net=null;const vals=a.filter(r=>value(r.net_idr)!=null);if(vals.length)net=vals.reduce((n,r)=>n+Number(r.net_idr),0);
+ const all=(data?.channels||[]).filter(r=>codes.includes(r.code)),shown=all,totals=combineFinanceIdr(shown);
+ const expected=codes;
+ const points=periods(year,month).map(p=>{const a=(data?.history||[]).filter(r=>r.period===p&&codes.includes(r.channel_code));let net=null;const vals=a.filter(r=>value(r.net_idr)!=null);if(vals.length)net=vals.reduce((n,r)=>n+Number(r.net_idr),0);
  if(p===selectedPeriod)net=totals.net;
  return {period:p,net,partial:p===selectedPeriod?shown.filter(r=>idr(r,'net')!=null).length<expected.length||totals.missingConversion>0:vals.length<expected.length||sum(a,'missing')>0};});
  const previous=points.at(-2),current=points.at(-1);
  const delta=previous?.net>0&&current?.net!=null&&!previous.partial&&!current.partial?(current.net-previous.net)/previous.net*100:null;
  const incomplete=totals.missingConversion>0||totals.missingComponentRates>0||totals.unavailableChannels>0;
  const ranking=all.map(r=>({...r,net:idr(r,'net')}));
- function choose(next){setChannel(next)}
  return <div className="mf-page mf-dashboard">
  <div className="mf-heading"><div><p className="mf-kicker">FINANCE</p><h1>Dashboard Finance</h1><p>Ringkasan dana diterima dan performa pencairan berdasarkan bulan pesanan dibuat.</p></div></div>
  <section className="mf-toolbar mf-d-toolbar" aria-label="Filter Dashboard Finance">
- <label>Marketplace<select value={channel} onChange={e=>choose(e.target.value)}>{OPTIONS.map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
  <label>Bulan pesanan dibuat<select value={month} onChange={e=>setMonth(Number(e.target.value))}>{MONTHS.map((name,i)=><option key={i} value={i+1}>{name}</option>)}</select></label>
- <label>Tahun<select value={year} onChange={e=>setYear(Number(e.target.value))}>{orderYears(currentYear,year).map(y=><option key={y} value={y}>{y}</option>)}</select></label><span className="mf-d-currency">Nilai ringkasan dalam IDR</span>
+ <label>Tahun<select value={year} onChange={e=>setYear(Number(e.target.value))}>{orderYears(currentYear,year).map(y=><option key={y} value={y}>{y}</option>)}</select></label><span className="mf-d-currency">Semua Marketplace · IDR</span>
  <button type="button" className="mf-refresh" onClick={()=>setRefresh(n=>n+1)} disabled={loading}>{loading?'Memuat…':'↻ Muat ulang'}</button>
  </section>
  {error&&<div role="alert" className="mf-error">{error}</div>}
@@ -117,7 +114,7 @@ export default function FinanceDashboard(){
  <Metric label="Biaya Marketplace (Neto)" amount={totals.fees} sub={totals.gross>0&&totals.fees!=null?percent(Math.abs(totals.fees)/totals.gross*100)+' dari pendapatan':'Biaya sesuai Income'}/>
  <Metric label="Refund / Pengembalian" amount={totals.refunds} sub={shown.some(r=>r.refundIsInformational&&r.settlementEntries>0)?'Termasuk refund informasional':'Refund aktual sesuai sumber'}/>
  </div>
- <div className="mf-d-panels"><Trend points={points} selected={selectedPeriod} channel={channel} loading={loading} error={data?.historyError||Boolean(error)}/><Ranking rows={ranking} channel={channel} onSelect={choose} loading={loading} month={MONTHS[month-1]}/></div>
+ <div className="mf-d-panels"><Trend points={points} selected={selectedPeriod} channel="ALL" loading={loading} error={data?.historyError||Boolean(error)}/><Ranking rows={ranking} loading={loading} month={MONTHS[month-1]}/></div>
  <div className="mf-d-panels"><Composition totals={totals} shown={shown} loading={loading}/><Validation channels={all} loading={loading}/></div>
  <DetailTable rows={shown} all={all} totals={totals} loading={loading} year={year} month={month}/>
  <div className="mf-d-caption mf-d-ending">Basis periode: {periodLabel(selectedPeriod)} · Bulan Pesanan Dibuat. TikTok dan Tokopedia berasal dari satu seller center tetapi tidak dihitung dua kali.</div>

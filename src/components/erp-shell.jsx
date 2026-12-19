@@ -113,7 +113,7 @@ const pages=[['/','Dashboard'],['/sales','Sales'],['/sales/marketplace-orders','
  ['/sales/marketplace-orders/shopee-my','Pesanan Shopee MY'],
  ['/sales/marketplace-orders/shopee-sg','Pesanan Shopee SG'],
  ['/sales/marketplace-orders/tiktok-tokopedia','Pesanan TikTok & Tokopedia'],
- ...financeLinks,...uploadLinks];
+ ['/finance','Finance'],...financeLinks,...uploadLinks];
 function QuickMenu(){
  const dialog=useRef(null);
  const [search,setSearch]=useState('');
