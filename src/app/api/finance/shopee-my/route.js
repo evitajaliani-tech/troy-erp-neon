@@ -104,7 +104,7 @@ const components=['Harga Asli Produk','Your Seller product promotion','Jumlah Pe
 const orderDetailSql=`
  SELECT source_row_no,quantity,returned_quantity,return_status,raw_details
  FROM erp.shopee_my_order_items WHERE order_no=$1 ORDER BY source_row_no`;
-const orderHeaderSql=`SELECT source_status,cancellation_reason FROM erp.marketplace_orders WHERE channel_code='SHOPEE_MY' AND order_no=$1`;
+const orderHeaderSql=`SELECT source_status,cancellation_reason,source_order_created_at::text AS created_at FROM erp.marketplace_orders WHERE channel_code='SHOPEE_MY' AND order_no=$1`;
 const incomeDetailSql=`
  SELECT released_at,gross_income_amount,refund_adjustment_amount,platform_fees_amount,
    released_net_amount,raw_details

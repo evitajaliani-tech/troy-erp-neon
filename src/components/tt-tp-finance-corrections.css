@@ -93,3 +93,6 @@
 .ttc-income-table th[aria-sort="ascending"]::after{content:' ↑';color:var(--v-purple)}
 .ttc-income-table .ttc-order-time{color:var(--v-soft);font-size:11px}
 @media(max-width:1300px){.ttc-income-table .ttc-order-time{display:block}}
+
+/* Shopee MY financial detail: native currency with actual/derived IDR beneath. */
+.ttc-my-money{display:inline-flex;flex-direction:column;align-items:flex-end;gap:3px;font-variant-numeric:tabular-nums}.ttc-my-money>span+span{font-size:.83em}.ttc-my-money .ttc-neg,.ttc-totals .ttc-neg,.ttc-event-net.ttc-neg{color:var(--v-red)!important}
