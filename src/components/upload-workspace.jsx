@@ -53,7 +53,7 @@ export default function UploadWorkspace({kind}){
   </div>
   <div className="upload-toolbar">
    {orders?<label className="market-choice">Marketplace<select value={market} disabled={busy} onChange={e=>choose(e.target.value)}><option value={SHOPEE}>Shopee ID</option><option value={MY}>Shopee MY</option><option value={TIKTOK}>TikTok &amp; Tokopedia</option></select></label>:<MarketplaceChoice value={market} onChange={choose} disabled={busy}/>}
-   {market===MY?<Link href='/upload/balance-konversi-shopee'>Balance Konversi Shopee Luar Negeri</Link>:<Link href={'/upload/master-'+(orders?'pencairan':'pesanan')+'?marketplace='+market}>{orders?'Upload Master Pencairan':'Upload Master Pesanan'}</Link>}
+   {market===MY?<Link href='/upload/balance-konversi-shopee'>Upload Master Balance Konversi Shopee Flexi</Link>:<Link href={'/upload/master-'+(orders?'pencairan':'pesanan')+'?marketplace='+market}>{orders?'Upload Master Pencairan':'Upload Master Pesanan'}</Link>}
   </div>
   {(market===SHOPEE||visited.includes(SHOPEE))&&<div hidden={market!==SHOPEE}>
    {orders?<ShopeeOrderForm onBusyChange={setBusy}/>:<ShopeeIncome onBusyChange={setBusy}/>}

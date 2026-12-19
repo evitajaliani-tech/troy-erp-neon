@@ -1,6 +1,7 @@
 import {getPool} from '../../../lib/db.js';
 import {assertAdmin} from '../../../lib/guards.js';
 import {parseExportImport} from '../../../lib/shopee-export-import.mjs';
+import {balanceCompareSql,balanceUpsertSql,balanceChangeSummary} from '../../../lib/shopee-balance-change.mjs';
 export const runtime='nodejs';
 export const maxDuration=60;
 const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -25,10 +26,16 @@ export async function POST(req){
   if(kind==='balance'){
    const existing=await db.query("SELECT DISTINCT order_no FROM erp.marketplace_settlement_entries WHERE channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND order_no=ANY($1::text[])",[ids]);
    const incomes=new Set(existing.rows.map(r=>r.order_no));
-   summary={count:rows.length,orders:ids.length,matched:ids.filter(n=>incomes.has(n)&&old.has(n)).length,totalIdr:rows.reduce((s,r)=>s+r.amount_idr,0),examples:rows.slice(0,5).map(r=>({...r,match:incomes.has(r.order_no)&&old.has(r.order_no)?'Cocok':'Menunggu Income / master'}))};
-   if(mode==='import')await db.query(`INSERT INTO erp.shopee_export_balance_conversions(channel_code,order_no,transaction_at,direction,amount_idr)
-    SELECT channel_code,order_no,transaction_at,direction,amount_idr FROM jsonb_to_recordset($1::jsonb) AS x(channel_code text,order_no text,transaction_at timestamp,direction text,amount_idr numeric)
-    ON CONFLICT(channel_code,order_no,transaction_at,direction) DO UPDATE SET amount_idr=EXCLUDED.amount_idr`,[JSON.stringify(rows)]);
+   const payload=JSON.stringify(rows);
+   // Both preview and import perform the same comparison inside the existing lock.
+   const comparison=await db.query(balanceCompareSql,[payload]);
+   const changes=balanceChangeSummary(comparison.rows);
+   summary={count:rows.length,orders:ids.length,matched:ids.filter(n=>incomes.has(n)&&old.has(n)).length,totalIdr:rows.reduce((s,r)=>s+r.amount_idr,0),...changes,
+    examples:comparison.rows.slice(0,5).map(r=>({...r,match:incomes.has(r.order_no)&&old.has(r.order_no)?'Cocok':'Menunggu Income / master'}))};
+   if(mode==='import'&&!changes.noChanges){
+    const saved=await db.query(balanceUpsertSql,[payload]);
+    summary.writtenCount=saved.rowCount;
+   }
   }else{
    summary={count:rows.length,items:rows.reduce((s,r)=>s+r.items.length,0),newOrders:ids.filter(n=>!old.has(n)||old.get(n)==='SOURCE_MISSING').length,changed:rows.filter(r=>old.has(r.order_no)&&old.get(r.order_no)!==r.status).length,examples:rows.slice(0,5).map(r=>({order_no:r.order_no,oldStatus:old.get(r.order_no)||'—',newStatus:r.status,items:r.items.length}))};
    if(mode==='import'){
@@ -41,7 +48,7 @@ export async function POST(req){
      SELECT 'SHOPEE_MY',order_no,source_row_no,'smart-import',quantity,returned_quantity,return_status,raw_details FROM jsonb_to_recordset($1::jsonb) AS x(order_no text,source_row_no integer,quantity integer,returned_quantity integer,return_status text,raw_details jsonb)`,[JSON.stringify(items)]);
    }
   }
-  await db.query('COMMIT');return send({...summary,ignored:parsed.ignored,duplicates:parsed.duplicates,imported:mode==='import'});
+  await db.query('COMMIT');return send({...summary,ignored:parsed.ignored,duplicates:parsed.duplicates,imported:mode==='import'&&!summary.noChanges});
  }catch(e){if(db)await db.query('ROLLBACK').catch(()=>{});console.error('shopee-export-import',e.code||e.message);return send({error:'Import tidak berhasil. Tidak ada perubahan parsial; silakan coba lagi.'},503);}
  finally{db?.release();}
 }

@@ -13,7 +13,7 @@ export const uploadLinks=[
  ['/upload/master-pesanan','Upload Master Pesanan'],
  ['/upload/master-return-refund','Upload Master Return/Refund'],
  ['/upload/master-pencairan','Upload Master Pencairan'],
- ['/upload/balance-konversi-shopee','Balance Konversi Shopee Luar Negeri']
+ ['/upload/balance-konversi-shopee','Upload Master Balance Konversi Shopee Flexi']
 ];
 
 function NavigationGroup({name,icon,links}){
