@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -17,7 +17,7 @@ function currentMonth(){
  return parts.find(x=>x.type==='year').value+'-'+parts.find(x=>x.type==='month').value;
 }
 export async function GET(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['orders_shopee_id']);if(admin.error)return admin.error;
  const params=new URL(request.url).searchParams;
  const period=(params.get('month')||currentMonth()).trim();
  const reason=(params.get('cancellation_reason')||'').trim().slice(0,300);

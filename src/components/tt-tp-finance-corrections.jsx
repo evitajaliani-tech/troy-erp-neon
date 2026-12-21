@@ -2,6 +2,8 @@
 import {useEffect,useRef,useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import MarketplaceChoice,{SHOPEE,SHOPEE_MY,SHOPEE_SG,TIKTOK} from './marketplace-choice.jsx';
+import {useAccount} from './account-context.jsx';
+import {mayUseMarketplace} from '../lib/account-permissions.mjs';
 import FinanceComponentTree from './tt-tp-finance-component-tree.jsx';
 import ShopeeSgFinanceMonth,{ShopeeSgFinanceLookup} from './shopee-sg-finance-month.jsx';
 import ShopeeMyFinanceMonth,{ShopeeMyFinanceLookup} from './shopee-my-finance-month.jsx';
@@ -90,7 +92,7 @@ function Lookup({shopee,orderNo,channel,month,onLegacyMonth}){
  useEffect(()=>{
   const controller=new AbortController();
   const endpoint=shopee?'shopee-id-order':'tt-tp-income-order';
-  const params=new URLSearchParams({orderNo});
+  const params=new URLSearchParams({orderNo,view:'details'});
   if(month)params.set('month',month);
   if(!shopee&&channel)params.set('channel',channel);
   fetch('/api/finance/'+endpoint+'?'+params,{signal:controller.signal,cache:'no-store'})
@@ -111,8 +113,11 @@ function Lookup({shopee,orderNo,channel,month,onLegacyMonth}){
 }
 
 export default function FinanceOrderDetail(){
+ const account=useAccount();
  const params=useSearchParams();
- const market=params.get('marketplace')===TIKTOK?TIKTOK:params.get('marketplace')===SHOPEE_MY?SHOPEE_MY:params.get('marketplace')===SHOPEE_SG?SHOPEE_SG:SHOPEE;
+ const allowed=[SHOPEE,SHOPEE_MY,SHOPEE_SG,TIKTOK].filter(id=>mayUseMarketplace(account,'finance_details',id));
+ const requested=params.get('marketplace')||SHOPEE;
+ const market=allowed.includes(requested)?requested:allowed[0];
  const sg=market===SHOPEE_SG;
  const my=market===SHOPEE_MY||sg;
  const ExportLookup=sg?ShopeeSgFinanceLookup:ShopeeMyFinanceLookup;
@@ -187,7 +192,7 @@ export default function FinanceOrderDetail(){
     <input value={typed} onChange={e=>setTyped(e.target.value)} inputMode={shopee||my?'text':'numeric'} maxLength={shopee||my?50:22}
      placeholder={my?('Masukkan nomor pesanan Shopee '+(sg?'SG':'MY')):shopee?'Masukkan nomor pesanan Shopee':'Masukkan nomor pesanan TikTok atau Tokopedia'} aria-label="Cari nomor pesanan" required/>
    </label>
-   <MarketplaceChoice value={market} onChange={next=>navigate(next)} includeShopeeMy/>
+   <MarketplaceChoice value={market} onChange={next=>navigate(next)} includeShopeeMy allowed={allowed}/>
    {orderNo&&<OrderMonthInput month={month} onChange={value=>filterIncome({month:value,offset:0})}/>}
    <button type="submit">Cari Rincian</button>
   </form>

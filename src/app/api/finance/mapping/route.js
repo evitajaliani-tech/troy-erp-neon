@@ -1,6 +1,6 @@
 
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -25,16 +25,19 @@ function analyze(records,ruleList){
  const items=[...seen.values()];
  return {status:items.every(i=>!!i.rule)?'PASS':'NEEDS_MAPPING',totalHeaders:items.length,mappedHeaders:items.filter(i=>i.rule).length,unknown:items.filter(i=>!i.rule).map(({source_header,sheets})=>({source_header,sheets})),mappings:items.filter(i=>i.rule).map(({source_header,sheets,rule})=>({source_header,sheets,normalized_key:rule.normalized_key,finance_group:rule.finance_group,rule_id:rule.rule_id}))};
 }
-export async function GET(){
- const a=await assertAdmin();if(a.error)return a.error;
+export async function GET(request){
+ const upload=new URL(request.url).searchParams.get('view')==='upload';
+ const a=await assertMenuAccess([upload?'upload_income:shopee_id':'finance_mapping']);if(a.error)return a.error;
  try{
   const pool=getPool();
-  const [r,reviews]=await Promise.all([rules(pool,'SHOPEE_ID'),pool.query("SELECT review_id,source_header,source_sheet,first_seen_date,sample_amount,review_status,created_at,note FROM erp.marketplace_finance_mapping_reviews WHERE marketplace='SHOPEE_ID' ORDER BY created_at DESC LIMIT 100")]);
+  const r=await rules(pool,'SHOPEE_ID');
+  if(upload)return reply({marketplace:'SHOPEE_ID',rules:r});
+  const reviews=await pool.query("SELECT review_id,source_header,source_sheet,first_seen_date,sample_amount,review_status,created_at,note FROM erp.marketplace_finance_mapping_reviews WHERE marketplace='SHOPEE_ID' ORDER BY created_at DESC LIMIT 100");
   return reply({marketplace:'SHOPEE_ID',rules:r,reviews:reviews.rows});
  }catch(e){console.error('Mapping GET',e);return reply({error:'Aturan mapping belum dapat dimuat.'},500);}
 }
 export async function POST(request){
- const a=await assertAdmin();if(a.error)return a.error;
+ const a=await assertMenuAccess(['finance_mapping']);if(a.error)return a.error;
  let body;try{body=await request.json();}catch{return reply({error:'JSON tidak valid'},400);}
  const pool=getPool();
  try{

@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -9,7 +9,7 @@ const num=x=>Number(x||0);
 const empty=()=>({orders:{value:0,order_ids:0},units:{value:0,order_ids:0},completed:{value:0,order_ids:0},cancelled:{value:0,order_ids:0},return_full:{value:0,order_ids:0},return_partial:{value:0,order_ids:0},return_units:{value:0,order_ids:0},in_process:{value:0,order_ids:0}});
 const mkdate=(y,m)=>y+'-'+String(m).padStart(2,'0')+'-01';
 export async function GET(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['orders_tt_tp']);if(admin.error)return admin.error;
  const sp=new URL(request.url).searchParams;
  const channel=sp.get('channel')||'ALL';if(!allowed.has(channel))return send({error:'Marketplace tidak valid.'},400);
  const now=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());

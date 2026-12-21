@@ -72,9 +72,9 @@ test('header normalization, totals and preview are stable for multiple sheets',(
  assert.equal(normalizeTTHeader('Order ID'),'orderid');
 });
 
-test('new payout stage requires admin and never posts unverified rows as settlement',()=>{
+test('new payout stage requires TT/TP upload access and never posts unverified rows as settlement',()=>{
  const api=readFileSync(new URL('../app/api/finance/tt-tp-income-import/route.js',import.meta.url),'utf8');
- assert.ok(api.includes('assertAdmin()'));
+ assert.ok(api.includes("assertMenuAccess(['upload_income:tt_tp'])"));
  assert.ok(api.includes('NEEDS_MAPPING'));
  assert.ok(api.includes('readyForReporting:false'));
  assert.ok(api.includes('ON CONFLICT(upload_id,sheet_name,excel_row_number) DO NOTHING'));

@@ -1,5 +1,5 @@
 import { getPool } from '../../../../lib/db.js';
-import { assertAdmin } from '../../../../lib/guards.js';
+import { assertMenuAccess } from '../../../../lib/guards.js';
 import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
 
 export const runtime = 'nodejs';
@@ -9,7 +9,7 @@ const badRequest = (message) =>
   Response.json({ error: message }, { status: 400, headers: { 'Cache-Control': 'no-store' } });
 
 export async function GET(request) {
-  const auth = await assertAdmin();
+  const auth = await assertMenuAccess(['finance_details:shopee_id']);
   if (auth.error) return auth.error;
 
   const { searchParams } = new URL(request.url);

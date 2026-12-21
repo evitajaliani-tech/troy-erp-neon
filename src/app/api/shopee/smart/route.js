@@ -1,6 +1,6 @@
 import {startShopeeUpload} from '../../../../lib/shopee-upload-session.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {HEADERS} from '../../../../lib/columns.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -89,7 +89,7 @@ async function apply(client,job,preview,approvedBy){
  return fileId;
 }
 export async function POST(request){
- const admin=await assertAdmin();
+ const admin=await assertMenuAccess(['upload_orders:shopee_id']);
  if(admin.error)return admin.error;
  if(!process.env.DATABASE_URL)return send({error:'Koneksi Neon belum tersedia.'},503);
  let body;

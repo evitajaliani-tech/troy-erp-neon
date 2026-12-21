@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {parseReturnSheet,parseMalformedReturnXml,exportTimestamp,summarizeReturnRows} from '../../../../lib/tt-tp-return-parser.mjs';
 import {recordSQL,insertSQL} from '../../../../lib/tt-tp-return-storage.mjs';
 export const runtime='nodejs';
@@ -8,7 +8,7 @@ export const dynamic='force-dynamic';
 export const maxDuration=60;
 const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export async function POST(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['upload_returns:tt_tp']);if(admin.error)return admin.error;
  let form,rows,exported,file;
  try{
   form=await request.formData();file=form.get('file');

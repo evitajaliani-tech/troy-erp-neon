@@ -65,7 +65,7 @@ export default function ShopeeIncomeUpload({onBusyChange}){
    const buffer=await file.arrayBuffer();
    const hash=await sha256(buffer);
    const wb=readShopeeIncomeWorkbook(buffer);
-   const mappingResponse=await fetch('/api/finance/mapping',{cache:'no-store'});
+   const mappingResponse=await fetch('/api/finance/mapping?view=upload',{cache:'no-store'});
    if(!mappingResponse.ok)throw Error('Master Mapping belum bisa dimuat. Jangan upload sebelum mapping aktif terverifikasi.');
    const mappingData=await mappingResponse.json();
    const result=parseShopeeIncomeWorkbook(wb,file.name,hash,ruleLookup(mappingData.rules||[]));

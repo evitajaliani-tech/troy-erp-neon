@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {incomeSheetType} from '../../../../lib/shopee-income-sources.mjs';
 import {reconcileShopeeIncomeRow} from '../../../../lib/shopee-income-column-mapping.mjs';
 export const runtime='nodejs';
@@ -32,7 +32,7 @@ function feeFields(source){
  return out;
 }
 export async function POST(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['upload_income:shopee_id']);if(admin.error)return admin.error;
  let b;try{b=await request.json()}catch{return send({error:'JSON tidak valid.'},400)}
  const pool=getPool();
  try{

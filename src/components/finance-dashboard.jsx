@@ -84,7 +84,7 @@ export default function FinanceDashboard(){
  const [result,setResult]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const selectedPeriod=period(year,month);
  useEffect(()=>{const controller=new AbortController();setLoading(true);setError('');setResult(null);
- fetch('/api/finance/marketplace?year='+year+'&month='+month+'&history=1',{signal:controller.signal,cache:'no-store'})
+ fetch('/api/finance/marketplace?view=dashboard&year='+year+'&month='+month+'&history=1',{signal:controller.signal,cache:'no-store'})
  .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Data gagal dimuat.');return b;})
  .then(b=>{if(!controller.signal.aborted)setResult(b)})
  .catch(e=>{if(!controller.signal.aborted)setError(e.message)})

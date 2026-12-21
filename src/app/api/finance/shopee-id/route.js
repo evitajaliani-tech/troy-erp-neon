@@ -1,6 +1,6 @@
 import { shopeeOrderBreakdownSql } from '../../../../lib/shopee-id-order-breakdown.mjs';
 import { getPool } from '../../../../lib/db.js';
-import { assertAdmin } from '../../../../lib/guards.js';
+import { assertMenuAccess } from '../../../../lib/guards.js';
 import { normalizeShopeeXtra } from '../../../../lib/shopee-finance-hierarchy.mjs';
 import {FIELD_NAMES,n,xtraField,sumSql,makeComponents,shopeeFeeTotal,legacyFeeJoin} from '../../../../lib/shopee-finance-summary-source.mjs';
 
@@ -105,13 +105,14 @@ function formatRow(row) {
 }
 
 export async function GET(request) {
-  const gate = await assertAdmin();
-  if (gate.error) return gate.error;
-
   const sp = new URL(request.url).searchParams;
+  const home=sp.get('view')==='home';
+  const gate=await assertMenuAccess([home?'dashboard:shopee_id':'marketplace_finance:shopee_id']);
+  if(gate.error)return gate.error;
   const month = sp.get('month') || '';
   const kind = sp.get('kind') || 'summary';
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return send({ error: 'Bulan pesanan harus YYYY-MM.' },400);
+  if (home&&kind!=='summary')return send({error:'Jenis permintaan tidak valid.'},400);
   if (!['summary','entries','breakdown'].includes(kind)) return send({ error: 'Jenis permintaan tidak valid.' },400);
   const [yy,mm] = month.split('-').map(Number);
   if (yy < 2026 || yy > 2100) return send({ error: 'Tahun pesanan tidak valid.' },400);
@@ -187,6 +188,7 @@ export async function GET(request) {
     const normalizedXtra = normalizeShopeeXtra(c);
     const feeTotal = shopeeFeeTotal(c);
 
+    if(home)return send({totals:{gross:c.productGross,net}});
     return send({
       channel: 'SHOPEE_ID',
       periodBasis: 'ORDER_CREATED_DATE',

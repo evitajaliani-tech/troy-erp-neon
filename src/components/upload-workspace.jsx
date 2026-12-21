@@ -4,6 +4,8 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {useSearchParams} from 'next/navigation';
 import MarketplaceChoice,{SHOPEE,TIKTOK} from './marketplace-choice.jsx';
+import {useAccount} from './account-context.jsx';
+import {mayUseMarketplace} from '../lib/account-permissions.mjs';
 
 const loading=()=> <p role="status">Memuat formulir unggahan...</p>;
 const ShopeeMyOrders=dynamic(()=>import('./shopee-export-upload.jsx'),{loading});
@@ -18,7 +20,7 @@ function ShopeeOrderForm({onBusyChange}){
  useEffect(()=>{
   const controller=new AbortController();
   setError('');
-  fetch('/api/shopee/orders',{cache:'no-store',signal:controller.signal})
+  fetch('/api/shopee/orders?view=upload',{cache:'no-store',signal:controller.signal})
    .then(async res=>{
     const body=await res.json();
     if(!res.ok||!body.configured)throw Error(body.error||'Master pesanan belum tersedia.');
@@ -32,9 +34,12 @@ function ShopeeOrderForm({onBusyChange}){
 }
 
 export default function UploadWorkspace({kind}){
+ const account=useAccount();
  const params=useSearchParams();
  const orders=kind==='orders';
- const market=params.get('marketplace')===TIKTOK?TIKTOK:params.get('marketplace')===SG?SG:orders&&params.get('marketplace')===MY?MY:SHOPEE;
+ const allowed=(orders?[SHOPEE,MY,SG,TIKTOK]:[SHOPEE,SG,TIKTOK]).filter(id=>mayUseMarketplace(account,orders?'upload_orders':'upload_income',id));
+ const requested=params.get('marketplace')||SHOPEE;
+ const market=allowed.includes(requested)?requested:allowed[0];
  const [busy,setBusy]=useState(false);
  // Preserve selected files and pending previews separately when switching marketplace.
  const [visited,setVisited]=useState([market]);
@@ -52,7 +57,7 @@ export default function UploadWorkspace({kind}){
     market===SHOPEE&&<Link className="erp-btn erp-btn-secondary" href="/finance/marketplace-finance/mapping">Master Mapping Pencairan</Link>}
   </div>
   <div className="upload-toolbar">
-   {orders?<label className="market-choice">Marketplace<select value={market} disabled={busy} onChange={e=>choose(e.target.value)}><option value={SHOPEE}>Shopee ID</option><option value={MY}>Shopee MY</option><option value={SG}>Shopee SG</option><option value={TIKTOK}>TikTok &amp; Tokopedia</option></select></label>:<label className="market-choice">Marketplace<select value={market} disabled={busy} onChange={e=>choose(e.target.value)}><option value={SHOPEE}>Shopee ID</option><option value={SG}>Shopee SG</option><option value={TIKTOK}>TikTok &amp; Tokopedia</option></select></label>}
+   <label className="market-choice">Marketplace<select value={market} disabled={busy} onChange={e=>choose(e.target.value)}>{allowed.map(id=><option key={id} value={id}>{{[SHOPEE]:'Shopee ID',[MY]:'Shopee MY',[SG]:'Shopee SG',[TIKTOK]:'TikTok & Tokopedia'}[id]}</option>)}</select></label>
    {(market===MY||market===SG)?<Link href='/upload/balance-konversi-shopee'>Upload Master Balance Konversi Shopee Flexi</Link>:<Link href={'/upload/master-'+(orders?'pencairan':'pesanan')+'?marketplace='+market}>{orders?'Upload Master Pencairan':'Upload Master Pesanan'}</Link>}
   </div>
   {(market===SHOPEE||visited.includes(SHOPEE))&&<div hidden={market!==SHOPEE}>

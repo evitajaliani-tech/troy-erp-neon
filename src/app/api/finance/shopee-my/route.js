@@ -1,6 +1,7 @@
 import {foreignFinanceCtes,convertedFinance} from '../../../../lib/shopee-export-finance.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
+import {salesSummary,salesOrder,salesOrderItem} from '../../../../lib/sales-order-redaction.mjs';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -112,8 +113,10 @@ const incomeDetailSql=`
  WHERE channel_code='SHOPEE_MY' AND order_no=$1 ORDER BY released_at`;
 const allowed=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master','cancel_zero','cancel_positive','cancel_negative','master','completed_master','paid_orders','adjustment_orders']);
 export async function GET(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
- const p=new URL(request.url).searchParams,year=Number(p.get('year')),month=Number(p.get('month'));
+ const p=new URL(request.url).searchParams,salesView=p.get('view')==='orders';
+ const financeScope=p.get('view')==='details'?'finance_details':'marketplace_finance';
+ const admin=await assertMenuAccess([salesView?'orders_shopee_my':financeScope+':shopee_my']);if(admin.error)return admin.error;
+ const year=Number(p.get('year')),month=Number(p.get('month'));
  if(!Number.isInteger(year)||year<2025||year>2100||!Number.isInteger(month)||month<1||month>12)
   return Response.json({error:'Bulan atau tahun tidak valid.'},{status:400});
  const start=`${year}-${String(month).padStart(2,'0')}-01`;
@@ -124,6 +127,18 @@ export async function GET(request){
  const search=String(p.get('search')||'').trim().slice(0,80);
  try{
   const pool=getPool();
+  if(salesView){
+   const categories=new Set(['all','completed_released','return_refund','cancelled','awaiting_income','in_progress','missing_master']);
+   if(!categories.has(category))return Response.json({error:'Filter tidak valid.'},{status:400});
+   if(p.get('orderNo')){
+    const no=String(p.get('orderNo')).trim();
+    if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});
+    const [items,order]=await Promise.all([pool.query(orderDetailSql,[no]),pool.query(orderHeaderSql,[no])]);
+    return Response.json({orderNo:no,order:order.rows[0]||null,items:items.rows.map(salesOrderItem)},{headers:{'Cache-Control':'private, no-store'}});
+   }
+   const [summary,details,count]=await Promise.all([pool.query(summarySql,[start,end]),pool.query(detailSql,[start,end,category,(page-1)*pageSize,search,pageSize]),pool.query(countSql,[start,end,category,search])]);
+   return Response.json({summary:summary.rows.map(salesSummary),orders:details.rows.map(salesOrder),total:count.rows[0]?.total||0,page,pageSize},{headers:{'Cache-Control':'private, no-store'}});
+  }
   if(p.get('orderNo')){
    const no=String(p.get('orderNo')).trim();
    if(!/^MY-[A-Z0-9]{10,30}$/.test(no))return Response.json({error:'Nomor pesanan tidak valid.'},{status:400});

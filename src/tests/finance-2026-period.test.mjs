@@ -22,7 +22,9 @@ test('2025 Shopee order numbers are treated as historical even if paid in 2026',
 
 test('finance APIs reject report periods before January 2026',()=>{
   assert.match(shopeeApi,/if \(yy < 2026 \|\| yy > 2100\)/);
-  assert.match(marketplaceApi,/year<2026\|\|year>2100/);
+  assert.match(marketplaceApi,/incomePeriod\(year,month\)/);
+  assert.match(marketplaceApi,/if\(!period\)return/);
+  assert.equal(incomePeriod(2025,12),null);
 });
 
 test('2025 adjustments are excluded from current unmatched alerts and results',()=>{

@@ -1,9 +1,9 @@
 import {getPool} from '../../../../../lib/db.js';
-import {assertAdmin} from '../../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export async function GET(_request,context){
-  const admin=await assertAdmin();
+  const admin=await assertMenuAccess(['orders_shopee_id']);
   if(admin.error)return admin.error;
   const {orderNo}=await context.params;
   if(!/^[A-Za-z0-9-]{8,50}$/.test(orderNo))

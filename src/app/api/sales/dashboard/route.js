@@ -1,5 +1,6 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {getAuthorizedAccount} from '../../../../lib/guards.js';
+import {permittedChannels} from '../../../../lib/account-authorization.mjs';
 import {incomePeriod,TT_INCOME_PERIOD_SQL} from '../../../../lib/tt-tp-income-period.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -16,10 +17,10 @@ WITH domestic AS MATERIALIZED (
  FROM erp.v_marketplace_dashboard_classified_v2 d
  LEFT JOIN erp.shopee_id_orders s ON d.channel_code='SHOPEE_ID' AND s.order_no=d.order_no
  LEFT JOIN erp.marketplace_orders m ON d.channel_code IN ('TIKTOK_ID','TOKOPEDIA') AND m.channel_code=d.channel_code AND m.order_no=d.order_no
- WHERE d.channel_code IN ('SHOPEE_ID','TIKTOK_ID','TOKOPEDIA') AND d.created_at >= $1::timestamp AND d.created_at < $2::timestamp
+ WHERE d.channel_code IN ('SHOPEE_ID','TIKTOK_ID','TOKOPEDIA') AND d.channel_code=ANY($5::text[]) AND d.created_at >= $1::timestamp AND d.created_at < $2::timestamp
 ), export_orders AS MATERIALIZED (
  SELECT channel_code,order_no,source_order_created_at created_at, source_status,COALESCE(order_type,'') order_type,COALESCE(cancellation_reason,'') cancel_reason,COALESCE(cancellation_return_type,'') cancel_type
- FROM erp.marketplace_orders WHERE channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND source_status<>'SOURCE_MISSING' AND source_order_created_at >= $1::timestamp AND source_order_created_at < $2::timestamp
+ FROM erp.marketplace_orders WHERE channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND channel_code=ANY($5::text[]) AND source_status<>'SOURCE_MISSING' AND source_order_created_at >= $1::timestamp AND source_order_created_at < $2::timestamp
 ), export_items AS MATERIALIZED (
  SELECT i.channel_code,i.order_no,i.quantity,i.returned_quantity,i.return_status,i.raw_details FROM erp.shopee_my_order_items i JOIN export_orders o USING(channel_code,order_no)
  UNION ALL SELECT i.channel_code,i.order_no,i.quantity,i.returned_quantity,i.return_status,i.raw_details FROM erp.shopee_sg_order_items i JOIN export_orders o USING(channel_code,order_no)
@@ -108,13 +109,14 @@ raw_items AS (
 SELECT (SELECT coalesce(jsonb_agg(to_jsonb(summary)),'[]'::jsonb) FROM summary) summary,
  (SELECT coalesce(jsonb_agg(to_jsonb(products)),'[]'::jsonb) FROM products WHERE ordered_units IS NOT NULL OR prior_units IS NOT NULL) products`;
 export async function GET(req){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await getAuthorizedAccount();if(admin.error)return admin.error;
+ const channels=permittedChannels(admin,'sales_dashboard');if(!channels.length)return send({error:'Akun tidak memiliki akses untuk Dashboard Sales.'},403);
  const sp=new URL(req.url).searchParams,year=Number(sp.get('year')),month=Number(sp.get('month'));
  const p=incomePeriod(year,month);if(!p)return send({error:'Periode tidak valid.'},400);
  const first=new Date(Date.UTC(year,month-6,1)).toISOString().slice(0,10),prior=new Date(Date.UTC(year,month-2,1)).toISOString().slice(0,10);
  const start=first<'2026-01-01'?'2026-01-01':first;
  try{
-  const result=await getPool().query(sql,[start,p.end,prior,p.start]);
+  const result=await getPool().query(sql,[start,p.end,prior,p.start,channels]);
   return send({period:p.start.slice(0,7),summary:result.rows[0]?.summary||[],products:result.rows[0]?.products||[]});
  }catch(error){console.error('SALES_DASHBOARD',error?.code||'',error?.message||'');return send({error:'Dashboard Sales belum dapat dimuat. Silakan muat ulang.'},503)}
 }

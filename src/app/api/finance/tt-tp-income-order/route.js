@@ -1,6 +1,6 @@
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {groupIncomeFinanceEvents} from '../../../../lib/tt-tp-income-corrections.mjs';
 import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
 import {TT_INCOME_PERIOD_SQL} from '../../../../lib/tt-tp-income-period.mjs';
@@ -10,7 +10,8 @@ export const maxDuration=60;
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private,no-store'}});
 const channels=new Set(['TIKTOK_ID','TOKOPEDIA']);
 export async function GET(request){
- const auth=await assertAdmin();if(auth.error)return auth.error;
+ const view=new URL(request.url).searchParams.get('view');
+ const auth=await assertMenuAccess([view==='details'?'finance_details:tt_tp':'marketplace_finance:tt_tp']);if(auth.error)return auth.error;
  const params=new URL(request.url).searchParams;
  const orderNo=String(params.get('orderNo')||'').trim();
  const channel=String(params.get('channel')||'').trim();

@@ -1,6 +1,7 @@
 import {foreignFinanceCtes,convertedFinance} from '../../../../lib/shopee-export-finance.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {getAuthorizedAccount} from '../../../../lib/guards.js';
+import {permittedChannels} from '../../../../lib/account-authorization.mjs';
 import {incomePeriod,TT_INCOME_PERIOD_SQL} from '../../../../lib/tt-tp-income-period.mjs';
 import {sumSql,makeComponents,shopeeFeeTotal,legacyFeeJoin} from '../../../../lib/shopee-finance-summary-source.mjs';
 import {buildShopeeMarketplaceFinance,buildTTMarketplaceFinance} from '../../../../lib/marketplace-finance-summary.mjs';
@@ -106,8 +107,11 @@ const historySql=`
  SELECT * FROM id_net UNION ALL SELECT * FROM tt_net UNION ALL SELECT * FROM export_net
  ) combined ORDER BY 1,2`;
 export async function GET(req){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await getAuthorizedAccount();if(admin.error)return admin.error;
  const sp=new URL(req.url).searchParams;
+ const view=sp.get('view');
+ const visibleChannels=permittedChannels(admin,view==='home'?'dashboard':view==='dashboard'?'finance_dashboard':'marketplace_finance');
+ if(!visibleChannels.length)return send({error:'Akun tidak memiliki akses untuk Finance ini.'},403);
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
  const year=Number(sp.get('year')||parts.find(x=>x.type==='year').value);
  const month=Number(sp.get('month')||parts.find(x=>x.type==='month').value);
@@ -129,7 +133,7 @@ export async function GET(req){
    const shopee=shopeeData.rows[0]||{};
    const components=makeComponents(shopee);
    const tt=new Map(ttData.rows.map(row=>[row.channel_code,row]));
-   const channels=channelData.rows.map(r=>{
+   const channels=channelData.rows.filter(r=>visibleChannels.includes(r.channel_code)).map(r=>{
      const common={code:r.channel_code,name:r.display_name,currency:r.currency_code};
      if(r.channel_code==='SHOPEE_ID')return {...common,...buildShopeeMarketplaceFinance(shopee,shopeeMonth.rows[0],r.orders,components,shopeeFeeTotal(components))};
      if(ttCodes.has(r.channel_code))return {...common,...buildTTMarketplaceFinance(tt.get(r.channel_code),r.channel_code,r.orders)};
@@ -141,7 +145,10 @@ export async function GET(req){
        source:['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)?r.channel_code+'_INCOME':'MARKETPLACE_SETTLEMENT',
        refundIsInformational:!['SHOPEE_MY','SHOPEE_SG'].includes(r.channel_code)};
    });
-   return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',channels,history:trendData?.rows||null,historyError:sp.get('history')==='1'&&!trendData});
+   if(view==='home')return send({channels:channels.map(c=>({code:c.code,
+    gross:c.currency==='IDR'?c.gross:(c.missingComponentRates>0?null:c.convertedComponents?.gross),
+    net:c.currency==='IDR'?c.net:(c.missingConversion>0?null:c.convertedIdr)}))});
+   return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',channels,history:trendData?.rows.filter(r=>visibleChannels.includes(r.channel_code))||null,historyError:sp.get('history')==='1'&&!trendData});
  }catch(error){console.error('marketplace-finance overview',error?.code||error?.message);return send({error:'Ringkasan seluruh marketplace belum dapat dimuat. Silakan muat ulang.'},503);}
 }
 

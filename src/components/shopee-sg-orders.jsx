@@ -21,7 +21,7 @@ export default function ShopeeSgOrders(){
  useEffect(()=>{setPage(1);setCategory('all');setSearch('');setSearchInput('');setExpanded(null)},[year,month]);
  useEffect(()=>{
   const controller=new AbortController();setLoading(true);setError('');setExpanded(null);
-  const q=new URLSearchParams({year:String(year),month:String(month),category,page:String(page),pageSize:'15',search});
+  const q=new URLSearchParams({view:'orders',year:String(year),month:String(month),category,page:String(page),pageSize:'15',search});
   fetch('/api/finance/shopee-sg?'+q,{signal:controller.signal,cache:'no-store'})
    .then(async r=>{const v=await r.json();if(!r.ok)throw Error(v.error);return v})
    .then(setData).catch(e=>{if(e.name!=='AbortError'){setError(e.message||'Gagal memuat pesanan.');setData(null)}})

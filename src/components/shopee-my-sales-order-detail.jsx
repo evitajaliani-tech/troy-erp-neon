@@ -19,7 +19,7 @@ export default function ShopeeMySalesOrderDetail({orderNo,year,month}){
   useEffect(()=>{
     let mounted=true;const controller=new AbortController();
     setLoading(true);setError('');setData(null);
-    fetch('/api/finance/shopee-my?'+new URLSearchParams({orderNo,year:String(year),month:String(month)}),{cache:'no-store',signal:controller.signal})
+    fetch('/api/finance/shopee-my?'+new URLSearchParams({view:'orders',orderNo,year:String(year),month:String(month)}),{cache:'no-store',signal:controller.signal})
       .then(async r=>{
         const body=await r.json().catch(()=>({error:'Respons server tidak valid'}));
         if(!r.ok)throw Error(body.error||'Tidak dapat memuat detail pesanan');

@@ -7,6 +7,8 @@ import ShopeeMyFinance from './shopee-my-finance.jsx';
 import TikTokTokopediaFinanceOverview from './tt-tp-finance-overview.jsx';
 import {initialMonth,orderYears,ORDER_MONTHS as MONTHS} from '../lib/finance-order-month.mjs';
 import {groupFinanceByCurrency,hasIncome,groupFinanceSellerCenters} from '../lib/marketplace-finance-summary.mjs';
+import {useAccount} from './account-context.jsx';
+import {mayUseChannel} from '../lib/account-permissions.mjs';
 
 const OPTIONS=[
  ['ALL','Semua marketplace'],
@@ -51,10 +53,11 @@ function CurrencySummary({group,loading,error}){
  </section>;
 }
 export default function MarketplaceFinance({initialSelection={}}){
+ const account=useAccount();
  const [currentYear,currentMonth]=initialMonth().split('-').map(Number);
  const [year,setYear]=useState(initialSelection.year||currentYear);
  const [month,setMonth]=useState(initialSelection.month||currentMonth);
- const [channel,setChannel]=useState(initialSelection.channel||'TIKTOK_TOKOPEDIA');
+ const [channel,setChannel]=useState(()=>{const selected=initialSelection.channel||'TIKTOK_TOKOPEDIA';return selected==='ALL'||mayUseChannel(account,'marketplace_finance',selected)?selected:'ALL'});
  const [refresh,setRefresh]=useState(0);
  const [loading,setLoading]=useState(true);
  const [data,setData]=useState(null);
@@ -97,7 +100,7 @@ export default function MarketplaceFinance({initialSelection={}}){
    <section className="mf-toolbar" aria-label="Filter Marketplace Finance">
      <label>Marketplace
        <select value={channel} onChange={e=>setChannel(e.target.value)}>
-         {OPTIONS.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+         {OPTIONS.filter(([key])=>key==='ALL'||mayUseChannel(account,'marketplace_finance',key)).map(([key,label])=><option key={key} value={key}>{label}</option>)}
        </select>
      </label>
      <label>Bulan pesanan

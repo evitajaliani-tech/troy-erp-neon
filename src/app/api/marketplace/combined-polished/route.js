@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -17,7 +17,7 @@ function jakartaPeriod(){
  return {year:Number(parts.find(x=>x.type==='year').value),month:Number(parts.find(x=>x.type==='month').value)};
 }
 export async function GET(request){
- const admin=await assertAdmin();
+ const admin=await assertMenuAccess(['orders_tt_tp']);
  if(admin.error)return admin.error;
  const sp=new URL(request.url).searchParams;
  const channel=sp.get('channel')||'ALL';

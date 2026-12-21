@@ -6,15 +6,19 @@ import {InstallAppButton} from './pwa-install.jsx';
 import FinanceNavigation,{financeLinks,uploadLinks} from './finance-navigation.jsx';
 import {usePathname,useRouter} from 'next/navigation';
 import {createAuthClient} from '@neon/auth/next';
+import {mayViewPath} from '../lib/account-permissions.mjs';
+import {AccountContext} from './account-context.jsx';
 const auth=createAuthClient();
 export default function AppShell({children,crumbs=[]}){
  const router=useRouter(), pathname=usePathname();
  const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
+ const [account,setAccount]=useState(null),[checkingAccess,setCheckingAccess]=useState(false),[accessError,setAccessError]=useState('');
  const [collapsed,setCollapsed]=useState(false),[mobileOpen,setMobileOpen]=useState(false);
  const drawerRef=useRef(null),menuTrigger=useRef(null),closeTrigger=useRef(null);
  const [expandedSales,setExpandedSales]=useState(pathname.startsWith('/sales')),[expandedOrders,setExpandedOrders]=useState(true);
  const [signup,setSignup]=useState(false),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[pending,setPending]=useState(false),[err,setErr]=useState('');
  useEffect(()=>{let alive=true;auth.getSession().then(result=>{if(alive)setUser(result?.data?.user||null)}).catch(()=>{}).finally(()=>{if(alive)setLoading(false)});return()=>{alive=false}},[]);
+ useEffect(()=>{if(!user){setAccount(null);setCheckingAccess(false);return;}const controller=new AbortController();setAccount(null);setAccessError('');setCheckingAccess(true);fetch('/api/account/me',{cache:'no-store',signal:controller.signal}).then(async r=>{const body=await r.json();if(!r.ok)throw Error(body.error||'Akses akun belum tersedia.');return body}).then(setAccount).catch(e=>{if(e.name!=='AbortError')setAccessError(e.message)}).finally(()=>{if(!controller.signal.aborted)setCheckingAccess(false)});return()=>controller.abort()},[user]);
  useEffect(()=>{setMobileOpen(false)},[pathname]);
  function closeMobile(restore=false){setMobileOpen(false);if(restore)requestAnimationFrame(()=>menuTrigger.current?.focus())}
  useEffect(()=>{
@@ -62,32 +66,37 @@ export default function AppShell({children,crumbs=[]}){
   <Link className="erp-verify-link" href="/verifikasi-email">Sudah menerima kode? Verifikasi email</Link>
   <InstallAppButton variant="login"/>
  </form></main>;
+ if(checkingAccess||(!account&&!accessError))return <div className="erp-loading">Memeriksa akses akun...</div>;
+ if(accessError)return <main className="loginpage"><div className="erp-login"><Brand/><h1>Akses belum tersedia</h1><p>{accessError}</p><button className="erp-btn erp-btn-primary" type="button" onClick={signout}>Keluar</button></div></main>;
  const inSales=pathname.startsWith('/sales'),inOrders=pathname.startsWith('/sales/marketplace-orders');
- return <div className={'erp-shell'+(collapsed?' volt-collapsed':'')+(mobileOpen?' volt-mobile-open':'')}>
+ const salesPaths=['/sales','/sales/marketplace-orders','/sales/marketplace-orders/shopee-id','/sales/marketplace-orders/shopee-my','/sales/marketplace-orders/shopee-sg','/sales/marketplace-orders/tiktok-tokopedia'];
+ const firstSales=salesPaths.find(path=>mayViewPath(account,path));
+ return <AccountContext.Provider value={account}><div className={'erp-shell'+(collapsed?' volt-collapsed':'')+(mobileOpen?' volt-mobile-open':'')}>
  <aside id="erp-mobile-menu" ref={drawerRef} className="erp-side" role={mobileOpen?'dialog':undefined} aria-modal={mobileOpen?true:undefined} aria-label="Menu TROY ERP">
   <div className="erp-side-header"><Link href="/" onClick={()=>closeMobile()}><Brand/></Link>
    <button className="volt-icon desktop-toggle" aria-label="Sembunyikan menu" onClick={()=>setCollapsed(true)}><Icon name="menu"/></button>
    <button ref={closeTrigger} type="button" className="volt-icon mobile-toggle mobile-drawer-close" onClick={()=>closeMobile(true)} aria-label="Tutup menu utama"><Icon name="x"/></button></div>
   <nav className="erp-nav" aria-label="Menu utama" onClick={e=>{if(e.target.closest?.('a[href]'))closeMobile()}}>
    <div className="erp-menu-caption">MENU UTAMA</div>
-   <Link href="/" className={'erp-nav-item '+(pathname==='/'?'is-active':'')}><span className="erp-nav-icon"><Icon name="dashboard"/></span>Dashboard</Link>
-   <div className={'erp-nav-group '+(inSales?'is-group-active':'')}>
+   {mayViewPath(account,'/')&&<Link href="/" className={'erp-nav-item '+(pathname==='/'?'is-active':'')}><span className="erp-nav-icon"><Icon name="dashboard"/></span>Dashboard</Link>}
+   {firstSales&&<div className={'erp-nav-group '+(inSales?'is-group-active':'')}>
     <div className="erp-nav-heading">
-     <Link href="/sales" className={'erp-nav-item erp-nav-parent '+(pathname==='/sales'?'is-active':inSales?'is-parent-active':'')}><span className="erp-nav-icon"><Icon name="sales"/></span>Sales</Link>
+     <Link href={firstSales} className={'erp-nav-item erp-nav-parent '+(pathname==='/sales'?'is-active':inSales?'is-parent-active':'')}><span className="erp-nav-icon"><Icon name="sales"/></span>Sales</Link>
      <button type="button" aria-label={expandedSales?'Tutup Sales':'Buka Sales'} aria-expanded={expandedSales} className="erp-chevron" onClick={()=>setExpandedSales(v=>!v)}><Icon name="down" size={16}/></button>
     </div>
     {expandedSales&&<div className="erp-submenu">
      <div className="erp-nav-heading">
-      <Link href="/sales/marketplace-orders" className={'erp-nav-item erp-nav-child '+(pathname==='/sales/marketplace-orders'?'is-active':inOrders?'is-parent-active':'')}>Marketplace Orders</Link>
+      {mayViewPath(account,'/sales/marketplace-orders')&&<Link href="/sales/marketplace-orders" className={'erp-nav-item erp-nav-child '+(pathname==='/sales/marketplace-orders'?'is-active':inOrders?'is-parent-active':'')}>Marketplace Orders</Link>}
       <button type="button" className="erp-chevron" aria-label="Tampilkan channel marketplace" aria-expanded={expandedOrders} onClick={()=>setExpandedOrders(v=>!v)}><Icon name="down" size={16}/></button>
      </div>
-     {expandedOrders&&<div className="erp-deepmenu"><Link href="/sales/marketplace-orders/shopee-id" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-id')?'is-active':'')}><span className="erp-nav-dot"/>Shopee ID</Link>
-      <Link href="/sales/marketplace-orders/shopee-my" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-my')?'is-active':'')}><span className="erp-nav-dot"/>Shopee MY</Link>
-      <Link href="/sales/marketplace-orders/shopee-sg" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-sg')?'is-active':'')}><span className="erp-nav-dot"/>Shopee SG</Link>
-      <Link href="/sales/marketplace-orders/tiktok-tokopedia" className={'erp-nav-item erp-nav-leaf '+(pathname.endsWith('/tiktok-tokopedia')?'is-active':'')}><span className="erp-nav-dot"/>TikTok &amp; Tokopedia</Link></div>}
+     {expandedOrders&&<div className="erp-deepmenu">{mayViewPath(account,'/sales/marketplace-orders/shopee-id')&&<Link href="/sales/marketplace-orders/shopee-id" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-id')?'is-active':'')}><span className="erp-nav-dot"/>Shopee ID</Link>}
+      {mayViewPath(account,'/sales/marketplace-orders/shopee-my')&&<Link href="/sales/marketplace-orders/shopee-my" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-my')?'is-active':'')}><span className="erp-nav-dot"/>Shopee MY</Link>}
+      {mayViewPath(account,'/sales/marketplace-orders/shopee-sg')&&<Link href="/sales/marketplace-orders/shopee-sg" className={'erp-nav-item erp-nav-leaf '+(pathname.startsWith('/sales/marketplace-orders/shopee-sg')?'is-active':'')}><span className="erp-nav-dot"/>Shopee SG</Link>}
+      {mayViewPath(account,'/sales/marketplace-orders/tiktok-tokopedia')&&<Link href="/sales/marketplace-orders/tiktok-tokopedia" className={'erp-nav-item erp-nav-leaf '+(pathname.endsWith('/tiktok-tokopedia')?'is-active':'')}><span className="erp-nav-dot"/>TikTok &amp; Tokopedia</Link>}</div>}
     </div>}
-   </div>
+   </div>}
    <FinanceNavigation/>
+   {account.superAdmin&&<Link href="/akun" className={'erp-nav-item '+(pathname==='/akun'?'is-active':'')}><span className="erp-nav-icon"><Icon name="dashboard"/></span>Manajemen Akun</Link>}
   </nav>
   <div className="erp-side-user"><span className="erp-avatar">{(user.name||user.email||'A').slice(0,1).toUpperCase()}</span><div className="erp-side-user-text"><b>{user.name||'Administrator'}</b><small title={user.email}>{user.email}</small></div><button type="button" onClick={signout} title="Keluar" className="erp-logout" aria-label="Keluar"><Icon name="exit"/></button></div>
  </aside>
@@ -97,16 +106,16 @@ export default function AppShell({children,crumbs=[]}){
    <button ref={menuTrigger} type="button" className="volt-icon mobile-toggle mobile-nav-trigger" aria-label="Buka menu utama" aria-controls="erp-mobile-menu" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(true)}><Icon name="menu" size={23}/></button>
    <Link className="mobile-brand" href="/" aria-label="TROY ERP"><Brand/></Link>
    {collapsed&&<button className="volt-icon desktop-toggle" aria-label="Tampilkan menu" onClick={()=>setCollapsed(false)}><Icon name="menu"/></button>}
-   <QuickMenu/>
+   <QuickMenu account={account}/>
    <div className="erp-top-actions"><InstallAppButton/>
    <details className="volt-upload"><summary aria-label="Upload Data"><Icon name="upload"/><span className="volt-upload-label">Upload Data</span><Icon name="down" size={15}/></summary>
-    <div>{uploadLinks.map(([href,label])=><Link href={href} key={href}>{label}</Link>)}</div>
+    <div>{uploadLinks.filter(([href])=>mayViewPath(account,href)).map(([href,label])=><Link href={href} key={href}>{label}</Link>)}</div>
    </details></div>
   </header>
   {crumbs.length>0&&<div className="erp-breadcrumb"><Link href="/">TROY ERP</Link>{crumbs.map((item,i)=><span key={i}><span className="erp-path-separator">/</span>{item.href?<Link href={item.href}>{item.label}</Link>:<strong>{item.label}</strong>}</span>)}</div>}
-  <main className="erp-main">{children}</main>
+  <main className="erp-main">{mayViewPath(account,pathname)?children:<div role="alert" className="mf-d-panel"><h1>Menu tidak tersedia</h1><p>Akun kamu belum memiliki akses ke menu ini. Hubungi Super Admin untuk meminta akses.</p></div>}</main>
  </div>
- </div>;
+ </div></AccountContext.Provider>;
 }
 const pages=[['/','Dashboard'],['/sales','Sales'],['/sales/marketplace-orders','Marketplace Orders'],
  ['/sales/marketplace-orders/shopee-id','Pesanan Shopee ID'],
@@ -114,10 +123,10 @@ const pages=[['/','Dashboard'],['/sales','Sales'],['/sales/marketplace-orders','
  ['/sales/marketplace-orders/shopee-sg','Pesanan Shopee SG'],
  ['/sales/marketplace-orders/tiktok-tokopedia','Pesanan TikTok & Tokopedia'],
  ['/finance','Finance'],...financeLinks,...uploadLinks];
-function QuickMenu(){
+function QuickMenu({account}){
  const dialog=useRef(null);
  const [search,setSearch]=useState('');
- const matches=pages.filter(([,title])=>title.toLowerCase().includes(search.trim().toLowerCase()));
+ const matches=pages.filter(([href,title])=>mayViewPath(account,href)&&title.toLowerCase().includes(search.trim().toLowerCase()));
  useEffect(()=>{
   function shortcut(e){
    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){

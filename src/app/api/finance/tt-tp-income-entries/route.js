@@ -1,7 +1,7 @@
 import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-period.mjs';
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -27,7 +27,7 @@ const financialColumns={
  tax:numFromSource('PPh Pasal 22 dipungut')
 };
 export async function GET(request){
- const auth=await assertAdmin();if(auth.error)return auth.error;
+ const auth=await assertMenuAccess(['marketplace_finance:tt_tp']);if(auth.error)return auth.error;
  const params=new URL(request.url).searchParams;
  const year=Number(params.get('year')),month=Number(params.get('month'));
  const channel=params.get('channel')||'TIKTOK_TOKOPEDIA';
