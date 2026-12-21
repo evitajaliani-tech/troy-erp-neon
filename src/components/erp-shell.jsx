@@ -107,7 +107,7 @@ export default function AppShell({children,crumbs=[]}){
    <Link className="mobile-brand" href="/" aria-label="TROY ERP"><Brand/></Link>
    {collapsed&&<button className="volt-icon desktop-toggle" aria-label="Tampilkan menu" onClick={()=>setCollapsed(false)}><Icon name="menu"/></button>}
    <QuickMenu account={account}/>
-   <div className="erp-top-actions"><InstallAppButton/>
+   <div className="erp-top-actions"><ChangePassword/><InstallAppButton/>
    <details className="volt-upload"><summary aria-label="Upload Data"><Icon name="upload"/><span className="volt-upload-label">Upload Data</span><Icon name="down" size={15}/></summary>
     <div>{uploadLinks.filter(([href])=>mayViewPath(account,href)).map(([href,label])=><Link href={href} key={href}>{label}</Link>)}</div>
    </details></div>
@@ -116,6 +116,11 @@ export default function AppShell({children,crumbs=[]}){
   <main className="erp-main">{mayViewPath(account,pathname)?children:<div role="alert" className="mf-d-panel"><h1>Menu tidak tersedia</h1><p>Akun kamu belum memiliki akses ke menu ini. Hubungi Super Admin untuk meminta akses.</p></div>}</main>
  </div>
  </div></AccountContext.Provider>;
+}
+function ChangePassword(){
+ const [current,setCurrent]=useState(''),[next,setNext]=useState(''),[confirm,setConfirm]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ async function submit(e){e.preventDefault();setMessage('');if(next!==confirm){setMessage('Password baru dan konfirmasi belum sama.');return}setBusy(true);try{const result=await auth.changePassword({currentPassword:current,newPassword:next,revokeOtherSessions:true});if(result?.error)throw Error(result.error.message||'Password tidak dapat diubah.');setCurrent('');setNext('');setConfirm('');setMessage('Password berhasil diubah. Sesi lain telah dikeluarkan.')}catch(e){setMessage(e.message||'Password tidak dapat diubah.')}finally{setBusy(false)}}
+ return <details className="volt-upload"><summary>Ubah Password</summary><div><form onSubmit={submit} style={{padding:'12px',minWidth:'260px',display:'grid',gap:'10px'}}><label>Password saat ini<input type="password" autoComplete="current-password" required value={current} onChange={e=>setCurrent(e.target.value)}/></label><label>Password baru<input type="password" autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label>Konfirmasi password baru<input type="password" autoComplete="new-password" required minLength={8} value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>{message&&<p role="status">{message}</p>}<button type="submit" disabled={busy}>{busy?'Menyimpan…':'Simpan password'}</button></form></div></details>;
 }
 const pages=[['/','Dashboard'],['/sales','Sales'],['/sales/marketplace-orders','Marketplace Orders'],
  ['/sales/marketplace-orders/shopee-id','Pesanan Shopee ID'],

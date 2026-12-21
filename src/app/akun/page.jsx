@@ -2,10 +2,13 @@
 import {useEffect,useState} from 'react';
 import AppShell from '../../components/erp-shell.jsx';
 import {ACCOUNT_PERMISSIONS} from '../../lib/account-permissions.mjs';
+import './akun.css';
 
+const PARENTS=[['Dashboard',['dashboard']],['Sales',['sales_dashboard','orders_dashboard','orders_shopee_id','orders_shopee_my','orders_shopee_sg','orders_tt_tp']],['Finance',['finance_dashboard','marketplace_finance','finance_details','finance_mapping']],['Upload',['upload_orders','upload_returns','upload_income','upload_conversion']]];
 const blank=()=>({email:'',name:'',active:true,permissions:[]});
 export default function AccountsPage(){
  const [items,setItems]=useState([]),[owner,setOwner]=useState(''),[form,setForm]=useState(blank),[editing,setEditing]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [createLogin,setCreateLogin]=useState(true),[password,setPassword]=useState('');
  async function load(){
   const response=await fetch('/api/accounts',{cache:'no-store'});const body=await response.json();
   if(!response.ok)throw Error(body.error||'Gagal memuat akun');setItems(body.accounts);setOwner(body.superAdmin);
@@ -13,9 +16,10 @@ export default function AccountsPage(){
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  function edit(account){setForm({email:account.email,name:account.display_name,active:account.active,permissions:account.permissions||[]});setEditing(true);setMessage('');setError('')}
  function toggle(key){setForm(f=>({...f,permissions:f.permissions.includes(key)?f.permissions.filter(k=>k!==key):[...f.permissions,key]}))}
+ function selectGroup(keys,checked){setForm(f=>({...f,permissions:checked?[...new Set([...f.permissions,...keys])]:f.permissions.filter(k=>!keys.includes(k))}))}
  async function save(e){
   e.preventDefault();setBusy(true);setError('');setMessage('');
-  try{const response=await fetch('/api/accounts',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});const body=await response.json();if(!response.ok)throw Error(body.error||'Gagal menyimpan akun');await load();setForm(blank());setEditing(false);setMessage('Akses akun disimpan. Pengguna harus membuat akun dan memverifikasi email yang didaftarkan.')}
+  try{const creating=!editing&&createLogin;const response=await fetch('/api/accounts',{method:creating?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(creating?{...form,password}:form)});const body=await response.json();if(!response.ok)throw Error(body.error||'Gagal menyimpan akun');await load();setForm(blank());setPassword('');setEditing(false);setMessage(creating?'Akun dibuat. Pengguna perlu memverifikasi email sebelum masuk.':'Akses akun disimpan.')}
   catch(error){setError(error.message)}finally{setBusy(false)}
  }
  return <AppShell><div className="mf-page"><div className="mf-heading"><div><p className="mf-kicker">PENGATURAN</p><h1>Manajemen Akun</h1><p>Atur email dan akses setiap menu.</p></div></div>
@@ -25,8 +29,10 @@ export default function AccountsPage(){
  <section className="mf-d-panel"><h2>Tambah / Ubah Sub Admin</h2><form onSubmit={save}>
  <p><label>Nama <input maxLength={120} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label></p>
  <p><label>Email <input type="email" required readOnly={editing} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label></p>
+ {!editing&&<><p><label><input type="checkbox" checked={createLogin} onChange={e=>{setCreateLogin(e.target.checked);setPassword('')}}/> Buat akun login baru</label></p>{createLogin&&<p><label>Password awal <input type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)}/></label></p>}</>}
  <p><label><input type="checkbox" checked={form.active} onChange={e=>setForm({...form,active:e.target.checked})}/> Akun aktif</label></p>
- <fieldset><legend>Akses menu</legend>{ACCOUNT_PERMISSIONS.map(p=><p key={p.key}><label><input type="checkbox" checked={form.permissions.includes(p.key)} onChange={()=>toggle(p.key)}/> {p.label}</label></p>)}</fieldset>
+ <fieldset className="account-access"><legend>Akses menu</legend><div className="account-access-top"><p>Pilih akses hingga submenu dan marketplace.</p><label><input type="checkbox" checked={ACCOUNT_PERMISSIONS.every(p=>form.permissions.includes(p.key))} onChange={e=>selectGroup(ACCOUNT_PERMISSIONS.map(p=>p.key),e.target.checked)}/> Pilih semua akses</label></div>
+ {PARENTS.map(([parent,groups])=>{const permissions=ACCOUNT_PERMISSIONS.filter(p=>groups.includes(p.group));return <section className="account-parent" key={parent}><div className="account-parent-header"><strong>{parent}</strong><label><input type="checkbox" checked={permissions.every(p=>form.permissions.includes(p.key))} onChange={e=>selectGroup(permissions.map(p=>p.key),e.target.checked)}/> Pilih semua {parent}</label></div><div className="account-submenus">{groups.map(group=>{const options=permissions.filter(p=>p.group===group);if(!options.length)return null;const title=options[0].label.split(' — ')[0];return <div className="account-submenu" key={group}><div className="account-submenu-header"><b>{title}</b>{options.length>1&&<label><input type="checkbox" checked={options.every(p=>form.permissions.includes(p.key))} onChange={e=>selectGroup(options.map(p=>p.key),e.target.checked)}/> Pilih semua</label>}</div><div className="account-permission-grid">{options.map(option=><label key={option.key}><input type="checkbox" checked={form.permissions.includes(option.key)} onChange={()=>toggle(option.key)}/>{option.label.includes(' — ')?option.label.split(' — ')[1]:option.label}</label>)}</div></div>})}</div></section>})}</fieldset>
  <p><button disabled={busy} type="submit">{busy?'Menyimpan…':'Simpan akses'}</button> <button type="button" onClick={()=>{setForm(blank());setEditing(false)}}>Bersihkan</button></p>
  </form></section></div></AppShell>;
 }
