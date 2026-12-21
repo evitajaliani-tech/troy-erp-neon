@@ -8,10 +8,12 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 // This test never connects to production or creates a real account.
 let sessionUser;
 let writes=0;
+let created=0;
 let granted=['orders_shopee_my'],accountActive=true,lastQuery;
 let parsedRows=[];
 const testPool={async query(sql,params){
  if(sql.includes('INSERT INTO erp.account_access')){writes++;return {rows:[]};}
+ if(sql.includes('SELECT 1 FROM erp.account_access WHERE email='))return {rowCount:0,rows:[]};
  if(sql.includes('SELECT active,permissions FROM erp.account_access'))return {rows:[{active:accountActive,permissions:granted}]};
  if(sql.includes('WITH domestic AS MATERIALIZED')){lastQuery={sql,params};return {rows:[{summary:[{channel_code:'SHOPEE_MY'}],products:[]}]};}
  if(sql.includes('FROM erp.marketplace_channels c'))return {rows:[{channel_code:'SHOPEE_MY',display_name:'MY',currency_code:'MYR'},{channel_code:'SHOPEE_SG',display_name:'SG',currency_code:'SGD'}]};
@@ -25,12 +27,13 @@ const testPool={async query(sql,params){
  if(sql.includes('SELECT order_no,source_status,source_substatus'))return {rows:[{order_no:'MY-1234567890',units:1,net:123,fees:8}]};
  throw Error('Unexpected test query');
 }};
-mock.module('../lib/auth.js',{namedExports:{getAuth:()=>({getSession:async()=>({data:{user:sessionUser}})})}});
+mock.module('../lib/auth.js',{namedExports:{getAuth:()=>({getSession:async()=>({data:{user:sessionUser}}),admin:{createUser:async()=>{created++;return {data:{user:{id:'test'}}}}}})}});
 mock.module('../lib/db.js',{namedExports:{getPool:()=>testPool}});
 mock.module('../lib/shopee-export-import.mjs',{namedExports:{parseExportImport:()=>({rows:parsedRows}),parseSgIncome:()=>({rows:parsedRows})}});
 const {GET}=await import('../app/api/finance/shopee-my/route.js');
 const {GET:GET_SG}=await import('../app/api/finance/shopee-sg/route.js');
 const {PUT:saveAccount}=await import('../app/api/accounts/route.js');
+const {POST:createAccount}=await import('../app/api/accounts/route.js');
 const {GET:salesDashboard}=await import('../app/api/sales/dashboard/route.js');
 const {GET:financeSummary}=await import('../app/api/finance/marketplace/route.js');
 const {GET:shopeeFinance}=await import('../app/api/finance/shopee-id/route.js');
@@ -104,6 +107,13 @@ test('only the configured super admin can save valid access permissions',async()
  r=await save(valid);assert.equal(r.status,403);assert.equal(writes,0);
  sessionUser={email:'owner@example.com',emailVerified:true};
  r=await save(valid);assert.equal(r.status,200);assert.equal(writes,1);
+});
+
+test('only super admin can create login with initial password',async()=>{
+ process.env.ERP_ADMIN_EMAIL='owner@example.com';const form={email:'new@example.com',name:'User',active:true,permissions:['orders_shopee_my'],password:'Example-password-42'};
+ const call=()=>createAccount(new Request('https://example.test/api/accounts',{method:'POST',headers:{origin:'https://example.test','content-type':'application/json'},body:JSON.stringify(form)}));
+ sessionUser={email:'staff@example.com',emailVerified:true};let r=await call();assert.equal(r.status,403);assert.equal(created,0);
+ sessionUser={email:'owner@example.com',emailVerified:true};r=await call();assert.equal(r.status,200);assert.equal(created,1);
 });
 
 test('every protected API rejects an active account without permissions',async()=>{
