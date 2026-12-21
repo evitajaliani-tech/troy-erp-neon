@@ -1,5 +1,6 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {getAuthorizedAccount} from '../../../../lib/guards.js';
+import {permittedChannels} from '../../../../lib/account-authorization.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -24,7 +25,7 @@ const foreignSql=`
  WHEN o.source_status ILIKE '%ship%' AND o.source_status NOT ILIKE '%shipping%' THEN 'PERLU_DIKIRIM'
  ELSE 'SEDANG_DIKIRIM' END dashboard_status
  FROM erp.marketplace_orders o JOIN totals t USING(channel_code,order_no)
- WHERE o.channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND o.source_status<>'SOURCE_MISSING'
+ WHERE o.channel_code IN ('SHOPEE_MY','SHOPEE_SG') AND o.channel_code=ANY($3::text[]) AND o.source_status<>'SOURCE_MISSING'
  AND o.source_order_created_at >= $1::timestamp AND o.source_order_created_at < $2::timestamp
  )
  SELECT to_char(date_trunc('month',created_at),'YYYY-MM') period,channel_code,dashboard_status,
@@ -37,8 +38,10 @@ const foreignSql=`
  COUNT(*) FILTER(WHERE pending)::int pending_orders
  FROM classified GROUP BY 1,2,3,4`;
 export async function GET(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await getAuthorizedAccount();if(admin.error)return admin.error;
  const p=new URL(request.url).searchParams;
+ const channels=permittedChannels(admin,p.get('view')==='home'?'dashboard':'orders_dashboard');
+ if(!channels.length)return send({error:'Akun tidak memiliki akses untuk dashboard ini.'},403);
  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
  const currentYear=Number(parts.find(x=>x.type==='year').value),currentMonth=Number(parts.find(x=>x.type==='month').value);
  const year=Number(p.get('year')||currentYear),month=Number(p.get('month')||currentMonth);
@@ -53,14 +56,14 @@ export async function GET(request){
  "COUNT(*) FILTER(WHERE success_return_units=total_units AND total_units>0)::int AS return_full, "+
  "COUNT(*) FILTER(WHERE success_return_units>0 AND success_return_units<total_units)::int AS return_partial, "+
  "COUNT(*) FILTER(WHERE has_pending_case)::int AS pending_orders "+
- "FROM erp.v_marketplace_dashboard_classified_v2 WHERE channel_code IN ('SHOPEE_ID','TIKTOK_ID','TOKOPEDIA') AND created_at >= $1::timestamp AND created_at < $2::timestamp "+
+ "FROM erp.v_marketplace_dashboard_classified_v2 WHERE channel_code IN ('SHOPEE_ID','TIKTOK_ID','TOKOPEDIA') AND channel_code=ANY($3::text[]) AND created_at >= $1::timestamp AND created_at < $2::timestamp "+
  "GROUP BY 1,2,3,4 ORDER BY 1,2,3,4";
  try{
   const db=getPool();
-  const result=await db.query(sql,[start,end]);
-  const foreign=await db.query(foreignSql,[start,end]);
+  const result=await db.query(sql,[start,end,channels]);
+  const foreign=await db.query(foreignSql,[start,end,channels]);
   return send({year,month,rows:[...result.rows,...foreign.rows],metadata:{
-   channels:['SHOPEE_ID','TIKTOK_ID','TOKOPEDIA','SHOPEE_MY','SHOPEE_SG'],
+   channels,
    currency:'IDR',periodBasis:'ORDER_CREATED_AT',ordersBasis:'UNIQUE_CHANNEL_ORDER_ID',
    outcomesBasis:'TT_TP_RETURN_REPORT_WITH_MASTER_FALLBACK_AND_SHOPEE_CASE_STATUS',
    hasSettlementData:false,

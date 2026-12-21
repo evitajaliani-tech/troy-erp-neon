@@ -1,18 +1,22 @@
 import {getPool} from '../../../lib/db.js';
-import {assertAdmin} from '../../../lib/guards.js';
+import {getAuthorizedAccount} from '../../../lib/guards.js';
+import {allowedAny} from '../../../lib/account-authorization.mjs';
 import {parseExportImport,parseSgIncome} from '../../../lib/shopee-export-import.mjs';
 import {balanceCompareSql,balanceUpsertSql,balanceChangeSummary} from '../../../lib/shopee-balance-change.mjs';
 export const runtime='nodejs';
 export const maxDuration=60;
 const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 export async function POST(req){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await getAuthorizedAccount();if(admin.error)return admin.error;
  let kind,mode,parsed,market;
  try{
   const form=await req.formData();kind=form.get('kind');market=form.get('market')==='SG'?'SG':'MY';mode=form.get('mode');const file=form.get('file');
   if(!['orders','balance','income'].includes(kind)||!['preview','import'].includes(mode)||!file||typeof file.arrayBuffer!=='function'||file.size>4000000)return send({error:'Pilih file Excel maksimal 4 MB.'},400);
+  if(kind!=='balance'&&!allowedAny(admin,[(kind==='orders'?'upload_orders:':'upload_income:')+(market==='SG'?'shopee_sg':'shopee_my')]))return send({error:'Akun tidak memiliki akses untuk upload marketplace ini.'},403);
+  if(kind==='balance'&&!allowedAny(admin,['upload_conversion:shopee_my','upload_conversion:shopee_sg']))return send({error:'Akun tidak memiliki akses untuk upload balance.'},403);
   if(kind==='income'&&market!=='SG')return send({error:'Pilih Shopee SG.'},400);
   const buffer=Buffer.from(await file.arrayBuffer());parsed=kind==='income'?parseSgIncome(buffer):parseExportImport(buffer,kind,market);
+  if(kind==='balance'&&parsed.rows.some(r=>!allowedAny(admin,['upload_conversion:'+(r.channel_code==='SHOPEE_MY'?'shopee_my':r.channel_code==='SHOPEE_SG'?'shopee_sg':'invalid')])))return send({error:'File berisi marketplace yang tidak diizinkan untuk akun ini.'},403);
   if(parsed.rows.length>10000)return send({error:'Maksimal 10.000 pesanan/transaksi per file.'},400);
  }catch(e){return send({error:e.message||'File tidak dapat dibaca.'},400);}
  const pool=getPool();let db;

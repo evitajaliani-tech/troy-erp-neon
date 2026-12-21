@@ -1,12 +1,12 @@
 import {getPool} from '../../../lib/db.js';
-import {assertAdmin} from '../../../lib/guards.js';
+import {assertMenuAccess} from '../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
 const reply=(payload,status=200)=>Response.json(payload,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(status,msg)=>reply({error:msg},status);
 export async function GET(){
- const a=await assertAdmin();if(a.error)return a.error;
+ const a=await assertMenuAccess(['upload_orders:shopee_id']);if(a.error)return a.error;
  try{
   const pool=getPool();
   const [stats,hist]=await Promise.all([
@@ -23,7 +23,7 @@ export async function GET(){
 // The old finish action wrote directly to the master without a Smart Import preview.
 // Keep the history endpoint and tell old clients how to start the current flow.
 export async function POST(){
- const admin=await assertAdmin();
+ const admin=await assertMenuAccess(['upload_orders:shopee_id']);
  if(admin.error)return admin.error;
  return fail(410,'Unggahan lama sudah dinonaktifkan. Gunakan Smart Import di Upload Master Pesanan untuk Shopee ID.');
 }

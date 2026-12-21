@@ -17,11 +17,9 @@ test('Finance links to the report, details and mapping. Upload has its own group
 
 test('Upload Master Pencairan keeps separate Shopee ID and Seller Center forms',()=>{
  const workspace=read('components/upload-workspace.jsx');
- const market=read('components/marketplace-choice.jsx');
  assert.ok(read('app/upload/master-pencairan/page.jsx').includes('<UploadWorkspace kind="income"'));
- assert.ok(workspace.includes('<MarketplaceChoice value={market}'));
+ assert.ok(workspace.includes("mayUseMarketplace(account,orders?'upload_orders':'upload_income',id)"));
  for(const [id,component] of [['SHOPEE','ShopeeIncome'],['TIKTOK','CombinedIncome']]){
-  assert.ok(market.includes('<option value={'+id+'}'));
   assert.ok(workspace.includes('hidden={market!=='+id+'}'));
   assert.ok(workspace.includes('<'+component+' '));
  }

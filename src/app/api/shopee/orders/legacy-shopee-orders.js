@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const monthNow=()=>{
@@ -9,7 +9,7 @@ const monthNow=()=>{
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 
 export async function GET(request){
-  const admin=await assertAdmin();
+  const admin=await assertMenuAccess(['orders_shopee_id']);
   if(admin.error)return admin.error;
   const params=new URL(request.url).searchParams;
   const month=params.get('month')||monthNow();

@@ -1,9 +1,9 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs'; export const dynamic='force-dynamic';
 const send=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 export async function GET(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['orders_tt_tp']);if(admin.error)return admin.error;
  const p=new URL(request.url).searchParams,ch=p.get('channel');
  if(!['TIKTOK_ID','TOKOPEDIA'].includes(ch))return send({error:'Channel tidak valid'},400);
  const id=(p.get('orderNo')||'').trim();

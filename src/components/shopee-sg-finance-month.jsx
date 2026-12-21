@@ -43,7 +43,7 @@ export default function ShopeeSgFinanceMonth({onSelect,onFilter,period}){
   if(!valid)return;
   const controller=new AbortController();
   const [year,m]=month.split('-');
-  const params=new URLSearchParams({year,month:String(Number(m)),category:modes[kind]||'paid_orders',page:String(offset/25+1),pageSize:'25'});
+  const params=new URLSearchParams({view:'details',year,month:String(Number(m)),category:modes[kind]||'paid_orders',page:String(offset/25+1),pageSize:'25'});
   fetch('/api/finance/shopee-sg?'+params,{cache:'no-store',signal:controller.signal})
    .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Data Shopee SG gagal dimuat.');return b;})
    .then(data=>{if(!controller.signal.aborted)setResult({requestKey,month,data})})
@@ -99,7 +99,7 @@ export function ShopeeSgFinanceLookup({orderNo,month,fallbackMonth,onLegacyMonth
  useEffect(()=>{
   if(!validOrderMonth(chosen))return;
   const controller=new AbortController();const [year,m]=chosen.split('-');
-  fetch('/api/finance/shopee-sg?'+new URLSearchParams({orderNo:normalized,year,month:String(Number(m))}),{cache:'no-store',signal:controller.signal})
+  fetch('/api/finance/shopee-sg?'+new URLSearchParams({view:'details',orderNo:normalized,year,month:String(Number(m))}),{cache:'no-store',signal:controller.signal})
    .then(async r=>{const b=await r.json();if(!r.ok)throw Error(b.error||'Rincian gagal dimuat.');return b;})
    .then(data=>{if(!controller.signal.aborted){setResult({data});const original=data.order?.created_at?.slice(0,7);if(!month&&validOrderMonth(original))onLegacyMonth(original);}})
    .catch(e=>{if(!controller.signal.aborted)setResult({error:e.message})});

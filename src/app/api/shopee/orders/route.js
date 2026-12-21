@@ -1,6 +1,6 @@
 import {GET as legacyGET} from './legacy-shopee-orders.js';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -34,6 +34,11 @@ async function readLegacy(request){
 }
 export async function GET(request){
  const sp=new URL(request.url).searchParams;
+ if(sp.get('view')==='upload'){
+  const auth=await assertMenuAccess(['upload_orders:shopee_id']);if(auth.error)return auth.error;
+  try{await getPool().query('SELECT 1');return respond({configured:true});}
+  catch{return respond({error:'Master pesanan belum tersedia.'},503);}
+ }
  const status=(sp.get('status')||'').trim();
  const search=(sp.get('search')||'').trim().slice(0,80);
  const reason=(sp.get('cancellation_reason')||'').trim().slice(0,500);
@@ -46,7 +51,7 @@ export async function GET(request){
   if(old.status!==200)return respond(old.data,old.status);
   return respond({...old.data,statuses:simplifiedStatuses(old.data.statuses)});
  }
- const admin=await assertAdmin();
+ const admin=await assertMenuAccess(['orders_shopee_id']);
  if(admin.error)return admin.error;
  const now=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
  const fallback=now.find(x=>x.type==='year').value+'-'+now.find(x=>x.type==='month').value;

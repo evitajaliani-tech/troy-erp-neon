@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -43,7 +43,7 @@ async function commit(c,b,admin,override){
  await c.query("DELETE FROM erp.marketplace_upload_chunks WHERE batch_id=$1",[b.batch_id]);
 }
 export async function POST(req){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['upload_orders:tt_tp']);if(admin.error)return admin.error;
  let body;try{body=await req.json()}catch{return out({error:'JSON tidak valid'},400)}
  try{
  const db=getPool(),act=String(body.action||'');

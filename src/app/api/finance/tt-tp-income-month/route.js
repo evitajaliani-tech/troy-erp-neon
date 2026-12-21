@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {TT_FINANCE_COMPONENT_KEYS,buildTTFinanceComponentTree} from '../../../../lib/tt-tp-finance-components.mjs';
 import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
 import {TT_INCOME_PERIOD_SQL} from '../../../../lib/tt-tp-income-period.mjs';
@@ -60,7 +60,7 @@ const monthSql=`
 `;
 
 export async function GET(request){
- const auth=await assertAdmin();
+ const auth=await assertMenuAccess(['finance_details:tt_tp']);
  if(auth.error)return auth.error;
  const p=new URL(request.url).searchParams;
  const month=p.get('month')||'',kind=p.get('kind')||'orders';

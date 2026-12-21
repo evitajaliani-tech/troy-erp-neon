@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {
  SOURCE_POLICY,validReceipt,validSourceRow,startSql,receiptStatsSql,receiptMatchesUpload,coveredRowsSql
 } from '../../../../lib/shopee-income-settlement.mjs';
@@ -11,7 +11,7 @@ const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control
 const uuid=value=>typeof value==='string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 export async function GET(){
- const a=await assertAdmin();if(a.error)return a.error;
+ const a=await assertMenuAccess(['upload_income:shopee_id']);if(a.error)return a.error;
  try{
   const {rows}=await getPool().query(`
     SELECT upload_id,file_name,release_period_start::text,release_period_end::text,
@@ -70,7 +70,7 @@ async function finalize(client,upload){
 }
 
 export async function POST(request){
- const a=await assertAdmin();if(a.error)return a.error;
+ const a=await assertMenuAccess(['upload_income:shopee_id']);if(a.error)return a.error;
  let b;try{b=await request.json()}catch{return send({error:'Format permintaan tidak valid.'},400)}
  if(!b||!['start','chunk','finalize'].includes(b.action))return send({error:'Aksi tidak dikenal.'},400);
  const pool=getPool();

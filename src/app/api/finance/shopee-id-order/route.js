@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {shopeeIncomeOrderSql,groupShopeeIncome} from '../../../../lib/shopee-id-income-order.mjs';
 import {validOrderMonth} from '../../../../lib/finance-order-month.mjs';
 
@@ -9,7 +9,7 @@ export const maxDuration=60;
 const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}});
 
 export async function GET(request){
- const auth=await assertAdmin();
+ const auth=await assertMenuAccess(['finance_details:shopee_id']);
  if(auth.error)return auth.error;
  const params=new URL(request.url).searchParams;
  const orderNo=(params.get('orderNo')||'').trim().toUpperCase();

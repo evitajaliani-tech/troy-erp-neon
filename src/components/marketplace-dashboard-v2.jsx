@@ -1,5 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
+import {useAccount} from './account-context.jsx';
+import {mayUseChannel} from '../lib/account-permissions.mjs';
 const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const CHANNELS=[['ALL','Semua Marketplace'],['SHOPEE_ID','Shopee ID'],['TIKTOK_ID','TikTok'],['TOKOPEDIA','Tokopedia'],['SHOPEE_MY','Shopee MY'],['SHOPEE_SG','Shopee SG']];
 const STATES=[['BELUM_BAYAR','Belum Bayar'],['PERLU_DIKIRIM','Perlu Dikirim'],['SEDANG_DIKIRIM','Sedang Dikirim'],['TELAH_DIKIRIM','Telah Dikirim'],['PESANAN_DITERIMA','Pesanan Diterima'],['SELESAI','Selesai'],['RETURN_REFUND','Return / Refund'],['BATAL','Batal']];
@@ -19,6 +21,8 @@ function Graph({points}){
  </div>
 }
 export default function Dashboard(){
+ const account=useAccount();
+ const visibleChannels=CHANNELS.filter(([id])=>id==='ALL'||mayUseChannel(account,'orders_dashboard',id));
  const [year,setYear]=useState(()=>now().year),[month,setMonth]=useState(()=>now().month);
  const [channel,setChannel]=useState('ALL'),[version,setVersion]=useState(0),[data,setData]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true);
  useEffect(()=>{const controller=new AbortController();let alive=true;setLoading(true);setError('');
@@ -36,11 +40,11 @@ export default function Dashboard(){
  const caseCounts=Object.fromEntries(CASES.map(([key])=>[key,current.reduce((s,r)=>s+Number(['requests','return_full','return_partial','pending_orders'].includes(key)?r[key]||0:r.case_outcome===key?r.orders:0),0)]));
  const months=Array.from({length:6},(_,i)=>{const d=new Date(Date.UTC(year,month-6+i,1));return ym(d.getUTCFullYear(),d.getUTCMonth()+1)});
  const chart=months.map(period=>({period,...stats(monetaryRows.filter(r=>r.period===period))}));
- const compared=CHANNELS.slice(1).filter(([id])=>channel==='ALL'||id===channel).map(([id,name])=>{const r=current.filter(row=>row.channel_code===id),s=stats(r);return {id,name,...s,finished:r.filter(a=>a.dashboard_status==='SELESAI').reduce((n,a)=>n+Number(a.orders),0),returnedOrders:r.filter(a=>a.dashboard_status==='RETURN_REFUND').reduce((n,a)=>n+Number(a.orders),0)}});
+ const compared=visibleChannels.slice(1).filter(([id])=>channel==='ALL'||id===channel).map(([id,name])=>{const r=current.filter(row=>row.channel_code===id),s=stats(r);return {id,name,...s,finished:r.filter(a=>a.dashboard_status==='SELESAI').reduce((n,a)=>n+Number(a.orders),0),returnedOrders:r.filter(a=>a.dashboard_status==='RETURN_REFUND').reduce((n,a)=>n+Number(a.orders),0)}});
  const years=Array.from({length:Math.max(4,year-2025+2)},(_,i)=>2025+i);
  return <div className="dmb">
  <header className="dmb-header"><div><div className="dmb-eyebrow">SALES / MARKETPLACE ORDERS</div><h1>Dashboard Marketplace Orders</h1><p>Status pesanan gabungan seluruh marketplace · Berdasarkan tanggal pesanan dibuat</p></div><button className="dmb-button" disabled={loading} onClick={()=>setVersion(n=>n+1)} type="button">↻ {loading?'Memuat...':'Muat Ulang'}</button></header>
- <section className="dmb-filter"><label>Marketplace<select value={channel} onChange={e=>setChannel(e.target.value)}>{CHANNELS.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Bulan<select value={month} onChange={e=>setMonth(Number(e.target.value))}>{monthNames.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label><label>Tahun<select value={year} onChange={e=>setYear(Number(e.target.value))}>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label><span>{monthNames[month-1]} {year}</span></section>
+ <section className="dmb-filter"><label>Marketplace<select value={channel} onChange={e=>setChannel(e.target.value)}>{visibleChannels.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label>Bulan<select value={month} onChange={e=>setMonth(Number(e.target.value))}>{monthNames.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label><label>Tahun<select value={year} onChange={e=>setYear(Number(e.target.value))}>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label><span>{monthNames[month-1]} {year}</span></section>
  {error?<div className="dmb-error" role="alert">{error}</div>:null}
  <section className="dmb-status-grid">{STATES.map(([key,label])=><article key={key} className={'dmb-status dmb-status-'+key.toLowerCase()}><span>{label}</span><strong>{loading&&!data?'—':fmt(groupCounts[key])}</strong><small>Pesanan unik</small></article>)}</section>
  <section className="dmb-panel"><div className="dmb-panel-header"><h2>Pengajuan Return / Refund</h2><p>Pengajuan dan hasilnya dipisahkan dari status pengiriman</p></div><div className="dmb-case-grid">{CASES.map(([key,label])=><div key={key}><span>{label}</span><strong>{loading&&!data?'—':fmt(caseCounts[key])}</strong></div>)}</div><p className="dmb-help">Pengajuan TikTok–Tokopedia mengikuti Master Return/Refund pada SKU yang cocok, dengan data Master Pesanan sebagai cadangan untuk pengajuan yang belum memiliki laporan. Pengajuan yang berhasil dan masih dalam proses dapat muncul bersamaan pada satu pesanan. Status pengiriman tetap dipertahankan.</p></section>

@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {detectTTChannel,getFinanceIdentity,parseTTMoney,normalizeTTHeader} from '../../../../lib/tt-tp-finance-source.mjs';
 
 export const runtime='nodejs';
@@ -33,7 +33,7 @@ async function getUpload(pool,uploadId){
  return rows[0]||null;
 }
 export async function GET(){
- const auth=await assertAdmin();if(auth.error)return auth.error;
+ const auth=await assertMenuAccess(['upload_income:tt_tp']);if(auth.error)return auth.error;
  try{
    const {rows}=await getPool().query(`
      SELECT u.upload_id,u.file_name,u.source_scope,u.upload_status,u.expected_rows,
@@ -47,7 +47,7 @@ export async function GET(){
 }
 
 export async function POST(request){
- const auth=await assertAdmin();if(auth.error)return auth.error;
+ const auth=await assertMenuAccess(['upload_income:tt_tp']);if(auth.error)return auth.error;
  let body;
  try{body=await request.json();}catch{return reply({error:'Format permintaan tidak valid.'},400);}
  const pool=getPool(),action=body?.action;

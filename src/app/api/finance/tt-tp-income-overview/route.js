@@ -2,15 +2,16 @@ import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-pe
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 import {TT_FINANCE_COMPONENT_KEYS,buildTTFinanceComponentTree} from '../../../../lib/tt-tp-finance-components.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
 const send=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private,no-store'}});
 const allowed=new Set(['TIKTOK_TOKOPEDIA','TIKTOK_ID','TOKOPEDIA']);
 export async function GET(req){
- const auth=await assertAdmin();if(auth.error)return auth.error;
  const sp=new URL(req.url).searchParams;
+ const home=sp.get('view')==='home';
+ const auth=await assertMenuAccess([home?'dashboard:tt_tp':'marketplace_finance:tt_tp']);if(auth.error)return auth.error;
  const year=Number(sp.get('year')),month=Number(sp.get('month'));
  const channel=sp.get('channel')||'TIKTOK_TOKOPEDIA';
  const offset=Number(sp.get('offset')||'0');
@@ -174,6 +175,7 @@ export async function GET(req){
   const totals=rows[0]?.totals||{};
   const componentTree=buildTTFinanceComponentTree({gross:totals.gross,fees:totals.fees,
     adjustments:totals.adjustments,net:totals.net,components});
+  if(home)return send({totals:{gross:totals.gross,net:totals.net}});
   return send({period:start.slice(0,7),basis:'BULAN_PESANAN_DIBUAT',
    source:'INCOME_TIKTOK_TOKOPEDIA',readyForPosting:false,
    channel,offset,limit:25,

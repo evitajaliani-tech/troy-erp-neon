@@ -1,13 +1,13 @@
 import {TT_INCOME_PERIOD_SQL,incomePeriod} from '../../../../lib/tt-tp-income-period.mjs';
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 import {TT_TP_SAMPLE_MASTER_SQL} from '../../../../lib/tt-tp-finance-samples.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
 const reply=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private,no-store'}});
 export async function GET(req){
- const auth=await assertAdmin();if(auth.error)return auth.error;
+ const auth=await assertMenuAccess(['marketplace_finance:tt_tp']);if(auth.error)return auth.error;
  const p=new URL(req.url).searchParams;
  const year=Number(p.get('year')),month=Number(p.get('month')),offset=Number(p.get('offset')||0);
  const channel=p.get('channel')||'TIKTOK_TOKOPEDIA',mode=p.get('mode')||'master';

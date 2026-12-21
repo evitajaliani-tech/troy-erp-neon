@@ -1,5 +1,5 @@
 import {getPool} from '../../../../lib/db.js';
-import {assertAdmin} from '../../../../lib/guards.js';
+import {assertMenuAccess} from '../../../../lib/guards.js';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -8,7 +8,7 @@ const respond=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Cont
 const allowed=new Set(['ALL','SHOPEE_ID','TIKTOK_ID','TOKOPEDIA']);
 const n=x=>Number(x||0);
 export async function GET(request){
- const admin=await assertAdmin();if(admin.error)return admin.error;
+ const admin=await assertMenuAccess(['orders_tt_tp']);if(admin.error)return admin.error;
  const sp=new URL(request.url).searchParams;
  const channel=sp.get('channel')||'ALL';
  if(!allowed.has(channel))return respond({error:'Marketplace tidak valid.'},400);
