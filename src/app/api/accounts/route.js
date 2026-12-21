@@ -55,3 +55,49 @@ export async function POST(req){
   return send({ok:true});
  }catch(e){console.error('ACCOUNT_CREATE',e?.code||e?.name||'unknown');return send({error:'Akun login belum dapat dibuat.'},503)}
 }
+
+async function findAuthUser(auth,email){
+ const result=await auth.admin.listUsers({query:{filterField:'email',filterValue:email,filterOperator:'eq',limit:2}});
+ if(result?.error||!Array.isArray(result?.data?.users))throw Error('AUTH_LOOKUP_FAILED');
+ const matches=result.data.users.filter(user=>normalizeAccountEmail(user.email)===email);
+ if(matches.length>1)throw Error('AUTH_LOOKUP_AMBIGUOUS');
+ const user=matches[0]||null;
+ if(user&&(!user.id||typeof user.role!=='string'||!user.role.trim()||user.role.split(',').some(x=>x.trim().toLowerCase().includes('admin'))))throw Error('AUTH_PROTECTED');
+ return user;
+}
+
+export async function PATCH(req){
+ const admin=await assertAdmin();if(admin.error)return admin.error;
+ if(req.headers.get('origin')!==new URL(req.url).origin)return send({error:'Permintaan tidak diizinkan.'},403);
+ let input;try{input=await req.json()}catch{return send({error:'Data akun tidak valid.'},400)}
+ const email=normalizeAccountEmail(input?.email),password=input?.password;
+ if(!email||email===admin.email||typeof password!=='string'||password.length<8||password.length>128)return send({error:'Data akun atau password tidak valid.'},400);
+ try{
+  const pool=getPool(),existing=await pool.query('SELECT 1 FROM erp.account_access WHERE email=$1',[email]);
+  if(!existing.rowCount)return send({error:'Sub admin tidak ditemukan.'},404);
+  const auth=getAuth(),user=await findAuthUser(auth,email);
+  if(!user)return send({error:'Akun login belum tersedia untuk email ini.'},404);
+  const changed=await auth.admin.setUserPassword({userId:user.id,newPassword:password});
+  if(changed?.error||!changed?.data)return send({error:'Password belum dapat diubah.'},503);
+  const revoked=await auth.admin.revokeUserSessions({userId:user.id});
+  if(revoked?.error||!revoked?.data)return send({error:'Password telah diubah, tetapi sesi lama belum dapat dikeluarkan. Nonaktifkan akses sampai sesi lama ditangani.'},503);
+  return send({ok:true});
+ }catch(e){console.error('ACCOUNT_PASSWORD',e?.code||e?.message||'unknown');return send({error:'Password belum dapat diubah.'},503)}
+}
+
+export async function DELETE(req){
+ const admin=await assertAdmin();if(admin.error)return admin.error;
+ if(req.headers.get('origin')!==new URL(req.url).origin)return send({error:'Permintaan tidak diizinkan.'},403);
+ let input;try{input=await req.json()}catch{return send({error:'Data akun tidak valid.'},400)}
+ const email=normalizeAccountEmail(input?.email);
+ if(!email||email===admin.email)return send({error:'Akun tidak dapat dihapus.'},400);
+ try{
+  const pool=getPool(),existing=await pool.query('SELECT 1 FROM erp.account_access WHERE email=$1',[email]);
+  if(!existing.rowCount)return send({error:'Sub admin tidak ditemukan.'},404);
+  const auth=getAuth(),user=await findAuthUser(auth,email);
+  await pool.query('UPDATE erp.account_access SET active=false,updated_at=now(),updated_by=$2 WHERE email=$1',[email,admin.email]);
+  if(user){const removed=await auth.admin.removeUser({userId:user.id});if(removed?.error||!removed?.data)return send({error:'Akses telah dinonaktifkan, tetapi akun login belum berhasil dihapus.'},503);}
+  await pool.query('DELETE FROM erp.account_access WHERE email=$1',[email]);
+  return send({ok:true});
+ }catch(e){console.error('ACCOUNT_DELETE',e?.code||e?.message||'unknown');return send({error:'Akun belum berhasil dihapus. Periksa status akses sebelum mencoba lagi.'},503)}
+}
