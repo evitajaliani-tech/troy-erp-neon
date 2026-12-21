@@ -9,11 +9,14 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 let sessionUser;
 let writes=0;
 let created=0;
+let accountExists=false,authUsers=[],authFailure='',operations=[];
 let granted=['orders_shopee_my'],accountActive=true,lastQuery;
 let parsedRows=[];
 const testPool={async query(sql,params){
  if(sql.includes('INSERT INTO erp.account_access')){writes++;return {rows:[]};}
- if(sql.includes('SELECT 1 FROM erp.account_access WHERE email='))return {rowCount:0,rows:[]};
+ if(sql.includes('SELECT 1 FROM erp.account_access WHERE email='))return {rowCount:accountExists?1:0,rows:accountExists?[{}]:[]};
+ if(sql.includes('UPDATE erp.account_access SET active=false')){operations.push('disable');return {rowCount:1,rows:[]};}
+ if(sql.includes('DELETE FROM erp.account_access')){operations.push('delete-access');return {rowCount:1,rows:[]};}
  if(sql.includes('SELECT active,permissions FROM erp.account_access'))return {rows:[{active:accountActive,permissions:granted}]};
  if(sql.includes('WITH domestic AS MATERIALIZED')){lastQuery={sql,params};return {rows:[{summary:[{channel_code:'SHOPEE_MY'}],products:[]}]};}
  if(sql.includes('FROM erp.marketplace_channels c'))return {rows:[{channel_code:'SHOPEE_MY',display_name:'MY',currency_code:'MYR'},{channel_code:'SHOPEE_SG',display_name:'SG',currency_code:'SGD'}]};
@@ -27,13 +30,14 @@ const testPool={async query(sql,params){
  if(sql.includes('SELECT order_no,source_status,source_substatus'))return {rows:[{order_no:'MY-1234567890',units:1,net:123,fees:8}]};
  throw Error('Unexpected test query');
 }};
-mock.module('../lib/auth.js',{namedExports:{getAuth:()=>({getSession:async()=>({data:{user:sessionUser}}),admin:{createUser:async()=>{created++;return {data:{user:{id:'test'}}}}}})}});
+mock.module('../lib/auth.js',{namedExports:{getAuth:()=>({getSession:async()=>({data:{user:sessionUser}}),admin:{createUser:async()=>{created++;return {data:{user:{id:'test'}}}},listUsers:async()=>({data:{users:authUsers}}),setUserPassword:async()=>{operations.push('password');return authFailure==='password'?{error:{}}:{data:{status:true}}},revokeUserSessions:async()=>{operations.push('revoke');return authFailure==='revoke'?{error:{}}:{data:{status:true}}},removeUser:async()=>{operations.push('delete-login');return authFailure==='delete'?{error:{}}:{data:{success:true}}}}})}});
 mock.module('../lib/db.js',{namedExports:{getPool:()=>testPool}});
 mock.module('../lib/shopee-export-import.mjs',{namedExports:{parseExportImport:()=>({rows:parsedRows}),parseSgIncome:()=>({rows:parsedRows})}});
 const {GET}=await import('../app/api/finance/shopee-my/route.js');
 const {GET:GET_SG}=await import('../app/api/finance/shopee-sg/route.js');
 const {PUT:saveAccount}=await import('../app/api/accounts/route.js');
 const {POST:createAccount}=await import('../app/api/accounts/route.js');
+const {PATCH:changeAccountPassword,DELETE:deleteAccount}=await import('../app/api/accounts/route.js');
 const {GET:salesDashboard}=await import('../app/api/sales/dashboard/route.js');
 const {GET:financeSummary}=await import('../app/api/finance/marketplace/route.js');
 const {GET:shopeeFinance}=await import('../app/api/finance/shopee-id/route.js');
@@ -152,4 +156,15 @@ test('a grant for one menu and marketplace cannot authorize another',async()=>{
   const response=await mod.GET(new Request('https://example.test/api?'+c.query));
   assert.equal(response.status,403,c.permission+' incorrectly authorized '+c.file);
  }
+});
+
+test('password reset and permanent deletion require super admin and protect privileged users',async()=>{
+ process.env.ERP_ADMIN_EMAIL='owner@example.com';accountExists=true;authUsers=[{id:'u1',email:'staff@example.com',role:'user'}];operations=[];authFailure='';
+ const call=(method,email='staff@example.com')=>(method==='PATCH'?changeAccountPassword:deleteAccount)(new Request('https://example.test/api/accounts',{method,headers:{origin:'https://example.test','content-type':'application/json'},body:JSON.stringify({email,password:'example-password-42'})}));
+ sessionUser={email:'staff@example.com',emailVerified:true};assert.equal((await call('DELETE')).status,403);assert.deepEqual(operations,[]);
+ sessionUser={email:'owner@example.com',emailVerified:true};assert.equal((await call('DELETE','owner@example.com')).status,400);
+ assert.equal((await call('PATCH')).status,200);assert.deepEqual(operations,['password','revoke']);
+ operations=[];authFailure='delete';assert.equal((await call('DELETE')).status,503);assert.deepEqual(operations,['disable','delete-login']);
+ operations=[];authFailure='';assert.equal((await call('DELETE')).status,200);assert.deepEqual(operations,['disable','delete-login','delete-access']);
+ operations=[];authUsers=[{id:'u1',email:'staff@example.com',role:'admin'}];assert.equal((await call('DELETE')).status,503);assert.deepEqual(operations,[]);
 });
